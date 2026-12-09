@@ -12,10 +12,19 @@ ERP SaaS de gestion de stock, caisse POS multi-boutiques et business intelligenc
 | [`backend/`](backend/) | **API Laravel + MySQL** : backend de production (hébergement LWS) | [backend/README.md](backend/README.md) |
 | [`backend-supabase/`](backend-supabase/) | Variante Supabase du backend (PostgreSQL, RLS), conservée comme alternative | [backend-supabase/README.md](backend-supabase/README.md) |
 | [`scripts/build-lws.sh`](scripts/build-lws.sh) | Fabrique `mm-stockpro.zip`, l'archive à téléverser sur LWS | voir le guide ci-dessous |
+| [`scripts/build-formation.sh`](scripts/build-formation.sh) | Fabrique `mm-stockpro-formation.zip`, le site de formation (mode démo) | [Site de formation](#site-de-formation) |
+| [`docs/`](docs/) | Documents livrés avec l'application (PDF) et leurs sources | [docs/README.md](docs/README.md) |
 
 Mise en ligne : [Déploiement sur LWS (Laravel + MySQL)](#déploiement-sur-lws-laravel--mysql).
 
-Documentation PDF à partager : [documentation technique d'hébergement sur LWS](docs/MM-Cosmetiques-Stock-Pro_Documentation-technique-LWS.pdf) et [guide d'utilisation pour la formation](docs/MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf) (sources dans [`docs/`](docs/)).
+Documents livrés avec l'application (PDF, sources dans [`docs/`](docs/)) :
+
+| Document | Public |
+|---|---|
+| [Guide technique](docs/MM-Cosmetiques-Stock-Pro_Guide-technique.pdf) | Responsable technique, prestataire |
+| [Guide d'utilisation](docs/MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf) | Toutes les équipes des boutiques |
+| [Support de formation des utilisateurs](docs/MM-Cosmetiques-Stock-Pro_Support-de-formation.pdf) | Formateurs et participants |
+| [Dossier de livraison et de recette](docs/MM-Cosmetiques-Stock-Pro_Dossier-de-livraison.pdf) | Direction, responsable technique |
 
 Le frontend choisit son backend au moment du build : `VITE_API_URL` → API Laravel (`frontend/src/data/laravelApi.ts`) ; sinon `VITE_SUPABASE_URL` → Supabase ; sinon mode démo dans le navigateur.
 
@@ -77,7 +86,7 @@ Le `.htaccess` à la racine fait passer chaque adresse par `public/` : `.env`, `
 
 ### 1. Récupérer l'archive
 
-GitHub → onglet **Actions** → **Archive LWS** → **Run workflow** (l'adresse proposée est déjà `https://stockpro.mmconsultingtg.com`). Après 2 à 3 minutes, en bas de la page de l'exécution (*Artifacts*), cliquez sur **mm-stockpro** : vous obtenez `mm-stockpro.zip`, à garder tel quel.
+GitHub → onglet **Actions** → **Archive LWS** → **Run workflow** (l'adresse proposée est déjà `https://stockpro.mmconsultingtg.com`). Après 2 à 3 minutes, en bas de la page de l'exécution (*Artifacts*), cliquez sur **mm-stockpro** : vous obtenez `mm-stockpro.zip`, à garder tel quel. La même exécution fournit aussi **mm-stockpro-formation** (site de formation) et **mm-stockpro-documentation** (les PDF à remettre avec l'application).
 
 Elle contient l'API avec ses dépendances (`vendor/`, donc **pas de Composer sur le serveur**) et l'application déjà compilée pour `stockpro.mmconsultingtg.com`. Depuis un ordinateur avec PHP 8.2, Composer, Node 20+ et `zip`, `scripts/build-lws.sh https://stockpro.mmconsultingtg.com` produit la même archive dans `deploy/`.
 
@@ -197,6 +206,16 @@ Catalogue de formation (facultatif, à **ne pas** lancer sur une base réelle d�
 | Compte Super Admin perdu | `php artisan mm:create-admin email@… --first=… --last=…` (crée ou réinitialise le compte). |
 
 > **Autre hébergeur (cPanel, VPS)** : si la racine du sous-domaine peut pointer directement sur le dossier `public/`, faites-le ; le `.htaccess` racine est alors simplement ignoré. Les étapes 5 et 6 sont identiques.
+
+### Site de formation
+
+Les formations se font sur une copie de l'application en **mode démo**, sur un sous-domaine à part (par exemple `stockpro-formation.mmconsultingtg.com`) : données fictives propres à chaque navigateur, comptes de démonstration, rien ne peut atteindre la base de production. Ni PHP ni base de données ne sont nécessaires.
+
+1. LWS Panel : créer le sous-domaine `stockpro-formation` et activer son certificat SSL.
+2. Récupérer l'artifact **mm-stockpro-formation** (même workflow que l'étape 1) ou lancer `scripts/build-formation.sh`.
+3. Dans `htdocs` : renommer le dossier créé par LWS, charger et extraire `mm-stockpro-formation.zip`, renommer `mm-stockpro-formation` en `stockpro-formation.mmconsultingtg.com`.
+
+Le site n'est pas indexé par les moteurs de recherche (`robots.txt`, en-tête `noindex`). Détails : Guide technique, chapitre 9.
 
 ## Architecture
 

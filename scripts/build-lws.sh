@@ -17,7 +17,7 @@ APP="$WORK/mm-stockpro"
 trap 'rm -rf "$WORK"' EXIT
 
 mkdir -p "$OUT" "$APP"
-rm -f "$OUT"/*.zip
+rm -f "$OUT/mm-stockpro.zip"
 
 echo "==> API Laravel (sans les fichiers de développement)"
 (cd "$ROOT" && git ls-files --cached --others --exclude-standard backend) | while read -r f; do
@@ -38,5 +38,5 @@ find "$WORK/front" -name '*.map' -delete
 cp -R "$WORK/front/." "$APP/public/"
 
 (cd "$WORK" && zip -qr "$OUT/mm-stockpro.zip" mm-stockpro -x "*/.git/*")
-ls -lh "$OUT"/*.zip
+ls -lh "$OUT/mm-stockpro.zip"
 echo "Archive prête : deploy/mm-stockpro.zip (voir README, « Déploiement sur LWS »)."

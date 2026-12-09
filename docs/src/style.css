@@ -124,3 +124,44 @@ figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.6mm; }
 .avoid { break-inside: avoid; }
 .page-break { break-before: page; }
 .small { font-size: 8.8pt; color: var(--muted); }
+
+/* Dossier de livraison */
+.cb { display: inline-block; width: 3.4mm; height: 3.4mm; border: 1.4px solid var(--green-2); border-radius: .8mm; vertical-align: -0.5mm; margin-right: 1.6mm; background: #fff; }
+table.form td { padding: 2.4mm 2.6mm; }
+table.form td.l { width: 38%; color: var(--muted); font-size: 8.9pt; }
+table.form td.v { border-bottom: 1px solid #b9c4b3; }
+table.fill td { height: 9.5mm; border: 1px solid var(--line); }
+table.fill th { border: 1px solid var(--line); border-bottom: 1.5px solid var(--sage); }
+table.recette { font-size: 8.5pt; table-layout: fixed; }
+table.recette td { overflow-wrap: anywhere; }
+table.recette td, table.recette th { padding: 1.6mm 2mm; }
+table.recette td.okko { text-align: center; border-left: 1px solid var(--line); }
+table.recette td.obs { border-left: 1px solid var(--line); }
+table.recette td.no { color: var(--green-2); font-weight: 700; }
+.sign { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin: 4mm 0 5mm; break-inside: avoid; }
+.sign > div { border: 1px solid #b9c4b3; border-radius: 2mm; padding: 3mm 3.4mm; min-height: 46mm; font-size: 9pt; }
+.sign > div b { display: block; color: var(--green); margin-bottom: 1.5mm; }
+.sign .line { border-bottom: 1px solid #b9c4b3; height: 7mm; margin-bottom: 1mm; color: var(--muted); font-size: 8.2pt; }
+.lines div { border-bottom: 1px solid #b9c4b3; height: 8mm; }
+
+/* Support de formation */
+.qcm h2 { break-after: avoid; }
+ol.qcm-list { padding-left: 6mm; margin: 1mm 0 2mm; font-size: 8.8pt; line-height: 1.4; }
+ol.qcm-list > li { margin-bottom: 1.1mm; break-inside: avoid; }
+ol.qcm-list .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 3mm; color: var(--muted); font-size: 8pt; line-height: 1.3; margin-top: .3mm; }
+.memo-head { display: flex; align-items: center; gap: 4mm; margin-bottom: 3mm; padding-bottom: 2mm; border-bottom: 1.5px solid var(--sage); }
+.memo-head h2 { margin: 0; padding: 0; border: 0; }
+.memo-head p { margin: 0; }
+.memo-tag { flex-shrink: 0; width: 11mm; height: 11mm; border-radius: 2mm; background: var(--green); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 10pt; }
+.memo h3 { margin-top: 4mm; }
+.memo table { margin-bottom: 3mm; }
+table.sign-sheet td { height: 13mm; }
+table.form-meta td { height: 9mm; border: 1px solid var(--line); }
+.ruled { height: 30mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 9.4mm, #c9d3c3 9.4mm, #c9d3c3 10mm); margin-bottom: 3mm; }
+.attestation { border: 1.6mm double var(--green); border-radius: 3mm; padding: 14mm 14mm 12mm; margin-top: 18mm; text-align: center; }
+.att-logo { height: 17mm; }
+.att-kicker { font-family: 'Inter Display', 'Inter', sans-serif; font-size: 22pt; font-weight: 700; color: var(--green); margin: 6mm 0 8mm; letter-spacing: .02em; }
+.att-body { font-size: 10.5pt; line-height: 1.9; }
+.att-name { font-size: 13pt; margin: 4mm 0 5mm; }
+.att-mods { font-size: 9.6pt; line-height: 2; color: var(--ink); }
+.att-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 12mm; text-align: left; font-size: 10pt; min-height: 40mm; }

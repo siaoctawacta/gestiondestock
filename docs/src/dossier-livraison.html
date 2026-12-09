@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Dossier de livraison et de recette — MM Cosmétiques Stock Pro</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<section class="cover">
+  <img class="logo" src="../../frontend/public/logo-white.png" alt="MM Cosmétiques" />
+  <div class="kicker">Dossier de livraison</div>
+  <h1>Livraison et recette de MM Cosmétiques Stock Pro</h1>
+  <div class="subtitle">Bordereau de livraison, notes de version, fiche de mise en service, cahier de recette, procès-verbal de réception et contacts du support. Formulaires à imprimer et à remplir.</div>
+  <div class="meta">
+    <div><b>Version livrée</b>1.0 — décembre 2026</div>
+    <div><b>Public</b>Direction, responsable technique, référents</div>
+    <div><b>Application</b>stockpro.mmconsultingtg.com</div>
+  </div>
+</section>
+
+<section class="toc">
+  <h1>Sommaire</h1>
+  <ol>
+    <li><span class="n">1</span>Bordereau de livraison<span class="d">ce qui est remis, à cocher à réception</span></li>
+    <li><span class="n">2</span>Notes de version 1.0<span class="d">fonctionnalités, environnement, limites connues</span></li>
+    <li><span class="n">3</span>Fiche de mise en service<span class="d">hébergement, adresses, comptes, sauvegarde</span></li>
+    <li><span class="n">4</span>Cahier de recette<span class="d">46 cas de test à dérouler avant l'ouverture</span></li>
+    <li><span class="n">5</span>Fiche de suivi des anomalies<span class="d">relevé des écarts constatés</span></li>
+    <li><span class="n">6</span>Procès-verbal de réception<span class="d">décision, réserves, signatures</span></li>
+    <li><span class="n">7</span>Registre des comptes utilisateurs<span class="d">comptes créés à l'ouverture</span></li>
+    <li><span class="n">8</span>Contacts et support<span class="d">qui appeler, quoi transmettre</span></li>
+  </ol>
+  <div class="box info" style="margin-top:8mm"><span class="t">Comment utiliser ce dossier</span>
+    Imprimez-le ou remplissez-le à l'écran, dans l'ordre des chapitres : la livraison se contrôle avec le bordereau (chapitre 1), l'installation se consigne dans la fiche de mise en service (chapitre 3), la recette se déroule avec le cahier (chapitre 4) et se conclut par le procès-verbal (chapitre 6). Conservez l'exemplaire signé avec les documents contractuels.
+  </div>
+  <div class="box danger"><span class="t">Aucun mot de passe sur papier</span>
+    Aucune case de ce dossier ne demande de mot de passe. Les mots de passe (espace client LWS, base MySQL, boîte email, comptes Super Admin) sont <b>conservés dans le gestionnaire de mots de passe</b> de l'entreprise, jamais recopiés ici.
+  </div>
+</section>
+
+<!-- ===================================================== 1 -->
+<span class="chapter-no">Chapitre 1</span>
+<h1 class="chapter">Bordereau de livraison</h1>
+<p class="lead">La liste des éléments remis avec la version 1.0. Cochez chaque ligne à réception, après avoir vérifié que le fichier s'ouvre.</p>
+
+<table class="form">
+  <tbody>
+    <tr><td class="l">Application</td><td class="v">MM Cosmétiques Stock Pro</td></tr>
+    <tr><td class="l">Version livrée</td><td class="v">1.0</td></tr>
+    <tr><td class="l">Date de livraison</td><td class="v"></td></tr>
+    <tr><td class="l">Livré par (nom, société)</td><td class="v"></td></tr>
+    <tr><td class="l">Reçu par (nom, fonction)</td><td class="v"></td></tr>
+    <tr><td class="l">Mode de remise (lien, clé USB, email…)</td><td class="v"></td></tr>
+  </tbody>
+</table>
+
+<h2>Logiciel</h2>
+<table>
+  <thead><tr><th style="width:30%">Élément</th><th>Contenu et usage</th><th class="c" style="width:14mm">Reçu</th></tr></thead>
+  <tbody>
+    <tr><td><code>mm-stockpro.zip</code></td><td>Application et API Laravel, dépendances incluses (<code>vendor/</code>), prête à extraire dans <code>~/htdocs/stockpro.mmconsultingtg.com</code>. Construite pour l'adresse <code>https://stockpro.mmconsultingtg.com</code>. Artifact <b>mm-stockpro</b> du workflow GitHub « Archive LWS ».</td><td class="c"><span class="cb"></span></td></tr>
+    <tr><td><code>mm-stockpro-formation.zip</code></td><td>Version de formation (mode démo, données fictives conservées dans le navigateur), à installer sur <code>https://stockpro-formation.mmconsultingtg.com</code>. Artifact <b>mm-stockpro-formation</b>.</td><td class="c"><span class="cb"></span></td></tr>
+    <tr><td><code>.env.example</code></td><td>Modèle du fichier de configuration du serveur, inclus dans <code>mm-stockpro.zip</code>. Le fichier <code>.env</code> réel, qui contient les mots de passe, n'est jamais livré : il se crée sur le serveur.</td><td class="c"><span class="cb"></span></td></tr>
+    <tr><td>Code source</td><td>Dépôt <code>github.com/siaoctawacta/gestiondestock</code> : application (<code>frontend/</code>), API (<code>backend/</code>), scripts de fabrication, tests automatisés et sources de la documentation (<code>docs/</code>). Accès donné au compte GitHub de l'entreprise.</td><td class="c"><span class="cb"></span></td></tr>
+  </tbody>
+</table>
+
+<h2>Documentation</h2>
+<p>Les quatre PDF sont regroupés dans l'artifact <b>mm-stockpro-documentation</b> du même workflow, et dans le dossier <code>docs/</code> du dépôt.</p>
+<table>
+  <thead><tr><th style="width:42%">Document</th><th>Public</th><th class="c" style="width:14mm">Reçu</th></tr></thead>
+  <tbody>
+    <tr><td><b>Guide technique</b><br><span class="small">MM-Cosmetiques-Stock-Pro_Guide-technique.pdf</span></td><td>Responsable technique, prestataire : installation sur LWS, exploitation, sauvegardes, sécurité, dépannage.</td><td class="c"><span class="cb"></span></td></tr>
+    <tr><td><b>Guide d'utilisation</b><br><span class="small">MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf</span></td><td>Toutes les équipes : mode d'emploi de chaque écran, par rôle.</td><td class="c"><span class="cb"></span></td></tr>
+    <tr><td><b>Support de formation des utilisateurs</b><br><span class="small">MM-Cosmetiques-Stock-Pro_Support-de-formation.pdf</span></td><td>Formateurs et participants : programme, exercices, évaluation.</td><td class="c"><span class="cb"></span></td></tr>
+    <tr><td><b>Dossier de livraison et de recette</b><br><span class="small">MM-Cosmetiques-Stock-Pro_Dossier-de-livraison.pdf</span></td><td>Direction, responsable technique, référents : le présent document.</td><td class="c"><span class="cb"></span></td></tr>
+  </tbody>
+</table>
+
+<h2>Récupérer les fichiers</h2>
+<ol class="steps">
+  <li>Sur <code>github.com/siaoctawacta/gestiondestock</code>, onglet <b>Actions</b>, choisissez le workflow <b>Archive LWS</b>, puis <b>Run workflow</b> (l'adresse proposée, <code>https://stockpro.mmconsultingtg.com</code>, est la bonne).</li>
+  <li>À la fin de l'exécution (coche verte), téléchargez en bas de la page les trois artifacts : <b>mm-stockpro</b>, <b>mm-stockpro-formation</b> et <b>mm-stockpro-documentation</b>.</li>
+  <li>Les artifacts restent téléchargeables 30 jours. Conservez une copie des archives livrées avec ce dossier : elles permettent de réinstaller exactement la version 1.0.</li>
+</ol>
+
+<h2>Observations à la réception</h2>
+<div class="lines"><div></div><div></div><div></div></div>
+<div class="sign">
+  <div><b>Pour le prestataire (livreur)</b><div class="line">Nom</div><div class="line">Date</div>Signature</div>
+  <div><b>Pour MM Cosmétiques (destinataire)</b><div class="line">Nom</div><div class="line">Date</div>Signature</div>
+</div>
+
+<!-- ===================================================== 2 -->
+<span class="chapter-no">Chapitre 2</span>
+<h1 class="chapter">Notes de version 1.0</h1>
+<p class="lead">Première version de production : caisse, stocks et suivi des ventes des boutiques MM Cosmétiques Agbalépédo (BTQ-AGB) et Cacaveli (BTQ-CAC), à Lomé.</p>
+
+<h2>Fonctionnalités</h2>
+<table>
+  <thead><tr><th style="width:22%">Domaine</th><th>Ce que permet la version 1.0</th></tr></thead>
+  <tbody>
+    <tr><td><b>Caisse</b></td><td>Ajout au panier par scan du code-barres (EAN13) ou recherche ; remise en % ou en XOF ; remise de plus de 15 % soumise à l'accord d'un superviseur (Responsable Boutique, Admin Boutique ou Super Admin) qui saisit lui-même ses identifiants ; paiement en espèces avec calcul de la monnaie, Mobile Money (Wave, Orange Money, MTN MoMo) ou carte ; ticket au format 80 mm ; numéro de ticket par boutique (ex. TK-AGB-000001). Totaux recalculés par le serveur.</td></tr>
+    <tr><td><b>Historique des ventes</b></td><td>Recherche par ticket, produit ou caissier, filtre par dates et mode de paiement, réimpression du ticket, export PDF et Excel. Un caissier ne voit que ses propres ventes.</td></tr>
+    <tr><td><b>Catalogue</b></td><td>Produits avec SKU généré selon la catégorie, EAN13 contrôlé, prix d'achat HT, prix de vente TTC, TVA (18 % par défaut), marge et taux de marque, seuil minimum, photo, QR code ; catégories et fournisseurs. Un produit se désactive (il quitte la caisse, son historique reste).</td></tr>
+    <tr><td><b>Stocks</b></td><td>État des stocks par boutique (OK, Faible, Rupture) ; entrées avec numéro de lot obligatoire, date de péremption et référence du bon de réception ; ajustements avec motif obligatoire (casse, vol, péremption, testeur, correction d'inventaire, autre) ; seuil d'alerte propre à chaque boutique ; journal des mouvements non modifiable, exportable. Le stock ne peut jamais devenir négatif.</td></tr>
+    <tr><td><b>Transferts</b></td><td>Expédition d'une boutique à l'autre (quantités réservées, statut En transit), réception par la boutique d'arrivée qui déplace le stock en une seule opération, annulation tant que le transfert est en transit.</td></tr>
+    <tr><td><b>Déclarations de fin de journée</b></td><td>Saisie par le Chef de Pôle : montant théorique calculé, montant compté, dépenses, écart. Circuit brouillon → envoyé → validé ou rejeté avec motif. Une déclaration par boutique et par jour. Alerte aux administrateurs au-delà de 2 % d'écart.</td></tr>
+    <tr><td><b>Tableaux de bord et rapports</b></td><td>Tableau de bord adapté à chaque rôle ; centre de reporting (ventes, stock et couverture, marges, performance des employés) sur 7, 30, 90 jours ou dates précises ; exports PDF et Excel.</td></tr>
+    <tr><td><b>Administration</b></td><td>Boutiques, utilisateurs et six rôles (Super Admin, Admin Boutique, Responsable Boutique, Chef de Pôle, Caissier, Gestionnaire Stock) ; désactivation et suppression logique des comptes ; protection du dernier Super Admin et de son propre compte.</td></tr>
+    <tr><td><b>Notifications et audit</b></td><td>Notifications dans l'application : rupture, stock faible, transfert en transit, nouvelle déclaration, écart de caisse, déclaration validée ou rejetée. Journal d'audit des actions sensibles (prix, comptes, boutiques, ajustements, remises de plus de 15 %, validations), non modifiable, exportable.</td></tr>
+    <tr><td><b>Compte</b></td><td>Mot de passe oublié par email (lien valable une heure) ; modification du profil et du mot de passe ; liste des habilitations du rôle.</td></tr>
+    <tr><td><b>Ergonomie</b></td><td>Interface en français, montants en XOF ; adaptée au PC, à la tablette et au téléphone ; thème clair ou sombre ; raccourcis clavier en caisse (<kbd>F2</kbd> recherche, <kbd>F9</kbd> encaisser).</td></tr>
+  </tbody>
+</table>
+
+<h2>Environnement technique</h2>
+<table>
+  <thead><tr><th style="width:30%">Composant</th><th>Version et rôle</th></tr></thead>
+  <tbody>
+    <tr><td>API</td><td>Laravel 12 sur PHP 8.2 ou plus récent ; connexion par jeton (Laravel Sanctum, validité 30 jours par défaut).</td></tr>
+    <tr><td>Base de données</td><td>MySQL ou MariaDB de l'hébergement LWS.</td></tr>
+    <tr><td>Application</td><td>React 18, TypeScript ; compilée en fichiers statiques et servie par le même sous-domaine que l'API.</td></tr>
+    <tr><td>Hébergement</td><td>Hébergement mutualisé LWS (LWS Panel) avec SSL, accès SSH et une base MySQL.</td></tr>
+    <tr><td>Postes utilisateurs</td><td>Navigateur récent : Chrome, Edge, Firefox ou Safari. Douchette code-barres (fonctionnant comme un clavier) et imprimante de tickets 80 mm en option.</td></tr>
+    <tr><td>Contrôles qualité</td><td>Tests automatisés de l'API (droits par rôle et par boutique, ventes, stock, transferts, déclarations, audit) et de l'application, exécutés à chaque modification du dépôt.</td></tr>
+  </tbody>
+</table>
+
+<h2>Limites connues de la version 1.0</h2>
+<table>
+  <thead><tr><th style="width:34%">Limite</th><th>Conséquence et conduite à tenir</th></tr></thead>
+  <tbody>
+    <tr><td>Connexion Internet indispensable</td><td>Pas de mode hors ligne : sans connexion, la caisse ne peut pas enregistrer de vente. Prévoir une connexion de secours (partage de connexion d'un téléphone).</td></tr>
+    <tr><td>Une vente validée est définitive</td><td>Pas de modification, d'annulation ni de retour client dans l'application. Le responsable consigne et régularise (ajustement de stock avec motif).</td></tr>
+    <tr><td>Mobile Money et carte non reliés aux opérateurs</td><td>Le paiement se fait sur le téléphone ou le terminal ; le caissier valide la vente après confirmation. L'application n'interroge pas Wave, Orange Money, MTN MoMo ni la banque.</td></tr>
+    <tr><td>Emails limités au mot de passe oublié</td><td>Les alertes (ruptures, écarts, transferts) sont visibles dans l'application, pas envoyées par email.</td></tr>
+    <tr><td>Sauvegardes manuelles</td><td>La base s'exporte depuis phpMyAdmin et les images depuis le gestionnaire de fichiers (Guide technique, exploitation courante). Prévoir une personne responsable et un calendrier.</td></tr>
+    <tr><td>Données de formation locales</td><td>Sur le site de formation, les données fictives sont conservées dans le navigateur de chaque poste : elles ne sont pas partagées entre postes et disparaissent si l'on vide le navigateur.</td></tr>
+    <tr><td>Catégorie d'un produit figée</td><td>La catégorie détermine le SKU et ne peut plus être changée après la création : en cas d'erreur, désactiver le produit et en créer un nouveau.</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================== 3 -->
+<span class="chapter-no">Chapitre 3</span>
+<h1 class="chapter">Fiche de mise en service</h1>
+<p class="lead">À remplir par la personne qui installe l'application, en suivant le Guide technique. Elle sert de mémoire de l'installation pour les mises à jour et le dépannage.</p>
+
+<h2>Hébergement</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Offre LWS et identifiant client</td><td class="v"></td></tr>
+    <tr><td class="l">Titulaire de l'espace client LWS</td><td class="v"></td></tr>
+    <tr><td class="l">Double authentification de l'espace client</td><td class="v"><span class="cb"></span>activée &nbsp;&nbsp;<span class="cb"></span>non activée</td></tr>
+    <tr><td class="l">Version de PHP du sous-domaine</td><td class="v"></td></tr>
+    <tr><td class="l">Version de PHP du terminal SSH (<code>php -v</code>)</td><td class="v"></td></tr>
+    <tr><td class="l">Nom de la base (<code>DB_DATABASE</code>)</td><td class="v"></td></tr>
+    <tr><td class="l">Utilisateur de la base (<code>DB_USERNAME</code>)</td><td class="v"></td></tr>
+    <tr><td class="l">Serveur de la base (<code>DB_HOST</code>)</td><td class="v"></td></tr>
+    <tr><td class="l">Mot de passe de la base</td><td class="v small">conservé dans le gestionnaire de mots de passe</td></tr>
+  </tbody>
+</table>
+
+<h2>Adresses et certificat</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Application et API</td><td class="v"><code>https://stockpro.mmconsultingtg.com</code> — API : <code>/api</code></td></tr>
+    <tr><td class="l">Dossier sur le serveur</td><td class="v"><code>~/htdocs/stockpro.mmconsultingtg.com</code></td></tr>
+    <tr><td class="l">Site de formation</td><td class="v"><code>https://stockpro-formation.mmconsultingtg.com</code></td></tr>
+    <tr><td class="l">Certificat SSL (application)</td><td class="v"><span class="cb"></span>actif &nbsp; date d'expiration : ……………………</td></tr>
+    <tr><td class="l">Certificat SSL (formation)</td><td class="v"><span class="cb"></span>actif &nbsp; date d'expiration : ……………………</td></tr>
+    <tr><td class="l"><code>/api/health</code> répond <code>"status":"ok"</code></td><td class="v"><span class="cb"></span>oui, le ……………………</td></tr>
+  </tbody>
+</table>
+
+<h2>Email d'envoi</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Adresse d'envoi (<code>MAIL_FROM_ADDRESS</code>)</td><td class="v"></td></tr>
+    <tr><td class="l">Serveur et port (<code>MAIL_HOST</code>, <code>MAIL_PORT</code>)</td><td class="v"></td></tr>
+    <tr><td class="l">Mot de passe de la boîte</td><td class="v small">conservé dans le gestionnaire de mots de passe</td></tr>
+    <tr><td class="l">Test « Mot de passe oublié » reçu</td><td class="v"><span class="cb"></span>oui, le ……………………</td></tr>
+  </tbody>
+</table>
+
+<h2>Installation</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Date d'installation</td><td class="v"></td></tr>
+    <tr><td class="l">Installé par</td><td class="v"></td></tr>
+    <tr><td class="l">Archive installée (nom et date de l'exécution du workflow)</td><td class="v"></td></tr>
+    <tr><td class="l">Ancienne installation (Laravel d'exemple LWS)</td><td class="v"><span class="cb"></span>renommée <code>stockpro-ancien</code> &nbsp; <span class="cb"></span>supprimée le ……………</td></tr>
+    <tr><td class="l"><code>APP_DEBUG=false</code> dans le <code>.env</code></td><td class="v"><span class="cb"></span>vérifié</td></tr>
+    <tr><td class="l">Commandes artisan (<code>key:generate</code>, <code>migrate:fresh</code>, <code>db:seed</code>, <code>optimize</code>)</td><td class="v"><span class="cb"></span>exécutées sans erreur</td></tr>
+    <tr><td class="l">Boutiques créées</td><td class="v"><span class="cb"></span>Agbalépédo (BTQ-AGB) &nbsp; <span class="cb"></span>Cacaveli (BTQ-CAC) &nbsp; coordonnées vérifiées</td></tr>
+  </tbody>
+</table>
+
+<h2>Comptes Super Admin</h2>
+<p class="small">Créés avec <code>php artisan mm:create-admin</code> ou depuis l'écran Utilisateurs. Gardez au moins deux Super Admins de confiance.</p>
+<table class="fill">
+  <thead><tr><th style="width:32%">Nom et prénom</th><th style="width:38%">Email de connexion</th><th>Date de création</th></tr></thead>
+  <tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody>
+</table>
+
+<h2>Première sauvegarde</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Export de la base (phpMyAdmin)</td><td class="v">le …………………… nom du fichier : ……………………………………</td></tr>
+    <tr><td class="l">Archive de <code>public/uploads</code></td><td class="v">le ……………………</td></tr>
+    <tr><td class="l">Lieu de conservation hors de l'hébergement</td><td class="v"></td></tr>
+    <tr><td class="l">Fréquence décidée et responsable</td><td class="v"></td></tr>
+  </tbody>
+</table>
+<div class="sign">
+  <div><b>Installateur</b><div class="line">Nom</div><div class="line">Date</div>Signature</div>
+  <div><b>Responsable technique MM Cosmétiques</b><div class="line">Nom</div><div class="line">Date</div>Signature</div>
+</div>
+
+<!-- ===================================================== 4 -->
+<span class="chapter-no">Chapitre 4</span>
+<h1 class="chapter">Cahier de recette</h1>
+<p class="lead">46 vérifications à dérouler sur l'application installée, avant de l'ouvrir au personnel. Chaque cas indique le rôle à utiliser, l'action et le résultat attendu.</p>
+
+<h2>Préparer la recette</h2>
+<p>La recette se fait sur la production, avec des comptes et des produits de test. Deux façons de procéder :</p>
+<table>
+  <thead><tr><th style="width:30%">Méthode</th><th>Déroulement</th></tr></thead>
+  <tbody>
+    <tr><td><b>A. Recette puis remise à zéro</b> <span class="pill">conseillée</span></td><td>Déroulez la recette <b>avant toute saisie réelle</b> (stock initial, personnel). Une fois le PV signé, réinstallez la base avec la procédure de première installation du Guide technique (<code>migrate:fresh --force</code>, <code>db:seed --force</code>, <code>mm:create-admin</code>) : toutes les données de test disparaissent. Cette commande efface <b>toute</b> la base : à ne jamais lancer après l'ouverture.</td></tr>
+    <tr><td><b>B. Recette conservée</b></td><td>Créez une boutique de test (ex. code BTQ-TST) et ne travaillez que sur elle. Ensuite : désactivez puis supprimez les comptes de test, désactivez les produits de test, supprimez la boutique. Les ventes de test restent dans l'historique et les rapports, rattachées à la boutique supprimée.</td></tr>
+  </tbody>
+</table>
+<p>Préparez un compte de test par rôle, créé par le Super Admin dans <b>Utilisateurs</b>, et au moins deux produits de test avec du stock dans deux boutiques. Abréviations des rôles : <b>SA</b> Super Admin, <b>AB</b> Admin Boutique, <b>RB</b> Responsable Boutique, <b>CP</b> Chef de Pôle, <b>CA</b> Caissier, <b>GS</b> Gestionnaire Stock, <b>—</b> sans connexion.</p>
+<div class="box tip"><span class="t">Comment noter</span>Inscrivez OK ou KO. Tout KO est reporté dans la fiche de suivi des anomalies (chapitre 5) avec son numéro de cas.</div>
+
+<table class="recette">
+  <colgroup><col style="width:8mm"><col style="width:12mm"><col style="width:58mm"><col><col style="width:13mm"><col style="width:22mm"></colgroup>
+  <thead><tr><th>N°</th><th>Rôle</th><th>Action</th><th>Résultat attendu</th><th class="c">OK/KO</th><th>Obs.</th></tr></thead>
+  <tbody>
+    <tr><td colspan="6"><b>Installation et sécurité technique</b></td></tr>
+    <tr><td class="no">1</td><td>—</td><td>Ouvrir <code>https://stockpro.mmconsultingtg.com/api/health</code>.</td><td>Réponse <code>{"status":"ok", …}</code>.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">2</td><td>—</td><td>Ouvrir <code>http://stockpro.mmconsultingtg.com</code> (sans « s »).</td><td>Redirection vers <code>https://</code>, cadenas affiché.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">3</td><td>—</td><td>Ouvrir <code>/.env</code> à la fin de l'adresse du site.</td><td>Accès refusé (erreur 403 ou 404), aucun contenu affiché.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">4</td><td>—</td><td>Ouvrir <code>/composer.json</code> puis <code>/vendor/autoload.php</code>.</td><td>Aucun fichier ni code affiché : c'est l'écran de l'application qui s'ouvre.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">5</td><td>—</td><td>Ouvrir la page d'accueil du site.</td><td>Écran de connexion MM Cosmétiques, <b>sans</b> bandeau « Mode démo » ni accès rapide par rôle.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">6</td><td>SA</td><td>Connecté, aller en caisse (<code>/pos</code>) puis actualiser la page (<kbd>F5</kbd>).</td><td>La page se recharge normalement, sans erreur 404.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Connexion et comptes</b></td></tr>
+    <tr><td class="no">7</td><td>CA</td><td>Se connecter avec un mauvais mot de passe, puis avec le bon.</td><td>Refus avec message d'erreur, puis connexion ; le caissier arrive sur la caisse.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">8</td><td>—</td><td>« Mot de passe oublié ? » avec l'email d'un compte de test.</td><td>Email reçu (regarder les indésirables) ; le lien ouvre <code>/reset-password</code> sur le site et le nouveau mot de passe fonctionne.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">9</td><td>CA</td><td>Paramètres : modifier téléphone et mot de passe ; se déconnecter et se reconnecter.</td><td>Profil enregistré ; seul le nouveau mot de passe est accepté.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">10</td><td>SA</td><td>Désactiver le compte de test Caissier pendant qu'il est connecté sur un autre poste.</td><td>Le caissier perd l'accès à sa prochaine action ; sa reconnexion est refusée. Réactiver ensuite.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">11</td><td>CA</td><td>Parcourir le menu et le sélecteur de boutique.</td><td>Seuls caisse, historique, catalogue et compte apparaissent ; une seule boutique, la sienne.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Caisse</b></td></tr>
+    <tr><td class="no">12</td><td>CA</td><td>Scanner un produit de test (ou le chercher par son nom avec <kbd>F2</kbd>).</td><td>Le produit s'ajoute au panier avec son prix et son stock.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">13</td><td>CA</td><td>Augmenter la quantité au-delà du stock disponible.</td><td>Impossible : la quantité est plafonnée au stock ; un produit en rupture est grisé.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">14</td><td>CA</td><td>Vente de 2 articles en espèces, montant remis supérieur au total.</td><td>Monnaie à rendre exacte ; validation impossible si le montant reçu est insuffisant ; stock diminué aussitôt.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">15</td><td>CA</td><td>Imprimer le ticket de la vente.</td><td>Ticket 80 mm : logo, articles, TVA, coordonnées de la boutique, numéro TK-… de la boutique.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">16</td><td>CA</td><td>Vente payée en Mobile Money (Wave), puis une vente par carte.</td><td>Opérateur demandé ; ventes enregistrées avec le bon mode de paiement.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">17</td><td>CA</td><td>Remise de 10 % sur le panier, encaisser.</td><td>Total recalculé ; aucune validation superviseur demandée.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">18</td><td>CA + RB</td><td>Remise de 20 %, encaisser ; le Responsable saisit d'abord un mauvais mot de passe, puis le bon.</td><td>Validation superviseur exigée ; refus avec le mauvais mot de passe ; vente validée ensuite.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">19</td><td>CA</td><td>Avec un panier en cours, recharger la page.</td><td>Le panier est retrouvé sur le même poste.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Historique des ventes</b></td></tr>
+    <tr><td class="no">20</td><td>CA</td><td>Ouvrir l'historique, chercher une vente par son numéro de ticket, réimprimer le ticket.</td><td>Seules ses propres ventes sont listées ; ticket identique à l'original.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">21</td><td>RB</td><td>Ouvrir l'historique ; exporter en PDF puis en Excel.</td><td>Ventes de toute sa boutique, aucune de l'autre boutique ; fichiers PDF et Excel lisibles.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Catalogue</b></td></tr>
+    <tr><td class="no">22</td><td>GS</td><td>Créer un produit de test avec photo, code-barres généré (↻), prix et seuil.</td><td>SKU créé selon la catégorie ; marge affichée ; photo visible dans le catalogue.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">23</td><td>GS</td><td>Saisir un EAN13 à la clé fausse, puis un prix de vente inférieur au prix d'achat.</td><td>Les deux saisies sont refusées avec un message.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">24</td><td>GS</td><td>Modifier le prix du produit de test, puis décocher « Produit actif ».</td><td>Nouveau prix enregistré ; le produit n'apparaît plus en caisse ; son historique reste.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">25</td><td>CA</td><td>Chercher le bouton de création de produit.</td><td>Absent : le caissier consulte le catalogue sans le modifier.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Stocks</b></td></tr>
+    <tr><td class="no">26</td><td>GS</td><td>Entrée de stock sans numéro de lot.</td><td>Refusée : « Le numéro de lot est obligatoire ».</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">27</td><td>GS</td><td>Entrée de 24 unités avec lot, péremption et bon de réception.</td><td>Stock augmenté de 24 ; mouvement visible avec lot, péremption et opérateur.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">28</td><td>GS</td><td>Ajustement « Sortie » de 1 unité, motif casse, avec commentaire.</td><td>Stock diminué de 1 ; mouvement et ligne d'audit créés. Une sortie supérieure au stock est refusée.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">29</td><td>RB</td><td>Fixer le seuil de boutique d'un produit de test à son stock moins 1, puis lui faire une sortie (vente ou ajustement) de 1 unité.</td><td>Le produit passe en « Faible » ; la notification « Stock faible » arrive chez les rôles stock de la boutique.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">30</td><td>RB</td><td>Ouvrir l'état des stocks et le sélecteur de boutique.</td><td>Seule sa boutique est accessible.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">31</td><td>GS</td><td>Ouvrir les mouvements ; chercher un moyen de modifier ou supprimer une ligne ; exporter.</td><td>Aucune modification possible ; export PDF et Excel lisibles.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Transferts</b></td></tr>
+    <tr><td class="no">32</td><td>GS</td><td>Transfert de 5 unités d'une boutique vers l'autre ; essayer aussi une quantité supérieure au stock.</td><td>Quantité excessive signalée ; transfert de 5 créé « En transit ». Le stock des deux boutiques n'a <b>pas</b> encore changé ; les 5 unités ne sont plus disponibles pour un autre transfert.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">33</td><td>RB</td><td>(boutique d'arrivée) Ouvrir la notification, puis valider la réception.</td><td>Statut « Reçu » ; −5 dans la boutique de départ, +5 dans celle d'arrivée.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">34</td><td>GS</td><td>Créer un second transfert puis l'annuler.</td><td>Statut « Annulé » ; aucun stock déplacé ; quantités de nouveau disponibles.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Déclarations de fin de journée</b></td></tr>
+    <tr><td class="no">35</td><td>CP</td><td>Nouvelle déclaration du jour : montant compté égal au théorique, une dépense de transport ; enregistrer en brouillon, puis envoyer.</td><td>Montant théorique égal aux ventes du jour ; écart calculé (encaissé + dépenses − théorique) ; statut « Envoyé ».</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">36</td><td>CP</td><td>Créer une seconde déclaration pour la même boutique et la même date.</td><td>Refusée : une seule déclaration par boutique et par jour.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">37</td><td>CP + AB</td><td>Déclaration avec un écart de plus de 2 %, envoyée ; l'Admin la rejette avec un motif ; le Chef de Pôle corrige et renvoie ; l'Admin valide.</td><td>Alerte d'écart chez les administrateurs ; motif visible par le Chef de Pôle ; statut final « Validé » ; Chef de Pôle notifié à chaque étape.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Tableaux de bord et rapports</b></td></tr>
+    <tr><td class="no">38</td><td>SA</td><td>Tableau de bord sur 7 jours, sélecteur « Toutes les boutiques ».</td><td>Chiffre d'affaires et nombre de ventes cohérents avec les ventes de test.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">39</td><td>AB</td><td>Rapports : onglets Ventes, Stock, Marges, Employés ; export PDF et Excel.</td><td>Chiffres affichés pour ses boutiques ; fichiers lisibles.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Administration</b></td></tr>
+    <tr><td class="no">40</td><td>SA</td><td>Créer un compte Chef de Pôle rattaché aux deux boutiques ; se connecter avec.</td><td>Le compte voit les deux boutiques et les menus de son rôle.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">41</td><td>SA</td><td>Tenter de désactiver puis de supprimer son propre compte.</td><td>Refusé dans les deux cas ; le dernier Super Admin ne peut pas être retiré.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">42</td><td>SA</td><td>Supprimer un compte de test, puis recréer un compte avec le même email.</td><td>Connexion de l'ancien compte refusée ; ses ventes restent à son nom ; l'email est réutilisable.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">43</td><td>AB</td><td>Chercher la gestion des boutiques et des utilisateurs.</td><td>Liste des boutiques en lecture seule ; pas d'écran Utilisateurs ni de création de compte.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Notifications et audit</b></td></tr>
+    <tr><td class="no">44</td><td>RB</td><td>Ouvrir la cloche, cliquer une notification, puis « Tout marquer lu ».</td><td>La page concernée s'ouvre ; le compteur revient à zéro.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">45</td><td>SA</td><td>Ouvrir le Journal d'audit ; exporter.</td><td>On y retrouve le changement de prix (24), l'ajustement (28), la remise de 20 % avec le nom du superviseur (18), les validations (37) et les comptes (40, 42) ; aucune ligne modifiable.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Téléphone et tablette</b></td></tr>
+    <tr><td class="no">46</td><td>RB</td><td>Sur un téléphone : se connecter, ouvrir le menu ☰, consulter le tableau de bord et les stocks ; basculer en thème sombre.</td><td>Écrans lisibles sans défilement horizontal ; thème sombre appliqué.</td><td class="okko"></td><td class="obs"></td></tr>
+  </tbody>
+</table>
+
+<h2>Bilan de la recette</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Dates de la recette</td><td class="v"></td></tr>
+    <tr><td class="l">Méthode choisie</td><td class="v"><span class="cb"></span>A. recette puis remise à zéro &nbsp; <span class="cb"></span>B. boutique de test</td></tr>
+    <tr><td class="l">Cas OK / cas KO</td><td class="v">………… OK &nbsp;&nbsp; ………… KO sur 46</td></tr>
+    <tr><td class="l">Données de test supprimées ou base réinitialisée</td><td class="v"><span class="cb"></span>oui, le ……………………</td></tr>
+  </tbody>
+</table>
+<div class="sign">
+  <div><b>Testeur</b><div class="line">Nom</div><div class="line">Date</div>Signature</div>
+  <div><b>Référent fonctionnel</b><div class="line">Nom</div><div class="line">Date</div>Signature</div>
+</div>
+
+<!-- ===================================================== 5 -->
+<span class="chapter-no">Chapitre 5</span>
+<h1 class="chapter">Fiche de suivi des anomalies</h1>
+<p class="lead">Une ligne par anomalie constatée pendant la recette ou les premières semaines d'utilisation.</p>
+<table>
+  <thead><tr><th style="width:28%">Gravité</th><th>Définition</th></tr></thead>
+  <tbody>
+    <tr><td><b>Bloquante</b></td><td>Empêche une activité essentielle (vendre, réceptionner, se connecter) ou fausse les données : corrigée avant l'ouverture.</td></tr>
+    <tr><td><b>Majeure</b></td><td>Une fonction ne marche pas mais un contournement existe : correction à date convenue, inscrite en réserve au PV.</td></tr>
+    <tr><td><b>Mineure</b></td><td>Gêne d'affichage ou de confort : corrigée dans une prochaine version.</td></tr>
+  </tbody>
+</table>
+<table class="fill">
+  <thead><tr><th style="width:8mm">N°</th><th style="width:17mm">Date</th><th style="width:13mm">Cas</th><th>Description (écran, rôle, message affiché)</th><th style="width:19mm">Gravité</th><th style="width:19mm">Statut</th><th style="width:19mm">Corrigé le</th></tr></thead>
+  <tbody>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </tbody>
+</table>
+<p class="small">Statut : ouverte, en correction, corrigée, vérifiée. Une anomalie corrigée est vérifiée en rejouant le cas de recette concerné.</p>
+
+<!-- ===================================================== 6 -->
+<span class="chapter-no">Chapitre 6</span>
+<h1 class="chapter">Procès-verbal de réception</h1>
+<p class="lead">Établi à l'issue de la recette. Il marque la fin de l'installation et le début de la période de garantie.</p>
+
+<h2>Les parties</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Client</td><td class="v">MM Cosmétiques — représenté par :</td></tr>
+    <tr><td class="l">Fonction du représentant</td><td class="v"></td></tr>
+    <tr><td class="l">Prestataire</td><td class="v"></td></tr>
+    <tr><td class="l">Représenté par (nom, fonction)</td><td class="v"></td></tr>
+    <tr><td class="l">Référence du contrat ou du bon de commande</td><td class="v"></td></tr>
+  </tbody>
+</table>
+
+<h2>Objet</h2>
+<p>Réception de l'application <b>MM Cosmétiques Stock Pro, version 1.0</b>, installée à l'adresse <code>https://stockpro.mmconsultingtg.com</code> sur l'hébergement LWS du client, avec sa version de formation et sa documentation, telles que décrites au bordereau de livraison (chapitre 1).</p>
+<p>La recette a été réalisée du …………………… au …………………… selon le cahier de recette (chapitre 4) : ………… cas conformes sur 46. Les anomalies relevées figurent dans la fiche de suivi (chapitre 5).</p>
+
+<h2>Décision</h2>
+<ul class="check">
+  <li><b>Réception prononcée sans réserve.</b></li>
+  <li><b>Réception prononcée avec réserves</b>, listées ci-dessous, à lever dans les délais indiqués.</li>
+  <li><b>Réception refusée</b>, pour les motifs suivants (anomalies bloquantes) ; une nouvelle recette sera organisée après correction.</li>
+</ul>
+
+<h2>Réserves</h2>
+<table class="fill">
+  <thead><tr><th style="width:9mm">N°</th><th>Réserve (renvoi à la fiche d'anomalies)</th><th style="width:30mm">À lever avant le</th><th style="width:30mm">Levée le</th></tr></thead>
+  <tbody>
+    <tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>Garantie et mise en exploitation</h2>
+<table class="form">
+  <tbody>
+    <tr><td class="l">Date d'ouverture au personnel</td><td class="v"></td></tr>
+    <tr><td class="l">Début de la période de garantie</td><td class="v"></td></tr>
+    <tr><td class="l">Durée de la garantie (selon contrat)</td><td class="v"></td></tr>
+  </tbody>
+</table>
+<p class="small">Fait à ……………………, le ……………………, en deux exemplaires originaux.</p>
+<div class="sign">
+  <div><b>Pour le client</b><div class="line">Nom et fonction</div><div class="line">« Lu et approuvé »</div>Signature et cachet</div>
+  <div><b>Pour le prestataire</b><div class="line">Nom et fonction</div><div class="line">« Lu et approuvé »</div>Signature et cachet</div>
+</div>
+
+<!-- ===================================================== 7 -->
+<span class="chapter-no">Chapitre 7</span>
+<h1 class="chapter">Registre des comptes utilisateurs</h1>
+<p class="lead">Les comptes créés pour l'ouverture, un par personne. Tenu par le Super Admin et mis à jour à chaque arrivée ou départ.</p>
+<table class="fill">
+  <thead><tr><th style="width:30mm">Nom et prénom</th><th>Email de connexion</th><th style="width:25mm">Rôle</th><th style="width:25mm">Boutique(s)</th><th style="width:19mm">Créé le</th><th style="width:24mm">Remis par</th></tr></thead>
+  <tbody>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>Règles de gestion des comptes</h2>
+<ul>
+  <li><b>Un compte par personne</b>, jamais de compte partagé en caisse : chaque vente et chaque mouvement est enregistré au nom de la personne connectée.</li>
+  <li><b>Le bon rôle et la bonne boutique</b> : un caissier est rattaché à sa seule boutique ; un Admin Boutique ou un Chef de Pôle reçoit les boutiques de son périmètre.</li>
+  <li><b>Mot de passe initial</b> d'au moins 8 caractères, communiqué de vive voix, jamais par écrit ; la personne le change dès sa première connexion (Paramètres).</li>
+  <li><b>Départ ou absence</b> : désactiver le compte le jour même (réactivable) ; le supprimer en cas de départ définitif. L'historique reste attribué à la personne.</li>
+  <li><b>Deux Super Admins de confiance</b> au minimum, pour ne jamais perdre l'accès à l'administration.</li>
+  <li><b>Revue trimestrielle</b> : comparer la liste de l'écran Utilisateurs avec l'effectif réel et désactiver les comptes inutiles.</li>
+</ul>
+
+<!-- ===================================================== 8 -->
+<span class="chapter-no">Chapitre 8</span>
+<h1 class="chapter">Contacts et support</h1>
+<p class="lead">Qui contacter quand quelque chose ne fonctionne pas, et quoi lui transmettre.</p>
+
+<h2>Niveaux de support</h2>
+<table class="fill">
+  <thead><tr><th style="width:30%">Niveau</th><th>Pour quoi</th><th style="width:24%">Nom</th><th style="width:24%">Téléphone / email</th></tr></thead>
+  <tbody>
+    <tr><td><b>1. Référent fonctionnel</b> de la boutique</td><td>Question d'utilisation, mot de passe oublié, menu manquant, erreur de saisie à régulariser.</td><td></td><td></td></tr>
+    <tr><td><b>2. Super Admin</b></td><td>Comptes, rôles, boutiques, validation des déclarations, données à corriger.</td><td></td><td></td></tr>
+    <tr><td><b>3. Responsable technique</b> (ou prestataire)</td><td>Application inaccessible, erreur affichée, emails non reçus, mise à jour, sauvegarde et restauration.</td><td></td><td></td></tr>
+    <tr><td><b>4. Hébergeur LWS</b></td><td>Panne de l'hébergement, de la base MySQL, du certificat SSL ou de la messagerie. Contacté par le responsable technique depuis l'espace client LWS.</td><td>Support LWS</td><td>depuis l'espace client</td></tr>
+  </tbody>
+</table>
+<p>L'utilisateur s'adresse toujours d'abord au niveau 1, qui fait suivre si besoin.</p>
+
+<h2>Signaler un incident</h2>
+<p>Pour qu'un incident soit traité vite, transmettez :</p>
+<ul class="check">
+  <li>la <b>date et l'heure</b> précises ;</li>
+  <li>l'<b>utilisateur</b> concerné et sa <b>boutique</b> ;</li>
+  <li>l'<b>écran</b> ou l'action en cours (ex. « caisse, au moment de valider une vente Mobile Money ») ;</li>
+  <li>le <b>message</b> affiché, recopié mot pour mot, et le numéro de ticket, de transfert ou la date de déclaration concernés ;</li>
+  <li>une <b>capture d'écran</b>, sans mot de passe ni information personnelle de client ;</li>
+  <li>l'<b>appareil</b> et le navigateur (PC, tablette, téléphone ; Chrome, Edge…) et si d'autres postes sont touchés.</li>
+</ul>
+<div class="box warn"><span class="t">Jamais de mot de passe dans un message</span>
+  Le support n'a pas besoin de votre mot de passe. Personne ne doit vous le demander, ni par téléphone ni par email.
+</div>
+
+<h2>Délais de prise en charge</h2>
+<p class="small">Valeurs indicatives, à convenir entre les parties et à reporter ici.</p>
+<table class="fill">
+  <thead><tr><th style="width:30%">Gravité</th><th>Exemple</th><th style="width:28mm">Prise en charge</th><th style="width:28mm">Résolution visée</th></tr></thead>
+  <tbody>
+    <tr><td><b>Bloquante</b></td><td>Application inaccessible ; impossible d'encaisser dans une boutique.</td><td></td><td></td></tr>
+    <tr><td><b>Majeure</b></td><td>Une fonction en panne avec contournement (ex. export impossible, email non reçu).</td><td></td><td></td></tr>
+    <tr><td><b>Mineure</b></td><td>Affichage, confort, demande d'évolution.</td><td></td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>En cas d'indisponibilité de l'application</h2>
+<ol class="steps">
+  <li>Vérifier la connexion Internet du poste (ouvrir un autre site), puis essayer un autre poste ou un téléphone.</li>
+  <li>Prévenir le responsable technique, qui vérifie <code>https://stockpro.mmconsultingtg.com/api/health</code> et les journaux (Guide technique, dépannage).</li>
+  <li>Pendant la panne, noter les ventes sur un cahier de caisse (articles, quantités, montants, mode de paiement) pour les saisir en caisse au retour du service, le jour même si possible (le montant théorique de la déclaration se calcule sur la date d'enregistrement des ventes).</li>
+</ol>
+
+</body>
+</html>

@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Support de formation des utilisateurs — MM Cosmétiques Stock Pro</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<section class="cover">
+  <img class="logo" src="../../frontend/public/logo-white.png" alt="MM Cosmétiques" />
+  <div class="kicker">Support de formation</div>
+  <h1>Former les équipes à MM Cosmétiques Stock Pro</h1>
+  <div class="subtitle">Programme, déroulé des modules, exercices corrigés, cas pratique, évaluation et documents à imprimer, pour le formateur et les participants.</div>
+  <div class="meta">
+    <div><b>Version</b>1.0 — décembre 2026</div>
+    <div><b>Public</b>Formateurs et participants</div>
+    <div><b>Durée</b>½ journée (caissiers) à 1 journée ½ (administrateurs)</div>
+  </div>
+</section>
+
+<section class="toc">
+  <h1>Sommaire</h1>
+  <ol>
+    <li><span class="n">1</span>Objectifs et organisation<span class="d">public, prérequis, matériel, rôle du formateur</span></li>
+    <li><span class="n">2</span>L'environnement de formation<span class="d">site de formation, comptes, réinitialisation</span></li>
+    <li><span class="n">3</span>Planning type<span class="d">parcours par rôle, journées par boutique</span></li>
+    <li><span class="n">4</span>Les modules M0 à M7<span class="d">démonstrations et exercices pas à pas</span></li>
+    <li><span class="n">5</span>Cas pratique « fil rouge »<span class="d">une journée complète dans le réseau</span></li>
+    <li><span class="n">6</span>Évaluation<span class="d">QCM, corrigé, grille pratique</span></li>
+    <li><span class="n">7</span>Passage en production<span class="d">démarrage, premières semaines, contacts</span></li>
+    <li><span class="n">A</span>Annexes à imprimer<span class="d">fiches mémo, émargement, satisfaction, attestation</span></li>
+  </ol>
+  <div class="box info" style="margin-top:7mm"><span class="t">Les documents du kit</span>
+    Ce support accompagne le <b>Guide d'utilisation</b> (manuel de référence, chapitres 1 à 12), que chaque participant garde après la formation. Les renvois « Guide, ch. 3 » désignent ses chapitres. Le <b>Guide technique</b> décrit l'installation du site de formation ; le <b>Dossier de livraison et de recette</b> regroupe la recette et le procès-verbal de réception.
+  </div>
+  <div class="box tip"><span class="t">Comment lire ce support</span>
+    Les encadrés en pointillés sont des <b>exercices</b> : la consigne, puis le <b>résultat attendu</b> que le formateur vérifie. Les encadrés orange signalent les erreurs fréquentes des débutants. Les annexes se photocopient telles quelles.
+  </div>
+</section>
+
+<!-- ===================================================== 1 -->
+<span class="chapter-no">Chapitre 1</span>
+<h1 class="chapter">Objectifs et organisation</h1>
+<p class="lead">Chaque participant repart capable de faire seul, sans erreur, les opérations de son rôle, et sait où trouver la réponse quand il hésite.</p>
+
+<h2>Objectifs par rôle</h2>
+<p>À la fin de la formation, le participant sait :</p>
+<table>
+  <thead><tr><th style="width:24%">Rôle</th><th>Objectifs</th></tr></thead>
+  <tbody>
+    <tr><td><b>Caissier</b></td><td>se connecter et se déconnecter ; encaisser une vente par scan ou recherche ; encaisser en espèces, Mobile Money et carte ; appliquer une remise et faire autoriser une remise de plus de 15 % ; imprimer et réimprimer un ticket ; retrouver ses ventes.</td></tr>
+    <tr><td><b>Responsable Boutique</b></td><td>tout ce que fait le caissier ; autoriser une remise ; réceptionner un transfert après comptage ; faire une entrée de stock et un ajustement motivé ; lire les alertes et le tableau de bord de sa boutique.</td></tr>
+    <tr><td><b>Gestionnaire Stock</b></td><td>créer et compléter une fiche produit ; enregistrer une entrée avec lot et péremption ; déclarer une casse ou une perte ; régler un seuil d'alerte ; expédier et annuler un transfert ; expliquer un écart à l'aide des mouvements.</td></tr>
+    <tr><td><b>Chef de Pôle</b></td><td>saisir une déclaration de fin de journée avec dépenses ; interpréter l'écart ; corriger et renvoyer une déclaration rejetée ; consulter ventes et rapports.</td></tr>
+    <tr><td><b>Admin Boutique</b></td><td>valider ou rejeter une déclaration avec un motif ; piloter le stock et les transferts de sa zone ; lire et exporter les rapports.</td></tr>
+    <tr><td><b>Super Admin</b></td><td>créer une boutique ; créer, modifier, désactiver et supprimer un compte avec le bon rôle et la bonne boutique ; consulter le journal d'audit.</td></tr>
+  </tbody>
+</table>
+
+<h2>Public et prérequis</h2>
+<ul>
+  <li>Tout le personnel des boutiques Agbalépédo et Cacaveli, ainsi que l'encadrement du réseau.</li>
+  <li>Savoir utiliser une souris ou un écran tactile et ouvrir un site dans un navigateur. Aucune connaissance informatique particulière n'est demandée.</li>
+  <li>Connaître les gestes du métier : encaissement, rendu de monnaie, réception de marchandise, comptage de caisse.</li>
+</ul>
+
+<h2>Effectifs et salle</h2>
+<ul>
+  <li><b>6 à 8 participants</b> par session, un poste par personne. Au-delà, le formateur ne peut plus vérifier chaque exercice.</li>
+  <li>Regroupez les participants par rôle : les caissiers ensemble, l'encadrement ensemble.</li>
+  <li>Une salle calme, avec un écran ou un vidéoprojecteur visible de tous.</li>
+</ul>
+
+<h2>Matériel</h2>
+<table>
+  <thead><tr><th style="width:36%">Matériel</th><th>Usage</th></tr></thead>
+  <tbody>
+    <tr><td>Un PC ou une tablette 10 pouces par participant</td><td>Navigateur récent (Chrome, Edge, Firefox ou Safari), connexion Internet.</td></tr>
+    <tr><td>Un poste formateur relié au vidéoprojecteur</td><td>Démonstrations.</td></tr>
+    <tr><td>Une douchette code-barres</td><td>Démonstration du scan en caisse. À défaut, recherche par nom.</td></tr>
+    <tr><td>Une imprimante de tickets 80 mm</td><td>Démonstration de l'impression. À défaut, ticket affiché à l'écran.</td></tr>
+    <tr><td>Quelques produits réels avec code-barres</td><td>Montrer qu'un code inconnu du catalogue n'est pas trouvé.</td></tr>
+    <tr><td>Documents imprimés</td><td>Guide d'utilisation, fiches mémo, QCM, feuille d'émargement, questionnaire de satisfaction (annexes).</td></tr>
+  </tbody>
+</table>
+
+<h2>Le rôle du formateur</h2>
+<ul>
+  <li><b>Montrer, puis faire faire.</b> Chaque module commence par une courte démonstration au vidéoprojecteur ; les participants refont ensuite les gestes sur leur poste.</li>
+  <li><b>Vérifier le résultat</b> de chaque exercice sur l'écran du participant, à l'aide du « résultat attendu ».</li>
+  <li><b>Insister sur les règles</b> plus que sur les clics : un compte par personne, rien hors caisse, lot saisi à la réception, comptage avant validation d'un transfert, clôture chaque soir.</li>
+  <li><b>Noter les questions</b> sans réponse et les remonter au référent fonctionnel (chapitre 7).</li>
+</ul>
+
+<!-- ===================================================== 2 -->
+<span class="chapter-no">Chapitre 2</span>
+<h1 class="chapter">L'environnement de formation</h1>
+<p class="lead">On se forme sur un site séparé, rempli de données fictives. Les erreurs y sont sans conséquence.</p>
+
+<h2>Deux adresses, deux usages</h2>
+<table>
+  <thead><tr><th style="width:22%">Site</th><th style="width:38%">Adresse</th><th>Usage</th></tr></thead>
+  <tbody>
+    <tr><td><b>Formation</b></td><td><code>https://stockpro-formation.mmconsultingtg.com</code></td><td>Sessions de formation et entraînement. Données fictives, bandeau jaune « Mode démo ».</td></tr>
+    <tr><td><b>Production</b></td><td><code>https://stockpro.mmconsultingtg.com</code></td><td>Le travail réel des boutiques. Aucun bandeau.</td></tr>
+  </tbody>
+</table>
+<div class="box danger"><span class="t">Formation ≠ production</span>
+On ne fait <b>jamais</b> d'exercice sur le site de production : chaque vente fictive y fausserait le stock, la caisse et les rapports. À l'inverse, on n'enregistre <b>jamais</b> de vraie vente sur le site de formation : elle serait perdue. Le bandeau jaune « Mode démo » indique que l'on est sur le site de formation.
+</div>
+
+<h2>Comment fonctionne le site de formation</h2>
+<ul>
+  <li>Il contient les deux boutiques Agbalépédo et Cacaveli, une trentaine de produits et deux mois de ventes fictives : les tableaux de bord et les rapports sont déjà remplis.</li>
+  <li>Les données sont <b>propres à chaque navigateur</b> : ce qu'un participant saisit n'apparaît pas sur le poste du voisin. Chacun travaille sur sa copie.</li>
+  <li>Conséquence pour les exercices à plusieurs rôles (transfert, remise autorisée, déclaration rejetée) : ils se jouent <b>sur le même poste</b>. On se déconnecte, puis on se reconnecte avec le compte de l'autre rôle.</li>
+  <li>L'écran de connexion propose une <b>connexion rapide</b> par rôle. Ce bouton n'existe pas en production.</li>
+</ul>
+
+<h2>Les comptes de formation</h2>
+<p>Mot de passe commun : <code>demo1234</code>.</p>
+<table>
+  <thead><tr><th style="width:26%">Rôle</th><th style="width:40%">Email</th><th>Boutique</th></tr></thead>
+  <tbody>
+    <tr><td>Super Admin</td><td><code>admin@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
+    <tr><td>Admin Boutique</td><td><code>admin.boutique@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
+    <tr><td>Responsable Boutique</td><td><code>resp.agbalepedo@mmcg.tg</code></td><td>Agbalépédo</td></tr>
+    <tr><td>Responsable Boutique</td><td><code>resp.cacaveli@mmcg.tg</code></td><td>Cacaveli</td></tr>
+    <tr><td>Chef de Pôle</td><td><code>pole@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
+    <tr><td>Caissier</td><td><code>caisse.agbalepedo@mmcg.tg</code></td><td>Agbalépédo</td></tr>
+    <tr><td>Caissier</td><td><code>caisse.cacaveli@mmcg.tg</code></td><td>Cacaveli</td></tr>
+    <tr><td>Gestionnaire Stock</td><td><code>stock@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
+  </tbody>
+</table>
+
+<h2>Repartir de zéro</h2>
+<p>Pour remettre les données d'un poste à l'état initial : connectez-vous, ouvrez <b>Paramètres → Données de démonstration → Réinitialiser</b>. Faites-le sur chaque poste avant chaque session, et entre deux groupes.</p>
+
+<h2>La veille de la session</h2>
+<ul class="check">
+  <li>Le site de formation s'ouvre sur chaque poste, avec le bandeau « Mode démo ».</li>
+  <li>Les données de chaque poste ont été réinitialisées.</li>
+  <li>La douchette ajoute un produit au panier ; l'imprimante sort un ticket de test.</li>
+  <li>Le vidéoprojecteur affiche l'écran du poste formateur.</li>
+  <li>Les documents sont imprimés : Guide d'utilisation, fiches mémo, QCM, feuille d'émargement, questionnaires.</li>
+  <li>Les comptes de production des participants sont prêts (chapitre 7), pour les leur remettre en fin de formation.</li>
+</ul>
+
+<!-- ===================================================== 3 -->
+<span class="chapter-no">Chapitre 3</span>
+<h1 class="chapter">Planning type</h1>
+<p class="lead">Un tronc commun pour tous, puis des modules selon le rôle. Personne ne suit un module qui ne le concerne pas.</p>
+
+<h2>Les modules</h2>
+<table>
+  <thead><tr><th style="width:10%">Module</th><th style="width:34%">Titre</th><th style="width:12%">Durée</th><th>Guide d'utilisation</th></tr></thead>
+  <tbody>
+    <tr><td><b>M0</b></td><td>Tronc commun : rôles, connexion, écran, compte</td><td>30 min</td><td>Chapitres 1, 2, 11 et 12</td></tr>
+    <tr><td><b>M1</b></td><td>Encaisser à la caisse</td><td>45 min</td><td>Chapitre 3</td></tr>
+    <tr><td><b>M2</b></td><td>Historique des ventes et tickets</td><td>15 min</td><td>Chapitre 4</td></tr>
+    <tr><td><b>M3</b></td><td>Catalogue et stocks</td><td>45 min</td><td>Chapitres 5 et 6</td></tr>
+    <tr><td><b>M4</b></td><td>Transferts entre boutiques</td><td>30 min</td><td>Chapitre 7</td></tr>
+    <tr><td><b>M5</b></td><td>Déclarations de fin de journée</td><td>45 min</td><td>Chapitre 8</td></tr>
+    <tr><td><b>M6</b></td><td>Tableaux de bord et rapports</td><td>45 min</td><td>Chapitre 9</td></tr>
+    <tr><td><b>M7</b></td><td>Administration</td><td>45 min</td><td>Chapitre 10</td></tr>
+  </tbody>
+</table>
+
+<h2>Parcours par rôle</h2>
+<table>
+  <thead><tr><th style="width:22%">Rôle</th><th class="c">M0</th><th class="c">M1</th><th class="c">M2</th><th class="c">M3</th><th class="c">M4</th><th class="c">M5</th><th class="c">M6</th><th class="c">M7</th><th class="c">Fil rouge</th><th>Durée</th></tr></thead>
+  <tbody>
+    <tr><td>Caissier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td>½ journée</td></tr>
+    <tr><td>Responsable Boutique</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td>1 journée</td></tr>
+    <tr><td>Gestionnaire Stock</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td>½ journée + fil rouge</td></tr>
+    <tr><td>Chef de Pôle</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td>½ journée + fil rouge</td></tr>
+    <tr><td>Admin Boutique</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td>1 journée ½</td></tr>
+    <tr><td>Super Admin</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td>1 journée ½</td></tr>
+  </tbody>
+</table>
+
+<h2>Programme sur deux jours</h2>
+<p>Jour 1 : l'équipe d'Agbalépédo le matin, l'encadrement du réseau l'après-midi. Jour 2 : l'équipe de Cacaveli le matin, puis le cas pratique et l'évaluation de l'encadrement. Chaque boutique libère ainsi son personnel une demi-journée seulement ; prévoyez du renfort en caisse ces matinées-là.</p>
+<table>
+  <thead><tr><th style="width:16%">Horaire</th><th style="width:42%">Jour 1</th><th>Jour 2</th></tr></thead>
+  <tbody>
+    <tr><td>08:30 – 08:45</td><td colspan="2">Accueil, émargement, connexion au site de formation</td></tr>
+    <tr><td>08:45 – 09:15</td><td><b>M0</b> · équipe Agbalépédo (caissiers, responsable)</td><td><b>M0</b> · équipe Cacaveli (caissiers, responsable)</td></tr>
+    <tr><td>09:15 – 10:00</td><td><b>M1</b> Caisse</td><td><b>M1</b> Caisse</td></tr>
+    <tr><td>10:00 – 10:15</td><td><b>M2</b> Historique et tickets</td><td><b>M2</b> Historique et tickets</td></tr>
+    <tr><td>10:15 – 10:30</td><td colspan="2">Pause</td></tr>
+    <tr><td>10:30 – 11:15</td><td>Entraînement libre en caisse, QCM et évaluation pratique des caissiers</td><td>Entraînement libre en caisse, QCM et évaluation pratique des caissiers</td></tr>
+    <tr><td>11:15 – 12:30</td><td>Responsable : <b>M3</b> puis <b>M4</b> (les caissiers repartent en boutique)</td><td>Responsable : <b>M3</b> puis <b>M4</b></td></tr>
+    <tr><td>12:30 – 13:30</td><td colspan="2">Déjeuner</td></tr>
+    <tr><td>13:30 – 14:00</td><td><b>M0</b> · encadrement (Gestionnaire Stock, Chef de Pôle, Admins)</td><td><b>M6</b> Rapports · responsables des deux boutiques</td></tr>
+    <tr><td>14:00 – 15:15</td><td><b>M3</b> et <b>M4</b> · Gestionnaire Stock, Admins</td><td><b>M7</b> Administration · Super Admins</td></tr>
+    <tr><td>15:15 – 15:30</td><td colspan="2">Pause</td></tr>
+    <tr><td>15:30 – 16:15</td><td><b>M5</b> Déclarations · Chef de Pôle, Admins</td><td><b>Fil rouge</b> en équipes · encadrement et responsables</td></tr>
+    <tr><td>16:15 – 17:00</td><td><b>M6</b> Rapports · Chef de Pôle, Admins</td><td>QCM, évaluation pratique, questionnaire de satisfaction</td></tr>
+  </tbody>
+</table>
+<div class="box tip"><span class="t">Adapter le planning</span>
+Si un Admin Boutique ou un Super Admin ne peut pas venir le matin du jour 1, il suit <b>M1</b> et <b>M2</b> avec l'équipe de Cacaveli le jour 2. Un nouvel employé recruté après le démarrage suit le parcours de son rôle avec son responsable, sur le site de formation.
+</div>
+
+<!-- ===================================================== 4 -->
+<span class="chapter-no">Chapitre 4</span>
+<h1 class="chapter">Les modules M0 à M7</h1>
+<p class="lead">Pour chaque module : les objectifs, la démonstration du formateur, les exercices avec leur résultat attendu et les erreurs à anticiper.</p>
+
+<!-- M0 -->
+<h2>M0 — Tronc commun (30 min)</h2>
+<p><span class="pill">Tous les rôles</span> Guide d'utilisation, chapitres 1, 2, 11 et 12.</p>
+<h3>Objectifs</h3>
+<p>Comprendre à quoi sert l'outil et ce que chaque rôle y fait ; se connecter, se repérer, lire ses notifications, changer son mot de passe, se déconnecter.</p>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Présenter les six fonctions (caisse, stocks, transferts, déclarations, alertes, rapports) et le tableau « Qui a accès à quoi » du Guide, chapitre 1.</li>
+  <li>Se connecter en Super Admin, puis montrer le menu de gauche, le sélecteur de boutique, la cloche, le menu du nom.</li>
+  <li>Se déconnecter et se reconnecter en Caissier : montrer que les menus et la boutique visibles changent.</li>
+  <li>Ouvrir <b>Paramètres</b> : informations personnelles, mot de passe, <b>Mes habilitations</b>.</li>
+  <li>Lire les six règles d'or (Guide, chapitre 12).</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 0.1 — Se repérer (10 min)</span>
+Connectez-vous avec le compte de votre rôle. Relevez le nombre de notifications non lues, ouvrez-en une, puis cliquez sur <b>Tout marquer lu</b>. Ouvrez <b>Paramètres → Mes habilitations</b> et lisez la liste. Changez votre mot de passe (8 caractères minimum), déconnectez-vous, reconnectez-vous avec le nouveau.<br />
+<b>Résultat attendu :</b> le compteur de la cloche est à zéro ; la connexion fonctionne avec le nouveau mot de passe.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+Laisser sa session ouverte en quittant le poste ; prêter son mot de passe « pour dépanner ». Rappelez que chaque vente et chaque mouvement est enregistré au nom du compte connecté.
+</div>
+<p class="small">Sur le site de formation, refaites la réinitialisation après cet exercice si un participant ne retrouve plus son mot de passe : elle remet <code>demo1234</code>.</p>
+
+<!-- M1 -->
+<h2>M1 — Encaisser à la caisse (45 min)</h2>
+<p><span class="pill">Caissier</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitre 3.</p>
+<h3>Objectifs</h3>
+<p>Constituer un panier, encaisser dans les trois modes de paiement, appliquer une remise, faire autoriser une remise de plus de 15 %, remettre le ticket.</p>
+<figure class="md"><img src="img/05-caisse-panier.jpg" alt="La caisse" /><figcaption>La caisse : produits à gauche, panier à droite.</figcaption></figure>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Ajouter un produit à la douchette, puis un autre par la recherche (<kbd>F2</kbd>, quelques lettres, <kbd>Entrée</kbd>). Filtrer par catégorie.</li>
+  <li>Changer une quantité avec <b>+</b> et <b>−</b>, retirer une ligne, montrer qu'un produit en rupture est grisé.</li>
+  <li>Recharger la page : le panier est toujours là.</li>
+  <li><b>Encaisser</b> (<kbd>F9</kbd>), espèces : saisir le montant remis, lire la monnaie à rendre, <b>Valider la vente</b>, <b>Imprimer le ticket</b>, <b>Nouvelle vente</b>.</li>
+  <li>Refaire une vente en Mobile Money : choisir l'opérateur, attendre la confirmation sur le téléphone avant de valider.</li>
+  <li>Appliquer une remise de 10 %, puis de 20 % : montrer la fenêtre de validation par un superviseur.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 1.1 — Ma première vente (10 min)</span>
+Connecté en Caissier : vendez 2 produits différents, dont un en quantité 2. Payez en espèces avec un billet supérieur au total. Imprimez le ticket.<br />
+<b>Résultat attendu :</b> la monnaie affichée correspond au calcul fait de tête ; le ticket montre les 3 articles, la TVA incluse et le numéro de ticket.
+</div>
+<div class="box exercise"><span class="t">Exercice 1.2 — Mobile Money et carte (10 min)</span>
+Faites une vente payée par Wave, puis une vente payée par carte. Pour la deuxième, ajoutez au panier une quantité supérieure au stock affiché d'un produit.<br />
+<b>Résultat attendu :</b> deux ventes enregistrées ; l'application refuse de dépasser le stock disponible.
+</div>
+<div class="box exercise"><span class="t">Exercice 1.3 — Remise avec superviseur (10 min)</span>
+Mettez un produit au panier, appliquez une remise de 20 %, cliquez sur <b>Encaisser</b>. Le formateur, dans le rôle du Responsable Boutique, saisit lui-même son email et son mot de passe dans la fenêtre. Terminez la vente.<br />
+<b>Résultat attendu :</b> la vente est validée ; avec une remise de 15 % ou moins, aucune autorisation n'est demandée.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+<ul style="margin-bottom:0">
+  <li>Valider une vente Mobile Money avant d'avoir vu la confirmation de paiement.</li>
+  <li>Demander au responsable son mot de passe pour le taper soi-même : c'est lui qui le saisit.</li>
+  <li>Encaisser un produit dont le code n'est pas trouvé sous le nom d'un autre produit. On le cherche par son nom et on signale le code au Gestionnaire Stock.</li>
+  <li>Croire qu'une vente validée se corrige en caisse : elle est définitive, on prévient son responsable.</li>
+</ul>
+</div>
+
+<!-- M2 -->
+<h2>M2 — Historique des ventes et tickets (15 min)</h2>
+<p><span class="pill">Caissier</span> <span class="pill">Responsable Boutique</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Guide, chapitre 4.</p>
+<h3>Objectifs</h3>
+<p>Retrouver une vente, en lire le détail, réimprimer un ticket, exporter le journal des ventes.</p>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Ouvrir l'historique (7 derniers jours par défaut), changer les dates, filtrer par mode de paiement.</li>
+  <li>Rechercher par numéro de ticket (ex. <code>TK-AGB-002703</code>), par produit, par caissier.</li>
+  <li>Ouvrir une vente et réimprimer son ticket ; exporter en PDF puis en Excel.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 2.1 — Retrouver une vente (5 min)</span>
+Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticket. Retrouvez ensuite la vente avec remise de l'exercice 1.3.<br />
+<b>Résultat attendu :</b> les deux tickets s'affichent. Un caissier ne voit que ses propres ventes ; un responsable voit toutes celles de sa boutique.
+</div>
+<div class="box exercise"><span class="t">Exercice 2.2 — Exporter (5 min)</span>
+<span class="small">Responsables, Chef de Pôle, Admins.</span> Exportez les ventes des 7 derniers jours en Excel et ouvrez le fichier.<br />
+<b>Résultat attendu :</b> un classeur avec une feuille des ventes et une feuille du détail des lignes.
+</div>
+
+<!-- M3 -->
+<h2>M3 — Catalogue et stocks (45 min)</h2>
+<p><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitres 5 et 6.</p>
+<h3>Objectifs</h3>
+<p>Consulter et créer une fiche produit ; enregistrer une entrée de stock ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Ouvrir une fiche produit : SKU, EAN13, prix, marge, QR code, stock par boutique.</li>
+  <li><b>Nouveau produit</b> : catégorie (elle fixe le SKU et ne change plus), code-barres généré, prix d'achat HT, prix de vente TTC, TVA 18 %, seuil minimum, photo. Montrer qu'un prix de vente inférieur au prix d'achat est refusé.</li>
+  <li><b>État des stocks</b> : onglets Tous, Stock faible, Ruptures.</li>
+  <li><b>Entrée de stock</b> avec lot et date de péremption, puis <b>Ajustement</b> avec un motif.</li>
+  <li>Cliquer sur le seuil souligné d'une ligne pour fixer un seuil propre à la boutique.</li>
+  <li>Ouvrir les <b>Mouvements</b> : tout y est, rien ne s'y modifie.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 3.1 — Créer un produit (10 min)</span>
+<span class="small">Gestionnaire Stock, Admins.</span> Créez un nouveau parfum : nom, marque, conditionnement, catégorie Parfum, code-barres généré, prix d'achat 8 000 XOF, prix de vente 15 000 XOF, seuil minimum 5.<br />
+<b>Résultat attendu :</b> le produit apparaît au catalogue avec un SKU du type <code>COSM-PAR-00xx</code>, un taux de marque calculé et un stock à 0 dans les deux boutiques.
+</div>
+<div class="box exercise"><span class="t">Exercice 3.2 — Réception et perte (15 min)</span>
+Réceptionnez 24 flacons du parfum créé (ou d'un parfum existant) dans votre boutique, avec un numéro de lot, une date de péremption et la référence du bon de réception. Déclarez ensuite 1 flacon cassé (Sortie, motif « casse », commentaire).<br />
+<b>Résultat attendu :</b> stock à 23 ; les deux opérations apparaissent dans <b>Mouvements</b> avec le lot, votre nom et le motif.
+</div>
+<div class="box exercise"><span class="t">Exercice 3.3 — Seuil et alerte (5 min)</span>
+Fixez pour votre boutique un seuil de 25 sur ce produit.<br />
+<b>Résultat attendu :</b> le produit passe à l'état <b>Faible</b> et apparaît dans l'onglet Stock faible.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+Corriger un stock « à la main » sans motif ; oublier le lot ou la péremption à la réception ; choisir une mauvaise catégorie (le SKU ne pourra plus changer). Pour retirer un produit de la vente, on décoche <b>Produit actif</b> au lieu de le supprimer.
+</div>
+
+<!-- M4 -->
+<h2>M4 — Transferts entre boutiques (30 min)</h2>
+<p><span class="pill">Gestionnaire Stock</span> <span class="pill">Admins</span> expédient, <span class="pill">Responsable Boutique</span> réceptionne. Guide, chapitre 7.</p>
+<h3>Objectifs</h3>
+<p>Comprendre les deux étapes d'un transfert ; expédier ; réceptionner après comptage ; annuler un transfert non conforme.</p>
+<figure class="sm"><img src="img/17-transfert-nouveau.jpg" alt="Nouveau transfert" /><figcaption>Nouveau transfert : boutique source, destination, articles.</figcaption></figure>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Expliquer le principe : à l'expédition, les quantités sont <b>réservées</b> (statut En transit) ; à la réception, le stock passe d'une boutique à l'autre en une seule opération (statut Reçu).</li>
+  <li><b>Nouveau transfert</b> : source, destination, articles (une quantité trop élevée s'affiche en rouge), note, <b>Expédier</b>.</li>
+  <li>Se reconnecter en Responsable de la boutique destinataire : notification, ouverture du transfert, <b>Valider la réception</b>.</li>
+  <li>Montrer l'annulation d'un transfert encore en transit.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 4.1 — Un transfert complet (15 min)</span>
+Sur votre poste, connecté en Gestionnaire Stock : expédiez 5 sérums d'Agbalépédo vers Cacaveli, avec une note. Notez le stock des deux boutiques. Déconnectez-vous, reconnectez-vous avec <code>resp.cacaveli@mmcg.tg</code>, ouvrez la notification et validez la réception.<br />
+<b>Résultat attendu :</b> avant réception, les stocks n'ont pas bougé ; après, Agbalépédo a 5 sérums de moins et Cacaveli 5 de plus.
+</div>
+<div class="box exercise"><span class="t">Exercice 4.2 — Colis non conforme (5 min)</span>
+Expédiez 3 produits, puis jouez le Responsable destinataire qui n'en compte que 2 : il ne valide pas et prévient l'expéditeur. Reconnecté en Gestionnaire Stock, annulez le transfert et émettez-en un nouveau avec 2 produits.<br />
+<b>Résultat attendu :</b> le premier transfert est au statut Annulé, sans effet sur le stock.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+Valider la réception sans compter ; valider une réception incomplète « pour régulariser plus tard ». Une fois reçu, le transfert est définitif.
+</div>
+
+<!-- M5 -->
+<h2>M5 — Déclarations de fin de journée (45 min)</h2>
+<p><span class="pill">Chef de Pôle</span> saisit, <span class="pill">Admin Boutique</span> <span class="pill">Super Admin</span> valident. Guide, chapitre 8.</p>
+<h3>Objectifs</h3>
+<p>Saisir une déclaration complète ; comprendre le calcul de l'écart ; valider ou rejeter avec un motif ; corriger une déclaration rejetée.</p>
+<div class="box info"><span class="t">Le calcul à faire comprendre</span>
+<b>Écart = (montant physique encaissé + dépenses) − montant théorique POS.</b> Au-delà de 2 %, en plus ou en moins, les administrateurs reçoivent une alerte. Faites un calcul au tableau avant la démonstration : ventes 200 000 XOF, comptés 190 000 XOF, dépenses 5 000 XOF, écart de −5 000 XOF, soit −2,5 %.
+</div>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li><b>Nouvelle déclaration</b> : boutique et date (une seule par boutique et par jour). Le montant théorique s'affiche seul.</li>
+  <li>Saisir le montant compté, ajouter deux dépenses (libellé, catégorie, montant), lire l'écart en vert ou en rouge.</li>
+  <li><b>Enregistrer le brouillon</b>, puis <b>Envoyer</b> : la déclaration n'est plus modifiable.</li>
+  <li>Se reconnecter en Admin Boutique : ouvrir la déclaration envoyée, <b>Rejeter</b> avec un motif, puis montrer <b>Valider</b> sur une autre.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 5.1 — Clôture d'une journée (15 min)</span>
+Connecté en Chef de Pôle : saisissez la déclaration du jour d'Agbalépédo avec une dépense de transport de 3 000 XOF et un montant compté inférieur de 10 000 XOF au montant attendu. Lisez l'écart, expliquez-le dans le commentaire, envoyez.<br />
+<b>Résultat attendu :</b> l'écart vaut −7 000 XOF ; la déclaration passe au statut Envoyé.
+</div>
+<div class="box exercise"><span class="t">Exercice 5.2 — Rejet et correction (15 min)</span>
+Reconnecté en Admin Boutique : rejetez la déclaration avec le motif « justificatif de transport manquant ». Reconnecté en Chef de Pôle : ouvrez la notification, lisez le motif, cliquez sur <b>Modifier</b>, complétez le commentaire et renvoyez. Repassez en Admin Boutique et validez.<br />
+<b>Résultat attendu :</b> la déclaration finit au statut Validé ; le Chef de Pôle a reçu une notification à chaque décision.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+Oublier les dépenses, ce qui gonfle l'écart ; envoyer sans commentaire une déclaration en rouge ; reporter la déclaration au lendemain. La règle : déclaration envoyée le jour même.
+</div>
+
+<!-- M6 -->
+<h2>M6 — Tableaux de bord et rapports (45 min)</h2>
+<p><span class="pill">Responsable Boutique</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Guide, chapitre 9.</p>
+<h3>Objectifs</h3>
+<p>Lire le tableau de bord de son rôle ; utiliser le centre de reporting ; repérer les produits à réapprovisionner ; exporter un rapport.</p>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Comparer le tableau de bord d'un Responsable (journée en cours, affluence par heure, ventes de l'équipe) et celui d'un Admin (7, 30 ou 60 jours, palmarès des boutiques).</li>
+  <li>Centre de reporting : période, onglets Ventes, Stock, Marges, Employés.</li>
+  <li>Onglet Stock : la couverture en jours, en rouge sous 7 jours.</li>
+  <li><b>Exporter → PDF</b> et <b>Exporter → Excel</b>.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 6.1 — Analyser un mois (15 min)</span>
+Connecté en Admin Boutique : ouvrez les rapports sur 30 jours. Relevez le chiffre d'affaires de chaque boutique, la catégorie la plus vendue et un produit dont la couverture est inférieure à 7 jours. Exportez le rapport des ventes en PDF et le rapport de stock en Excel.<br />
+<b>Résultat attendu :</b> trois réponses notées sur papier et deux fichiers téléchargés.
+</div>
+<div class="box exercise"><span class="t">Exercice 6.2 — Le point du matin (10 min)</span>
+Connecté en Responsable Boutique : à partir du seul tableau de bord et des notifications, préparez en trois phrases le point d'équipe du matin (ventes de la veille, produits en alerte, transferts attendus).<br />
+<b>Résultat attendu :</b> les chiffres cités correspondent à l'écran.
+</div>
+
+<!-- M7 -->
+<h2>M7 — Administration (45 min)</h2>
+<p><span class="pill">Super Admin</span> Guide, chapitre 10.</p>
+<h3>Objectifs</h3>
+<p>Gérer les boutiques ; créer et faire vivre les comptes (arrivée, mutation, absence, départ) ; consulter le journal d'audit.</p>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Boutiques : fiche, code unique utilisé dans les numéros de ticket, boutique inactive, conditions de suppression.</li>
+  <li><b>Nouvel utilisateur</b> : rôle, boutique principale, boutiques supplémentaires pour un Admin Boutique ou un Chef de Pôle, mot de passe initial.</li>
+  <li>Modifier, désactiver, supprimer : quand utiliser chaque action (tableau du Guide, chapitre 10).</li>
+  <li>Les garde-fous : impossible de se désactiver soi-même ou de retirer le dernier Super Admin.</li>
+  <li>Le journal d'audit et son export.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 7.1 — Arrivée et départ d'un employé (15 min)</span>
+Connecté en Super Admin : créez un compte Caissier pour une nouvelle recrue de Cacaveli. Déconnectez-vous, reconnectez-vous avec ce compte : il ne voit que Cacaveli et arrive sur la caisse. Revenez en Super Admin, désactivez le compte, vérifiez que sa connexion est refusée, puis supprimez-le.<br />
+<b>Résultat attendu :</b> le compte n'apparaît plus comme actif ; le journal d'audit trace la création et la suppression.
+</div>
+<div class="box exercise"><span class="t">Exercice 7.2 — Une mutation (10 min)</span>
+Le caissier <code>caisse.agbalepedo@mmcg.tg</code> est muté à Cacaveli. Modifiez son compte en conséquence, puis vérifiez en vous connectant avec lui.<br />
+<b>Résultat attendu :</b> il voit Cacaveli ; ses ventes passées restent dans l'historique d'Agbalépédo.
+</div>
+<div class="box warn"><span class="t">Points de vigilance</span>
+Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.
+</div>
+
+<!-- ===================================================== 5 -->
+<span class="chapter-no">Chapitre 5</span>
+<h1 class="chapter">Cas pratique « fil rouge »</h1>
+<p class="lead">Une journée complète du réseau, jouée en équipe. Elle relie les modules entre eux et montre l'effet de chaque geste sur le travail des autres.</p>
+
+<h2>Organisation</h2>
+<ul>
+  <li><b>Équipes de 3 ou 4</b>, un seul poste par équipe : les données de formation étant propres à chaque navigateur, toute l'équipe joue sur le même poste. Réinitialisez-le avant de commencer.</li>
+  <li>À chaque étape, le participant dont c'est le rôle prend le clavier et se connecte avec le compte indiqué ; les autres vérifient.</li>
+  <li>Durée : 45 minutes, puis 10 minutes de débriefing collectif.</li>
+</ul>
+
+<h2>Le scénario</h2>
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:22%">Rôle et compte</th><th>Action</th><th style="width:28%">À vérifier</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Gestionnaire Stock<br /><code>stock@mmcg.tg</code></td><td>Livraison du fournisseur à Agbalépédo : entrée de 12 sérums et de 10 rouges à lèvres, avec lots, péremptions et référence du bon.</td><td>Stocks augmentés ; deux entrées dans Mouvements.</td></tr>
+    <tr><td>2</td><td>Gestionnaire Stock</td><td>Un rouge à lèvres est arrivé cassé : ajustement « casse ».</td><td>Stock du rouge à lèvres diminué de 1.</td></tr>
+    <tr><td>3</td><td>Caissier<br /><code>caisse.agbalepedo@mmcg.tg</code></td><td>Trois clients : vente en espèces (3 articles), vente Wave, vente carte.</td><td>Monnaie correcte ; trois tickets.</td></tr>
+    <tr><td>4</td><td>Caissier, puis Responsable<br /><code>resp.agbalepedo@mmcg.tg</code></td><td>Une cliente fidèle obtient 20 % de remise : le responsable autorise.</td><td>Vente validée avec la remise.</td></tr>
+    <tr><td>5</td><td>Gestionnaire Stock</td><td>Cacaveli manque de sérums : transfert de 4 sérums d'Agbalépédo vers Cacaveli.</td><td>Statut En transit ; stocks inchangés.</td></tr>
+    <tr><td>6</td><td>Responsable Cacaveli<br /><code>resp.cacaveli@mmcg.tg</code></td><td>Le colis arrive, 4 sérums comptés : réception validée.</td><td>Stock transféré entre les deux boutiques.</td></tr>
+    <tr><td>7</td><td>Chef de Pôle<br /><code>pole@mmcg.tg</code></td><td>Clôture d'Agbalépédo : 2 000 XOF de transport en dépense ; 5 000 XOF manquent dans le coffre ; commentaire, envoi.</td><td>Écart négatif affiché ; statut Envoyé.</td></tr>
+    <tr><td>8</td><td>Admin Boutique<br /><code>admin.boutique@mmcg.tg</code></td><td>Rejet : « préciser l'origine du manque ».</td><td>Statut Rejeté ; motif visible.</td></tr>
+    <tr><td>9</td><td>Chef de Pôle, puis Admin Boutique</td><td>Correction du commentaire et renvoi ; validation.</td><td>Statut Validé.</td></tr>
+    <tr><td>10</td><td>Super Admin<br /><code>admin@mmcg.tg</code></td><td>Point du soir : tableau de bord, notifications, rapport du jour exporté en PDF ; journal d'audit (remise, ajustement, décisions sur la déclaration).</td><td>Chaque geste de la journée est retrouvé, avec son auteur.</td></tr>
+  </tbody>
+</table>
+
+<h2>Débriefing</h2>
+<ul>
+  <li>Qu'est-ce qui a déclenché une notification, et chez qui ?</li>
+  <li>Où retrouve-t-on la trace de la casse, de la remise, du transfert ?</li>
+  <li>Qu'aurait-il fallu faire si le colis de l'étape 6 n'avait contenu que 3 sérums ?</li>
+  <li>Pourquoi la déclaration de l'étape 7 a-t-elle été rejetée alors que l'écart était faible ?</li>
+</ul>
+
+<!-- ===================================================== 6 -->
+<span class="chapter-no">Chapitre 6</span>
+<h1 class="chapter">Évaluation</h1>
+<p class="lead">Deux épreuves : un QCM sur les règles, puis la réalisation seule des tâches de son rôle. Un participant est déclaré prêt quand il réussit les deux.</p>
+
+<h2>Comment noter</h2>
+<ul>
+  <li><b>QCM</b> (page suivante, 10 minutes) : 15 questions, une seule bonne réponse par question. Réussi à partir de <b>12 bonnes réponses</b>. Revoir avec le participant chaque question manquée.</li>
+  <li><b>Évaluation pratique</b> (grille ci-après) : le participant réalise seul, sans aide, les tâches de son rôle sur le site de formation. Le formateur coche Acquis ou À revoir.</li>
+  <li>Un participant « à revoir » refait les exercices concernés avec son responsable avant d'utiliser la production, ou suit une session de rattrapage.</li>
+</ul>
+
+<section class="page-break qcm">
+  <h2 style="margin-top:0">QCM — Participant</h2>
+  <p class="small">Nom : ................................................ Rôle : ............................ Boutique : ............................ Date : ..................</p>
+  <p class="small">Entourez une seule réponse par question.</p>
+  <ol class="qcm-list">
+    <li>Un caissier applique une remise. À partir de quel taux doit-elle être autorisée par un superviseur ?
+      <span class="opts"><span>a. 5 %</span><span>b. 10 %</span><span>c. plus de 15 %</span><span>d. jamais</span></span></li>
+    <li>Qui peut autoriser cette remise ?
+      <span class="opts"><span>a. un autre caissier</span><span>b. le Chef de Pôle</span><span>c. un Responsable Boutique ou un Admin</span><span>d. le client</span></span></li>
+    <li>Un client paie en Mobile Money, mais la confirmation n'arrive pas. Que faites-vous ?
+      <span class="opts"><span>a. je valide la vente</span><span>b. j'attends la confirmation ou je propose un autre mode</span><span>c. je valide en espèces</span><span>d. j'annule le stock</span></span></li>
+    <li>Vous vous êtes trompé dans une vente déjà validée. Que faites-vous ?
+      <span class="opts"><span>a. je la modifie en caisse</span><span>b. je préviens mon responsable</span><span>c. je fais un ajustement de stock</span><span>d. rien</span></span></li>
+    <li>Le produit scanné n'est pas trouvé. Que faites-vous ?
+      <span class="opts"><span>a. je le vends sous un produit au même prix</span><span>b. je le cherche par son nom et je signale le code au Gestionnaire Stock</span><span>c. je refuse la vente</span><span>d. je crée le produit</span></span></li>
+    <li>Un caissier, dans l'historique des ventes, voit :
+      <span class="opts"><span>a. toutes les ventes du réseau</span><span>b. les ventes de sa boutique</span><span>c. ses propres ventes</span><span>d. aucune vente</span></span></li>
+    <li>Quelle information est obligatoire lors d'une entrée de stock ?
+      <span class="opts"><span>a. le numéro de lot</span><span>b. la photo du produit</span><span>c. le nom du fournisseur</span><span>d. le prix de vente</span></span></li>
+    <li>Un flacon tombe et se casse en rayon. Que faites-vous ?
+      <span class="opts"><span>a. rien, l'inventaire corrigera</span><span>b. un ajustement en sortie avec le motif « casse »</span><span>c. une vente à 0 XOF</span><span>d. un transfert</span></span></li>
+    <li>Un transfert vient d'être expédié. Le stock de la boutique de départ :
+      <span class="opts"><span>a. a déjà diminué</span><span>b. est réservé et ne diminue qu'à la réception</span><span>c. augmente</span><span>d. est remis à zéro</span></span></li>
+    <li>Le colis reçu ne contient pas toutes les quantités annoncées. Que faites-vous ?
+      <span class="opts"><span>a. je valide quand même</span><span>b. je ne valide pas et je préviens l'expéditeur</span><span>c. je fais une entrée de stock</span><span>d. je supprime le transfert</span></span></li>
+    <li>Comment se calcule l'écart d'une déclaration ?
+      <span class="opts"><span>a. ventes − dépenses</span><span>b. (montant compté + dépenses) − montant théorique</span><span>c. montant compté − dépenses</span><span>d. montant théorique − ventes</span></span></li>
+    <li>À partir de quel écart les administrateurs reçoivent-ils une alerte ?
+      <span class="opts"><span>a. 0,5 %</span><span>b. 1 %</span><span>c. plus de 2 %</span><span>d. 10 %</span></span></li>
+    <li>Une déclaration au statut « Envoyé » :
+      <span class="opts"><span>a. se modifie librement</span><span>b. n'est plus modifiable ; elle est validée ou rejetée</span><span>c. est supprimée le lendemain</span><span>d. est validée automatiquement</span></span></li>
+    <li>Un employé quitte définitivement l'entreprise. Le Super Admin :
+      <span class="opts"><span>a. garde le compte pour son remplaçant</span><span>b. supprime son compte ; ses ventes passées restent à son nom</span><span>c. change seulement le mot de passe</span><span>d. ne fait rien</span></span></li>
+    <li>Dans le rapport de stock, une couverture inférieure à 7 jours signifie :
+      <span class="opts"><span>a. le produit est périmé dans 7 jours</span><span>b. il faut réapprovisionner</span><span>c. le produit ne se vend pas</span><span>d. le prix est trop bas</span></span></li>
+  </ol>
+  <p class="small">Score : ........ / 15</p>
+</section>
+
+<section class="page-break">
+  <h2 style="margin-top:0">QCM — Corrigé <span class="pill">Réservé au formateur</span></h2>
+  <table>
+    <thead><tr><th style="width:8%">N°</th><th style="width:10%">Réponse</th><th>Explication</th><th style="width:16%">Guide</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><b>c</b></td><td>Au-delà de 15 %, la caisse demande l'identifiant et le mot de passe d'un superviseur.</td><td>ch. 3</td></tr>
+      <tr><td>2</td><td><b>c</b></td><td>Responsable Boutique, Admin Boutique ou Super Admin. Le Chef de Pôle n'autorise pas de remise.</td><td>ch. 1 et 3</td></tr>
+      <tr><td>3</td><td><b>b</b></td><td>On ne valide jamais avant la confirmation de l'opérateur.</td><td>ch. 3 et 12</td></tr>
+      <tr><td>4</td><td><b>b</b></td><td>Une vente validée est définitive en caisse ; le responsable régularise.</td><td>ch. 3 et 12</td></tr>
+      <tr><td>5</td><td><b>b</b></td><td>Le code n'est pas au catalogue ; le Gestionnaire Stock complète la fiche.</td><td>ch. 12</td></tr>
+      <tr><td>6</td><td><b>c</b></td><td>Les responsables voient celles de leurs boutiques.</td><td>ch. 4</td></tr>
+      <tr><td>7</td><td><b>a</b></td><td>Le lot est obligatoire ; la péremption est indispensable pour les soins et le maquillage.</td><td>ch. 6</td></tr>
+      <tr><td>8</td><td><b>b</b></td><td>Toute sortie passe par un ajustement motivé, tracé à votre nom.</td><td>ch. 6</td></tr>
+      <tr><td>9</td><td><b>b</b></td><td>Les quantités sont réservées ; le stock bouge en une seule opération à la réception.</td><td>ch. 7</td></tr>
+      <tr><td>10</td><td><b>b</b></td><td>L'expéditeur annule le transfert en transit et en émet un nouveau.</td><td>ch. 7</td></tr>
+      <tr><td>11</td><td><b>b</b></td><td>Les dépenses payées avec la caisse s'ajoutent au montant compté.</td><td>ch. 8</td></tr>
+      <tr><td>12</td><td><b>c</b></td><td>En plus ou en moins.</td><td>ch. 8</td></tr>
+      <tr><td>13</td><td><b>b</b></td><td>Validée, elle clôt la journée ; rejetée, le Chef de Pôle la corrige et la renvoie.</td><td>ch. 8</td></tr>
+      <tr><td>14</td><td><b>b</b></td><td>La suppression bloque définitivement la connexion ; la désactivation sert aux absences.</td><td>ch. 10</td></tr>
+      <tr><td>15</td><td><b>b</b></td><td>Le stock sera écoulé en moins de 7 jours au rythme actuel.</td><td>ch. 9</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<h2>Grille d'évaluation pratique</h2>
+<p class="small">Participant : ..................................................... Rôle : ............................ Date : ..................</p>
+<table class="grid-eval">
+  <thead><tr><th style="width:20%">Rôle</th><th>Tâche réalisée seul, sans aide</th><th class="c" style="width:11%">Acquis</th><th class="c" style="width:11%">À revoir</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="3"><b>Caissier</b></td><td>Vente de 3 articles en espèces, monnaie juste, ticket imprimé</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Vente Mobile Money, validée après confirmation</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Vente de la veille retrouvée, ticket réimprimé</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td rowspan="3"><b>Gestionnaire Stock</b></td><td>Entrée de stock avec lot, péremption et bon de réception</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Ajustement « casse » avec commentaire</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Transfert expédié avec les bonnes quantités</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td rowspan="3"><b>Responsable Boutique</b></td><td>Réception d'un transfert après comptage</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Autorisation d'une remise de 20 %</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Lecture des alertes du jour et du tableau de bord</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td rowspan="2"><b>Chef de Pôle</b></td><td>Déclaration complète avec dépenses et commentaire, envoyée</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Déclaration rejetée corrigée et renvoyée</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td rowspan="3"><b>Admin / Super Admin</b></td><td>Validation, puis rejet motivé d'une déclaration</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Export d'un rapport en PDF et en Excel</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Création d'un compte avec le bon rôle et la bonne boutique <span class="small">(Super Admin)</span></td><td class="c">☐</td><td class="c">☐</td></tr>
+  </tbody>
+</table>
+<p class="small">Décision : ☐ prêt pour la production &nbsp;&nbsp; ☐ rattrapage nécessaire sur : ..................................................................</p>
+
+<!-- ===================================================== 7 -->
+<span class="chapter-no">Chapitre 7</span>
+<h1 class="chapter">Passage en production</h1>
+<p class="lead">Après la formation, les équipes passent sur le site réel. Les premiers jours décident des habitudes : il faut les accompagner.</p>
+
+<h2>Avant le démarrage</h2>
+<ul class="check">
+  <li>Le Super Admin a créé sur <code>https://stockpro.mmconsultingtg.com</code> un compte nominatif pour chaque participant, avec le rôle et la boutique de son poste (et les boutiques supplémentaires pour un Admin Boutique ou un Chef de Pôle).</li>
+  <li>Le catalogue réel est saisi et le stock de départ de chaque boutique enregistré par des entrées de stock après comptage.</li>
+  <li>Chaque mot de passe initial est remis <b>de vive voix</b> à son titulaire, jamais par écrit ni par message.</li>
+  <li>À sa première connexion, chacun change son mot de passe dans <b>Paramètres</b> et vérifie que l'écran ne porte <b>pas</b> le bandeau « Mode démo ».</li>
+  <li>Les postes de caisse ont l'adresse de production en favori ; le favori du site de formation est retiré des postes de caisse.</li>
+  <li>Chaque participant a reçu sa fiche mémo (annexes).</li>
+</ul>
+
+<h2>Le premier jour</h2>
+<ul>
+  <li>Un formateur ou un référent est présent dans chaque boutique à l'ouverture et à la clôture.</li>
+  <li>Il vérifie les premières ventes de chaque caissier, la première réception de transfert et la première déclaration de la journée.</li>
+  <li>Les questions sont notées au fil de la journée et traitées le soir.</li>
+</ul>
+
+<h2>Les premières semaines</h2>
+<table>
+  <thead><tr><th style="width:22%">Quand</th><th>Points de contrôle</th></tr></thead>
+  <tbody>
+    <tr><td>Chaque soir, semaine 1</td><td>Déclaration de chaque boutique envoyée le jour même et validée ; écarts expliqués.</td></tr>
+    <tr><td>Fin de semaine 1</td><td>Comptage de quelques produits en rayon, comparé au stock affiché ; ajustements motivés si besoin. Lecture du journal d'audit : remises de plus de 15 %, ajustements.</td></tr>
+    <tr><td>Semaine 2</td><td>Les alertes de stock faible et de rupture sont traitées chaque matin ; les transferts ne restent pas en transit plus d'un jour ou deux.</td></tr>
+    <tr><td>Fin du mois 1</td><td>Premier rapport mensuel exporté. Point avec les responsables : difficultés, besoins de rattrapage, nouveaux employés à former.</td></tr>
+  </tbody>
+</table>
+
+<h2>À qui s'adresser</h2>
+<table class="fill">
+  <thead><tr><th style="width:30%">Besoin</th><th style="width:26%">Contact</th><th>Nom, téléphone, email</th></tr></thead>
+  <tbody>
+    <tr><td>Question d'utilisation, règle de travail</td><td>Responsable de la boutique</td><td></td></tr>
+    <tr><td>Question fonctionnelle, rattrapage de formation</td><td>Référent fonctionnel</td><td></td></tr>
+    <tr><td>Compte, rôle, mot de passe oublié</td><td>Super Admin</td><td></td></tr>
+    <tr><td>Site inaccessible, message d'erreur</td><td>Responsable technique</td><td></td></tr>
+  </tbody>
+</table>
+<div class="box tip"><span class="t">Signaler un problème</span>
+Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo de l'écran aide beaucoup. Ne communiquez jamais votre mot de passe, même au support.
+</div>
+
+<!-- ===================================================== Annexes -->
+<span class="chapter-no">Annexes</span>
+<h1 class="chapter">Annexes à imprimer</h1>
+<p class="lead">Chaque annexe tient sur sa propre page. Photocopiez-les en autant d'exemplaires que nécessaire.</p>
+<table>
+  <thead><tr><th style="width:12%">Annexe</th><th>Document</th><th style="width:36%">Pour qui</th></tr></thead>
+  <tbody>
+    <tr><td>A1</td><td>Fiche mémo Caissier</td><td>Chaque caissier, à garder près de la caisse</td></tr>
+    <tr><td>A2</td><td>Fiche mémo Responsable Boutique</td><td>Chaque responsable</td></tr>
+    <tr><td>A3</td><td>Fiche mémo Gestionnaire Stock</td><td>Gestionnaires Stock</td></tr>
+    <tr><td>A4</td><td>Fiche mémo Chef de Pôle</td><td>Chefs de Pôle</td></tr>
+    <tr><td>A5</td><td>Fiche mémo Admin Boutique et Super Admin</td><td>Administrateurs</td></tr>
+    <tr><td>A6</td><td>Feuille d'émargement</td><td>Une par session</td></tr>
+    <tr><td>A7</td><td>Questionnaire de satisfaction</td><td>Chaque participant, en fin de session</td></tr>
+    <tr><td>A8</td><td>Attestation de formation</td><td>Chaque participant ayant réussi l'évaluation</td></tr>
+  </tbody>
+</table>
+
+<!-- A1 -->
+<section class="page-break memo">
+  <div class="memo-head"><span class="memo-tag">A1</span><div><h2>Fiche mémo — Caissier</h2><p class="small">Adresse : <b>https://stockpro.mmconsultingtg.com</b> · Guide d'utilisation, chapitres 2 à 4</p></div></div>
+  <h3>Ma journée</h3>
+  <ol class="steps">
+    <li>Je me connecte avec <b>mon</b> compte. Pas de bandeau « Mode démo » : je suis bien en production.</li>
+    <li>Pour chaque client : scan ou recherche (<kbd>F2</kbd>), panier vérifié, <b>Encaisser</b> (<kbd>F9</kbd>), mode de paiement, <b>Valider la vente</b>, ticket, <b>Nouvelle vente</b>.</li>
+    <li>Je me déconnecte chaque fois que je quitte la caisse, et en fin de journée.</li>
+  </ol>
+  <h3>Les paiements</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:24%"><b>Espèces</b></td><td>Je saisis le montant remis ; je rends la monnaie affichée.</td></tr>
+      <tr><td><b>Mobile Money</b></td><td>Je choisis Wave, Orange Money ou MTN MoMo. Je valide <b>seulement après</b> la confirmation du paiement.</td></tr>
+      <tr><td><b>Carte</b></td><td>Je fais payer sur le terminal ; je valide une fois le paiement accepté.</td></tr>
+    </tbody>
+  </table>
+  <h3>Les cas particuliers</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:40%">Remise de plus de 15 %</td><td>Mon responsable saisit lui-même son email et son mot de passe.</td></tr>
+      <tr><td>Code-barres non trouvé</td><td>Je cherche par le nom ; je signale le code au Gestionnaire Stock.</td></tr>
+      <tr><td>Produit grisé ou quantité refusée</td><td>Rupture ou stock insuffisant : je préviens mon responsable.</td></tr>
+      <tr><td>Erreur dans une vente validée</td><td>Je ne refais rien moi-même : je préviens mon responsable.</td></tr>
+      <tr><td>Réimprimer un ticket</td><td>Historique des ventes → la vente → réimprimer.</td></tr>
+      <tr><td>Mot de passe oublié</td><td>« Mot de passe oublié ? » sur l'écran de connexion (lien valable 1 heure).</td></tr>
+    </tbody>
+  </table>
+  <div class="box warn"><span class="t">Jamais</span>Prêter mon mot de passe, encaisser sur la session d'un collègue, vendre « hors caisse ».</div>
+</section>
+
+<!-- A2 -->
+<section class="page-break memo">
+  <div class="memo-head"><span class="memo-tag">A2</span><div><h2>Fiche mémo — Responsable Boutique</h2><p class="small">Guide d'utilisation, chapitres 3, 4, 6, 7 et 9</p></div></div>
+  <h3>Le matin</h3>
+  <ul class="check">
+    <li>Je lis les notifications : ruptures, stocks faibles, transferts en transit vers ma boutique.</li>
+    <li>Je consulte le tableau de bord : ventes de la veille, panier moyen, alertes de stock.</li>
+    <li>Je fais le point avec l'équipe et je demande les transferts nécessaires au Gestionnaire Stock.</li>
+  </ul>
+  <h3>Dans la journée</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:36%"><b>Remise de plus de 15 %</b></td><td>Je saisis moi-même mes identifiants dans la caisse du caissier. Je ne donne jamais mon mot de passe.</td></tr>
+      <tr><td><b>Réception d'un transfert</b></td><td>J'ouvre le transfert En transit, je <b>compte</b>, je compare, puis <b>Valider la réception</b>. Colis incomplet : je ne valide pas et je préviens l'expéditeur.</td></tr>
+      <tr><td><b>Livraison fournisseur</b></td><td>Entrée de stock : produit, quantité, <b>lot</b>, péremption, référence du bon.</td></tr>
+      <tr><td><b>Casse, vol, testeur</b></td><td>Ajustement en sortie, avec le motif et un commentaire.</td></tr>
+      <tr><td><b>Erreur de caisse</b></td><td>Je retrouve la vente dans l'historique et je régularise selon la procédure de la boutique.</td></tr>
+      <tr><td><b>Écart de stock</b></td><td>Mouvements du produit pour comprendre ; ajustement « correction d'inventaire » après comptage.</td></tr>
+    </tbody>
+  </table>
+  <h3>Le soir</h3>
+  <ul class="check">
+    <li>Je vérifie que chaque caissier s'est déconnecté.</li>
+    <li>Je transmets au Chef de Pôle le montant compté et les justificatifs de dépenses pour la déclaration du jour.</li>
+  </ul>
+</section>
+
+<!-- A3 -->
+<section class="page-break memo">
+  <div class="memo-head"><span class="memo-tag">A3</span><div><h2>Fiche mémo — Gestionnaire Stock</h2><p class="small">Guide d'utilisation, chapitres 5, 6 et 7</p></div></div>
+  <h3>Chaque matin</h3>
+  <ul class="check">
+    <li>État des stocks, onglets <b>Ruptures</b> et <b>Stock faible</b>, pour chaque boutique.</li>
+    <li>Transferts encore En transit : relancer la boutique destinataire.</li>
+  </ul>
+  <h3>Les opérations</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:30%"><b>Nouveau produit</b></td><td>Bien choisir la catégorie (elle fixe le SKU, définitif). EAN13 saisi ou généré. Prix d'achat HT, prix de vente TTC (jamais inférieur au prix d'achat), TVA, seuil minimum, photo.</td></tr>
+      <tr><td><b>Retirer un produit</b></td><td>Décocher <b>Produit actif</b> : il quitte la caisse, son historique reste.</td></tr>
+      <tr><td><b>Entrée de stock</b></td><td>Boutique, produit, quantité comptée, <b>lot obligatoire</b>, péremption, référence du bon de réception.</td></tr>
+      <tr><td><b>Ajustement</b></td><td>Sortie (−) ou Correction (+), motif (casse, vol / démarque, péremption, testeur, correction d'inventaire, autre), commentaire.</td></tr>
+      <tr><td><b>Seuil d'une boutique</b></td><td>Clic sur le seuil souligné dans l'état des stocks ; vide = seuil du catalogue.</td></tr>
+      <tr><td><b>Transfert</b></td><td>Source, destination, articles, note, <b>Expédier</b>. Les quantités sont réservées jusqu'à la réception. Erreur : annuler tant qu'il est en transit, puis en émettre un nouveau.</td></tr>
+      <tr><td><b>Comprendre un écart</b></td><td>Journal des <b>Mouvements</b> du produit : ventes, entrées, ajustements, transferts, avec l'opérateur.</td></tr>
+    </tbody>
+  </table>
+  <div class="box warn"><span class="t">Jamais</span>Modifier un stock sans motif ; réceptionner sans lot ni péremption.</div>
+</section>
+
+<!-- A4 -->
+<section class="page-break memo">
+  <div class="memo-head"><span class="memo-tag">A4</span><div><h2>Fiche mémo — Chef de Pôle</h2><p class="small">Guide d'utilisation, chapitres 8 et 9</p></div></div>
+  <h3>La déclaration de chaque soir</h3>
+  <ol class="steps">
+    <li><b>Nouvelle déclaration</b> : boutique et date. Une seule par boutique et par jour.</li>
+    <li>Le <b>montant théorique</b> s'affiche seul. Je saisis le <b>montant compté</b> dans le coffre.</li>
+    <li>J'ajoute chaque <b>dépense</b> payée avec la caisse : libellé, catégorie, montant.</li>
+    <li>Je lis l'écart : vert dans la tolérance, rouge au-delà de 2 %. S'il y a un écart, je l'explique en commentaire.</li>
+    <li><b>Envoyer</b> le jour même. (<b>Enregistrer le brouillon</b> pour finir plus tard.)</li>
+  </ol>
+  <div class="box info"><span class="t">Le calcul</span>Écart = (montant compté + dépenses) − montant théorique.</div>
+  <h3>Les statuts</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:24%"><b>Brouillon</b></td><td>Je peux modifier et envoyer.</td></tr>
+      <tr><td><b>Envoyé</b></td><td>Plus modifiable ; en attente de l'administrateur.</td></tr>
+      <tr><td><b>Validé</b></td><td>Journée clôturée.</td></tr>
+      <tr><td><b>Rejeté</b></td><td>Je lis le motif, <b>Modifier</b>, je corrige, j'envoie à nouveau.</td></tr>
+    </tbody>
+  </table>
+  <h3>Suivre l'activité</h3>
+  <p>Tableau de bord (7, 30 ou 60 jours), historique des ventes de mes boutiques, centre de reporting avec exports PDF et Excel.</p>
+</section>
+
+<!-- A5 -->
+<section class="page-break memo">
+  <div class="memo-head"><span class="memo-tag">A5</span><div><h2>Fiche mémo — Admin Boutique et Super Admin</h2><p class="small">Guide d'utilisation, chapitres 8, 9 et 10</p></div></div>
+  <h3>Chaque jour</h3>
+  <ul class="check">
+    <li>Déclarations <b>Envoyées</b> : contrôler montants, dépenses et commentaire, puis <b>Valider</b> ou <b>Rejeter</b> avec un motif précis.</li>
+    <li>Alertes d'écart de plus de 2 % : obtenir l'explication le jour même.</li>
+    <li>Ruptures et stocks faibles de la zone : faire déclencher les transferts ou les commandes.</li>
+  </ul>
+  <h3>Chaque semaine et chaque mois</h3>
+  <ul class="check">
+    <li>Rapports Ventes, Stock (couverture sous 7 jours), Marges, Employés ; export PDF pour la direction.</li>
+    <li><span class="pill r">Super Admin</span> Journal d'audit : remises de plus de 15 %, ajustements, changements de prix.</li>
+  </ul>
+  <h3>Les comptes <span class="pill r">Super Admin</span></h3>
+  <table>
+    <tbody>
+      <tr><td style="width:24%"><b>Arrivée</b></td><td><b>Nouvel utilisateur</b> : rôle, boutique principale (et boutiques supplémentaires pour Admin Boutique ou Chef de Pôle), mot de passe initial remis de vive voix.</td></tr>
+      <tr><td><b>Mutation</b></td><td>Modifier : nouvelle boutique ou nouveau rôle.</td></tr>
+      <tr><td><b>Absence</b></td><td>Désactiver ; réactiver au retour.</td></tr>
+      <tr><td><b>Départ</b></td><td>Supprimer le jour même. Les ventes passées restent à son nom.</td></tr>
+      <tr><td><b>Mot de passe oublié</b></td><td>Lien « Mot de passe oublié ? », ou nouveau mot de passe fixé dans la fiche du compte.</td></tr>
+    </tbody>
+  </table>
+  <div class="box warn"><span class="t">Toujours</span>Au moins deux Super Admins de confiance. Un compte nominatif par personne, jamais de compte partagé.</div>
+</section>
+
+<!-- A6 -->
+<section class="page-break">
+  <div class="memo-head"><span class="memo-tag">A6</span><div><h2>Feuille d'émargement</h2><p class="small">MM Cosmétiques Stock Pro — formation des utilisateurs</p></div></div>
+  <table class="form-meta">
+    <tbody>
+      <tr><td style="width:18%"><b>Date</b></td><td style="width:32%"></td><td style="width:18%"><b>Session</b></td><td></td></tr>
+      <tr><td><b>Lieu</b></td><td></td><td><b>Formateur</b></td><td></td></tr>
+      <tr><td><b>Modules</b></td><td colspan="3">☐ M0 &nbsp; ☐ M1 &nbsp; ☐ M2 &nbsp; ☐ M3 &nbsp; ☐ M4 &nbsp; ☐ M5 &nbsp; ☐ M6 &nbsp; ☐ M7 &nbsp; ☐ Fil rouge</td></tr>
+    </tbody>
+  </table>
+  <table class="sign-sheet">
+    <thead><tr><th style="width:5%">N°</th><th style="width:27%">Nom et prénom</th><th style="width:17%">Rôle</th><th style="width:15%">Boutique</th><th class="c" style="width:18%">Signature matin</th><th class="c">Signature après-midi</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>3</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>4</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>5</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>6</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>7</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>8</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>9</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>10</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>11</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>12</td><td></td><td></td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:6mm">Signature du formateur : ...............................................................</p>
+</section>
+
+<!-- A7 -->
+<section class="page-break">
+  <div class="memo-head"><span class="memo-tag">A7</span><div><h2>Questionnaire de satisfaction</h2><p class="small">Anonyme si vous le souhaitez. Merci de le remplir avant de partir.</p></div></div>
+  <p class="small">Date : .................. Rôle : ............................ Boutique : ............................</p>
+  <table class="survey">
+    <thead><tr><th>Cochez une case par ligne</th><th class="c" style="width:12%">Pas du tout satisfait</th><th class="c" style="width:12%">Peu satisfait</th><th class="c" style="width:12%">Satisfait</th><th class="c" style="width:12%">Très satisfait</th></tr></thead>
+    <tbody>
+      <tr><td>Les objectifs de la formation étaient clairs</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Le contenu correspond à mon travail quotidien</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Les démonstrations étaient faciles à suivre</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Les exercices m'ont permis de pratiquer suffisamment</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Le rythme et la durée étaient adaptés</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Le formateur a répondu à mes questions</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Les documents remis (guide, fiche mémo) sont utiles</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Le matériel et la salle étaient adaptés</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+      <tr><td>Je me sens capable d'utiliser l'application seul</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td><td class="c">☐</td></tr>
+    </tbody>
+  </table>
+  <h3>Ce qui m'a été le plus utile</h3>
+  <div class="ruled"></div>
+  <h3>Ce qu'il faudrait améliorer</h3>
+  <div class="ruled"></div>
+  <h3>Les points sur lesquels j'aimerais être accompagné au démarrage</h3>
+  <div class="ruled"></div>
+</section>
+
+<!-- A8 -->
+<section class="page-break">
+  <div class="attestation">
+    <img src="../../frontend/public/logo.png" alt="MM Cosmétiques" class="att-logo" />
+    <div class="att-kicker">Attestation de formation</div>
+    <p class="att-body">Je soussigné(e), ......................................................, formateur,<br />atteste que</p>
+    <p class="att-name">...................................................................................</p>
+    <p class="att-body">poste : <b>..................................</b> &nbsp; boutique : <b>..................................</b><br />a suivi la formation à l'utilisation de l'application <b>MM Cosmétiques Stock Pro</b><br />du .......................... au .........................., soit .......... heures,</p>
+    <p class="att-body">et a réussi l'évaluation des modules suivants :</p>
+    <p class="att-mods">☐ M0 Tronc commun &nbsp; ☐ M1 Caisse &nbsp; ☐ M2 Historique et tickets<br />☐ M3 Catalogue et stocks &nbsp; ☐ M4 Transferts &nbsp; ☐ M5 Déclarations<br />☐ M6 Rapports &nbsp; ☐ M7 Administration</p>
+    <div class="att-sign">
+      <div>Fait à .................., le ..................<br /><br />Le formateur<br /><span class="small">signature</span></div>
+      <div><br /><br />Pour MM Cosmétiques<br /><span class="small">nom, fonction, signature et cachet</span></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
