@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\DailyReportController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\SaleController;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/health', fn () => ['status' => 'ok', 'app' => config('app.name')]);
+
+// Tâche planifiée appelée par URL (bilan de fin de journée), protégée par MM_CRON_KEY
+Route::get('/cron/daily-summary', [CronController::class, 'dailySummary'])->middleware('throttle:5,1');
 
 // Accès public, limité contre les tentatives répétées
 Route::middleware('throttle:10,1')->group(function () {

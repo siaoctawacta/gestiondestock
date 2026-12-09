@@ -29,7 +29,7 @@
     <li><span class="n">5</span>Installer les fichiers<span class="d">remplacer le Laravel d'exemple, fichier .env</span></li>
     <li><span class="n">6</span>Installer la base et le premier compte<span class="d">commandes artisan</span></li>
     <li><span class="n">7</span>Mise en service<span class="d">liste de contrôle</span></li>
-    <li><span class="n">8</span>Exploitation courante<span class="d">mises à jour, sauvegardes, journaux</span></li>
+    <li><span class="n">8</span>Exploitation courante<span class="d">mises à jour, sauvegardes, journaux, alertes et bilan du soir</span></li>
     <li><span class="n">9</span>Site de formation<span class="d">l'application en mode démo, sur un sous-domaine à part</span></li>
     <li><span class="n">10</span>Sécurité<span class="d">secrets, accès, bonnes pratiques</span></li>
     <li><span class="n">11</span>Référence technique<span class="d">code, données, API, règles métier, configuration</span></li>
@@ -224,7 +224,7 @@ Sur l'hébergement mutualisé, le serveur MySQL n'est pas forcément <code>local
 <p>Rubrique SSL de LWS Panel : activez le certificat (Let's Encrypt) pour <code>stockpro.mmconsultingtg.com</code>. Le site redirige ensuite automatiquement vers HTTPS.</p>
 
 <h2>4.4 Boîte email d'envoi</h2>
-<p>Rubrique Emails de LWS Panel : créez une boîte, par exemple <code>stockpro@mmconsultingtg.com</code> (ou utilisez une boîte existante), et relevez son <b>serveur SMTP</b> (en général <code>mail.mmconsultingtg.com</code>, port <b>465</b>, SSL). Elle envoie les emails « mot de passe oublié ».</p>
+<p>Rubrique Emails de LWS Panel : créez une boîte, par exemple <code>stockpro@mmconsultingtg.com</code> (ou utilisez une boîte existante), et relevez son <b>serveur SMTP</b> (en général <code>mail.mmconsultingtg.com</code>, port <b>465</b>, SSL). Elle envoie les emails « mot de passe oublié », les alertes de stock et le bilan de fin de journée (8.7).</p>
 
 <!-- ===================================================== 5 -->
 <span class="chapter-no">Chapitre 5</span>
@@ -268,7 +268,9 @@ MAIL_PORT=465
 MAIL_USERNAME=stockpro@mmconsultingtg.com
 MAIL_PASSWORD=<span class="c">le mot de passe de la boîte email</span>
 MAIL_FROM_ADDRESS=stockpro@mmconsultingtg.com
-MAIL_FROM_NAME="MM Cosmétiques"</code></pre>
+MAIL_FROM_NAME="MM Cosmétiques"
+
+MM_CRON_KEY=<span class="c">clé secrète de 48 caractères (8.7)</span></code></pre>
 <table>
   <thead><tr><th style="width:30%">Variable</th><th>Rôle</th></tr></thead>
   <tbody>
@@ -277,6 +279,7 @@ MAIL_FROM_NAME="MM Cosmétiques"</code></pre>
     <tr><td><code>FRONTEND_URL</code></td><td>Adresse de l'application, ici identique à <code>APP_URL</code> : utilisée dans les liens « mot de passe oublié » et seule autorisée à appeler l'API.</td></tr>
     <tr><td><code>TOKEN_DAYS</code></td><td>Durée d'une connexion avant de devoir se reconnecter (30 jours par défaut).</td></tr>
     <tr><td><code>APP_KEY</code></td><td>Laissée vide : générée au chapitre 6.</td></tr>
+    <tr><td><code>MM_CRON_KEY</code></td><td>Clé secrète de l'adresse qui déclenche le bilan du soir (8.7). Générez-la dans le terminal avec <code>php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"</code>.</td></tr>
   </tbody>
 </table>
 <div class="box info"><span class="t">Fuseau horaire</span>
@@ -330,6 +333,8 @@ Ne relancez jamais <code>key:generate</code> sur une installation en service : t
   <li><b>Utilisateurs</b> : comptes du personnel créés, chacun rattaché à sa boutique et à son rôle.</li>
   <li><b>Mot de passe oublié</b> testé depuis l'écran de connexion : l'email arrive, le lien ouvre <code>stockpro.mmconsultingtg.com/reset-password</code>.</li>
   <li>Une vente test encaissée en caisse, visible dans l'historique et dans le stock, puis une déclaration du jour envoyée et validée.</li>
+  <li>Une entrée de stock test : la notification « Nouvel arrivage » apparaît et l'email d'alerte arrive chez la direction et le Chef de Pôle.</li>
+  <li>Tâche planifiée du bilan du soir créée (8.7) ; un premier déclenchement manuel affiche <code>{"status":"ok", …}</code> et l'email « Bilan du … » arrive chez le Super Admin.</li>
   <li>Première sauvegarde de la base effectuée (chapitre 8).</li>
   <li>Tout fonctionne : supprimez l'ancienne installation avec <code>cd ~/htdocs &amp;&amp; rm -rf stockpro-ancien</code>.</li>
 </ul>
@@ -380,6 +385,7 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
     <tr><td>Super Admin oublié ou bloqué</td><td><code>php artisan mm:create-admin email --first=… --last=…</code> (crée le compte ou redéfinit son mot de passe)</td></tr>
     <tr><td>Prise en compte d'une modification du <code>.env</code></td><td><code>php artisan optimize</code></td></tr>
     <tr><td>Maintenance</td><td><code>php artisan down</code> / <code>php artisan up</code></td></tr>
+    <tr><td>Renvoyer le bilan d'un jour</td><td><code>php artisan mm:daily-summary --date=2026-12-09 --force</code> (<code>--no-mail</code> : notification seule)</td></tr>
     <tr><td>État des migrations</td><td><code>php artisan migrate:status</code></td></tr>
   </tbody>
 </table>
@@ -388,7 +394,7 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
 <table>
   <thead><tr><th style="width:20%">Fréquence</th><th>Tâche</th><th style="width:24%">Qui</th></tr></thead>
   <tbody>
-    <tr><td>Chaque jour</td><td>Déclarations de fin de journée envoyées et validées ; alertes de rupture et de stock faible traitées.</td><td>Chefs de Pôle, Admins</td></tr>
+    <tr><td>Chaque jour</td><td>Déclarations de fin de journée envoyées et validées ; alertes de rupture et de stock faible traitées ; lecture du bilan du soir (email et page « Bilan du jour »).</td><td>Chefs de Pôle, Admins</td></tr>
     <tr><td>Chaque semaine</td><td>Export de la base (8.2), copié hors de l'hébergement ; lecture rapide de <code>storage/logs/</code> à la recherche d'erreurs répétées.</td><td>Responsable technique</td></tr>
     <tr><td>Chaque mois</td><td>Archive de <code>public/uploads</code> ; revue des comptes (départs, changements de rôle) et du journal d'audit ; contrôle de l'espace disque et de l'échéance du certificat SSL et de l'hébergement.</td><td>Super Admin, responsable technique</td></tr>
     <tr><td>Chaque trimestre</td><td>Test de restauration de la dernière sauvegarde sur une base de test ; mise à jour de l'application si une nouvelle version est disponible.</td><td>Responsable technique</td></tr>
@@ -403,6 +409,32 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
   <li>Supprimez la base de test. Notez la date du test dans la fiche de suivi d'exploitation.</li>
 </ol>
 <p>Une sauvegarde jamais restaurée n'est pas une sauvegarde fiable : ce test garantit que les fichiers exportés sont complets.</p>
+
+<h2>8.7 Alertes par email et bilan du soir</h2>
+<p>L'application prévient les équipes dans la cloche des notifications et, pour la direction et les Chefs de Pôle, par email :</p>
+<table>
+  <thead><tr><th style="width:26%">Événement</th><th>Notification dans l'application</th><th style="width:30%">Email</th></tr></thead>
+  <tbody>
+    <tr><td>Rupture de stock, stock faible</td><td>Toute l'équipe de la boutique concernée, la direction et le Gestionnaire Stock</td><td>Super Admin, Admin Boutique et Chef de Pôle de la boutique</td></tr>
+    <tr><td>Nouvel arrivage (entrée de stock), retour en stock, transfert réceptionné</td><td>Idem</td><td>Idem</td></tr>
+    <tr><td>Bilan de fin de journée</td><td>Super Admin (tout le réseau) et Admin Boutique (ses boutiques)</td><td>Idem, chaque soir</td></tr>
+  </tbody>
+</table>
+<p>Les emails partent par la boîte configurée en 4.4, uniquement si l'opération a réussi. Un échec d'envoi n'empêche jamais une vente ou une entrée de stock : il est noté dans <code>storage/logs/</code>.</p>
+
+<h3>Déclencher le bilan chaque soir</h3>
+<p>Le bilan (chiffre d'affaires, ventes, articles vendus, marge, comparaison avec la veille et la semaine précédente, encaissements, détail par boutique, meilleures ventes, vendeurs, ruptures, stocks faibles, produits à réapprovisionner, arrivages, pertes, transferts, déclarations de caisse) est calculé par la commande <code>php artisan mm:daily-summary</code>. Il ne part qu'une fois par jour, même si la commande est relancée. Créez une tâche planifiée dans LWS Panel (rubrique <b>Tâches Cron</b> ou <b>Tâches planifiées</b> de l'hébergement), d'une des deux façons :</p>
+<table>
+  <thead><tr><th style="width:26%">Méthode</th><th>Réglage</th></tr></thead>
+  <tbody>
+    <tr><td><b>Appel d'une adresse</b> (recommandé, disponible sur toutes les offres)</td><td>Chaque jour à <b>21 h 00</b>, adresse : <code>https://stockpro.mmconsultingtg.com/api/cron/daily-summary?key=</code><i>valeur de MM_CRON_KEY</i>. Sans la bonne clé (32 caractères minimum), l'adresse répond 404.</td></tr>
+    <tr><td><b>Commande</b> (si LWS Panel propose l'exécution d'un script)</td><td>Chaque jour à 21 h 00 : <code>cd ~/htdocs/stockpro.mmconsultingtg.com &amp;&amp; php artisan mm:daily-summary</code>. Ou chaque minute : <code>php artisan schedule:run</code>, qui lance le bilan à l'heure de <code>MM_DAILY_SUMMARY_TIME</code>.</td></tr>
+  </tbody>
+</table>
+<p>Pour tester tout de suite, ouvrez l'adresse ci-dessus dans un navigateur : la réponse <code>{"status":"ok","message":"Bilan du … envoyé : CA …"}</code> confirme l'envoi. Le bilan reste consultable à tout moment dans l'application, menu <b>Pilotage → Bilan du jour</b>, pour n'importe quelle date.</p>
+<div class="box info"><span class="t">Réglages facultatifs du <code>.env</code></span>
+<code>MM_ALERT_MAIL_TYPES</code> : alertes envoyées par email (<code>out_of_stock,low_stock,stock_in</code> ; vide = aucun email d'alerte). <code>MM_DAILY_SUMMARY_TIME</code> : heure du bilan pour <code>schedule:run</code> (<code>21:00</code>). <code>MM_DAILY_SUMMARY_ROLES</code> : destinataires (<code>super_admin,store_admin</code>). <code>MM_DAILY_SUMMARY_MAIL</code> : <code>false</code> pour la notification seule. Après modification : <code>php artisan optimize</code>.
+</div>
 
 <!-- ===================================================== 9 -->
 <span class="chapter-no">Chapitre 9</span>
@@ -538,6 +570,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Transferts</td><td><code>GET</code> et <code>POST /transfers</code> ; <code>POST /transfers/{id}/receive</code>, <code>/transfers/{id}/cancel</code></td></tr>
     <tr><td>Ventes</td><td><code>GET</code> et <code>POST /sales</code></td></tr>
     <tr><td>Déclarations</td><td><code>GET /daily-reports</code>, <code>/daily-reports/theoretical</code> ; <code>POST /daily-reports</code>, <code>/{id}/submit</code>, <code>/{id}/validate</code>, <code>/{id}/reject</code></td></tr>
+    <tr><td>Tâche planifiée</td><td><code>GET /cron/daily-summary?key=…</code> (sans jeton, clé <code>MM_CRON_KEY</code> obligatoire, 5 appels par minute)</td></tr>
     <tr><td>Alertes, audit</td><td><code>GET /notifications</code> ; <code>POST /notifications/read-all</code>, <code>/notifications/{id}/read</code> ; <code>GET /audit-logs</code></td></tr>
   </tbody>
 </table>
@@ -569,7 +602,9 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td><code>LOG_CHANNEL</code>, <code>LOG_LEVEL</code></td><td><code>daily</code> et <code>warning</code></td></tr>
     <tr><td><code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_DATABASE</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code></td><td>Accès à la base MySQL de LWS (chapitre 4)</td></tr>
     <tr><td><code>SESSION_DRIVER</code>, <code>CACHE_STORE</code>, <code>QUEUE_CONNECTION</code></td><td><code>database</code>, <code>database</code>, <code>sync</code> (aucun service supplémentaire requis)</td></tr>
-    <tr><td><code>MAIL_*</code></td><td>Boîte d'envoi des emails (mot de passe oublié) : <code>MAIL_HOST</code>, <code>MAIL_PORT</code> 465, <code>MAIL_SCHEME</code> smtps, identifiant, mot de passe, expéditeur</td></tr>
+    <tr><td><code>MM_CRON_KEY</code></td><td>Clé secrète de l'adresse <code>/api/cron/daily-summary</code> (48 caractères conseillés)</td></tr>
+    <tr><td><code>MM_ALERT_MAIL_TYPES</code>, <code>MM_DAILY_SUMMARY_*</code></td><td>Emails d'alerte et bilan du soir (8.7)</td></tr>
+    <tr><td><code>MAIL_*</code></td><td>Boîte d'envoi des emails (mot de passe oublié, alertes, bilan) : <code>MAIL_HOST</code>, <code>MAIL_PORT</code> 465, <code>MAIL_SCHEME</code> smtps, identifiant, mot de passe, expéditeur</td></tr>
   </tbody>
 </table>
 
@@ -596,6 +631,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td><code>SQLSTATE[HY000] [1045]</code>, <code>[1044]</code> ou <code>[2002]</code></td><td>Identifiants ou serveur MySQL (<code>DB_HOST</code>) faux</td><td>Vérifier le <code>.env</code> et l'étape 4.2</td></tr>
     <tr><td>Page d'accueil Laravel, liste de fichiers ou code affiché</td><td>Ancienne installation encore en place, ou <code>.htaccess</code> racine absent</td><td>Refaire 5.1 ; vérifier les fichiers cachés extraits</td></tr>
     <tr><td>Images produits non affichées</td><td>Droits d'écriture ou <code>APP_URL</code> erroné</td><td><code>chmod -R 775 public/uploads</code> ; vérifier <code>APP_URL</code></td></tr>
+    <tr><td>Pas de bilan le soir</td><td>Tâche planifiée absente, ou clé de l'adresse différente de <code>MM_CRON_KEY</code> (réponse 404)</td><td>Vérifier la tâche (8.7) ; ouvrir l'adresse dans un navigateur ; <code>php artisan optimize</code> après modification du <code>.env</code></td></tr>
     <tr><td>Emails non reçus</td><td>Identifiants SMTP, port, spam</td><td>Tester la boîte dans le Webmail ; vérifier <code>MAIL_*</code> puis <code>php artisan optimize</code></td></tr>
     <tr><td>« Session expirée » fréquente</td><td>Durée de connexion courte</td><td>Augmenter <code>TOKEN_DAYS</code></td></tr>
     <tr><td>Modification du <code>.env</code> sans effet</td><td>Configuration en cache</td><td><code>php artisan optimize</code></td></tr>

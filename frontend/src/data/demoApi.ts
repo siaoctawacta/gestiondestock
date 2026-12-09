@@ -19,6 +19,7 @@ import type {
   Transfer,
 } from '@/types'
 import { uid } from '@/lib/utils'
+import { buildDailySummary, summaryHeadline } from '@/lib/dailySummary'
 
 const DB_KEY = 'mmcg-demo-db'
 const SESSION_KEY = 'mmcg-demo-session'
@@ -151,6 +152,7 @@ function applyMovement(m: Omit<StockMovement, 'id' | 'created_at'>) {
   inv.updated_at = nowIso()
   db.movements.unshift({ ...m, id: uid(), created_at: nowIso() })
   stockAlertTrigger(m.store_id, m.product_id, before, next, inv.min_stock_level)
+  if (m.type === 'entry') arrivalNotice(m.store_id, m.product_id, m.quantity, before, next, m.lot_number, m.reference)
 }
 
 /** Équivalent du trigger `trg_inventory_alerts`. */
@@ -160,12 +162,55 @@ function stockAlertTrigger(storeId: string, productId: string, before: number, a
   const s = db.stores.find((x) => x.id === storeId)
   if (!p || !s) return
   const min = storeMin ?? p.min_stock_level
-  const roles: Role[] = ['super_admin', 'store_admin', 'store_manager', 'stock_manager']
+  // Toute l'équipe de la boutique est prévenue (target_roles null), comme dans l'API
   if (after === 0 && before > 0) {
-    notify({ type: 'out_of_stock', severity: 'critical', title: 'Rupture de stock', message: `${p.name} est épuisé à ${s.name}.`, store_id: storeId, target_roles: roles })
+    notify({ type: 'out_of_stock', severity: 'critical', title: 'Rupture de stock', message: `${p.name} est épuisé à ${s.name}.`, store_id: storeId, target_roles: null })
   } else if (after <= min && before > min) {
-    notify({ type: 'low_stock', severity: 'warning', title: 'Stock faible', message: `${p.name} : ${after} unité(s) restante(s) à ${s.name}.`, store_id: storeId, target_roles: roles })
+    notify({ type: 'low_stock', severity: 'warning', title: 'Stock faible', message: `${p.name} : ${after} unité(s) restante(s) à ${s.name} (seuil : ${min}).`, store_id: storeId, target_roles: null })
   }
+}
+
+/** Arrivage de marchandise (équivalent de StockService::arrival() de l'API). */
+function arrivalNotice(storeId: string, productId: string, quantity: number, before: number, after: number, lot: string | null, reference: string | null) {
+  const db = load()
+  const p = db.products.find((x) => x.id === productId)
+  const s = db.stores.find((x) => x.id === storeId)
+  if (!p || !s) return
+  const details = [lot ? `lot ${lot}` : null, reference ? `bon ${reference}` : null].filter(Boolean)
+  notify({
+    type: 'stock_in',
+    severity: 'info',
+    title: before <= 0 ? 'Retour en stock' : 'Nouvel arrivage',
+    message: `${quantity} × ${p.name} reçu(s) à ${s.name}${details.length ? ` (${details.join(', ')})` : ''}. Stock : ${after} unité(s)${before <= 0 ? ', le produit était en rupture' : ''}.`,
+    store_id: storeId,
+    target_roles: null,
+  })
+}
+
+/**
+ * Bilan de la veille : en production, la commande mm:daily-summary l'envoie chaque soir.
+ * En démo, il est créé à la première lecture des notifications par un administrateur.
+ */
+function ensureDemoDailySummary(user: Profile) {
+  if (user.role !== 'super_admin' && user.role !== 'store_admin') return
+  const db = load()
+  const d = new Date(Date.now() - 86400000)
+  const date = toLocalDate(d.toISOString())
+  const title = `Bilan du ${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`
+  if (db.notifications.some((n) => n.type === 'daily_summary' && n.title.startsWith(title))) return
+  const products = new Map(db.products.map((p) => [p.id, p]))
+  const input = { date, stores: db.stores, products, sales: db.sales, inventory: db.inventory, movements: db.movements, transfers: db.transfers, reports: db.daily_reports }
+  const at = new Date(`${date}T21:00:00`).toISOString()
+  const add = (n: Omit<AppNotification, 'id' | 'created_at' | 'read' | 'user_id'>) =>
+    db.notifications.push({ id: uid(), created_at: at, read: false, user_id: null, ...n })
+  add({ type: 'daily_summary', severity: 'info', title: `${title} — réseau`, message: summaryHeadline(buildDailySummary(input)), store_id: null, target_roles: ['super_admin'] })
+  db.stores
+    .filter((s) => !s.deleted_at)
+    .forEach((s) =>
+      add({ type: 'daily_summary', severity: 'info', title: `${title} — ${s.name}`, message: summaryHeadline(buildDailySummary({ ...input, storeIds: [s.id] })), store_id: s.id, target_roles: ['store_admin'] }),
+    )
+  db.notifications.sort((a, b) => b.created_at.localeCompare(a.created_at))
+  persist()
 }
 
 function visibleNotification(n: AppNotification, user: Profile) {
@@ -552,6 +597,16 @@ export const demoApi: DataApi = {
       t.status = 'received'
       t.received_by = user.id
       t.received_at = nowIso()
+      const units = t.items.reduce((a, it) => a + it.quantity, 0)
+      const name = (id: string) => db.stores.find((x) => x.id === id)?.name ?? ''
+      notify({
+        type: 'stock_in',
+        severity: 'info',
+        title: 'Transfert réceptionné',
+        message: `${t.reference} : ${units} unité(s) (${t.items.length} produit(s)) reçue(s) à ${name(t.dest_store_id)}, en provenance de ${name(t.source_store_id)}.`,
+        store_id: t.dest_store_id,
+        target_roles: null,
+      })
       audit('RECEIVE', 'stock_transfers', t.id, `Réception ${t.reference}`)
     } catch (e) {
       cache = snapshot
@@ -715,6 +770,7 @@ export const demoApi: DataApi = {
   /* ---------------- Notifications & audit ---------------- */
   async listNotifications() {
     const user = me()
+    ensureDemoDailySummary(user)
     return delay(clone(load().notifications.filter((n) => visibleNotification(n, user)).slice(0, 100)), 60)
   },
   async markNotificationRead(id) {

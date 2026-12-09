@@ -198,6 +198,8 @@ export type NotificationType =
   | 'cash_variance'
   | 'transfer'
   | 'report_status'
+  | 'stock_in'
+  | 'daily_summary'
 
 export interface AppNotification {
   id: string

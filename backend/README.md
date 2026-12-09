@@ -36,7 +36,9 @@ app/
   Services/               StockService, SaleService, TransferService, DailyReportService (transactions + verrous)
   Support/                Permissions (matrice des rôles), Audit, Notify, Counter (numéros TK-/TRF-), Present (JSON)
   Models/                 modèles Eloquent (UUID)
-  Console/Commands/       mm:create-admin
+  Services/DailySummaryService   chiffres du bilan de fin de journée
+  Notifications/          AlertMail, DailySummaryMail (+ resources/views/mail/daily-summary.blade.php), ResetPasswordLink
+  Console/Commands/       mm:create-admin, mm:daily-summary
 database/
   migrations/             schéma complet
   seeders/                RoleSeeder, ReferenceSeeder (data/reference.json), DemoCatalogSeeder
@@ -68,3 +70,10 @@ routes/api.php            toutes les routes, préfixe /api
 | Déclarations | `GET/POST /api/daily-reports`, `GET /api/daily-reports/theoretical`, `POST /api/daily-reports/{id}/submit`, `validate`, `reject` |
 | Alertes | `GET /api/notifications`, `POST /api/notifications/{id}/read`, `read-all` |
 | Supervision | `GET /api/health` |
+| Tâche planifiée | `GET /api/cron/daily-summary?key=…` (clé `MM_CRON_KEY` ≥ 32 caractères, sinon 404) |
+
+## Alertes et bilan du soir
+
+- `App\Support\Notify` crée la notification (table `app_notifications`, filtrée par rôle et boutique) et, pour les types de `MM_ALERT_MAIL_TYPES` (`out_of_stock,low_stock,stock_in`), envoie un email à Super Admin, Admin Boutique et Chef de Pôle de la boutique, **après** validation de la transaction. Un échec d'envoi est journalisé sans faire échouer l'opération.
+- Ruptures et stocks faibles (`StockService`), entrées de stock et transferts réceptionnés (`TransferService`) sont notifiés à toute l'équipe de la boutique.
+- `php artisan mm:daily-summary [--date=] [--force] [--no-mail]` : bilan du jour (CA, ventes, marge, comparaisons, boutiques, top produits et vendeurs, ruptures, réapprovisionnement à 7 jours de couverture, arrivages, pertes, transferts, déclarations) envoyé une seule fois par jour aux rôles `MM_DAILY_SUMMARY_ROLES`. Planifié dans `routes/console.php` à `MM_DAILY_SUMMARY_TIME` (21:00) pour `schedule:run`, ou appelé par l'adresse `/api/cron/daily-summary`.

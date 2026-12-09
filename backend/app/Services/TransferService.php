@@ -86,6 +86,12 @@ class TransferService
                 $this->stock->apply($t->dest_store_id, $it->product_id, $it->quantity, 'transfer_in', null, null, null, $t->reference);
             }
             $t->update(['status' => 'received', 'received_by' => $user->id, 'received_at' => now()]);
+            $units = (int) $t->items->sum('quantity');
+            $src = Store::whereKey($t->source_store_id)->value('name');
+            $dst = Store::whereKey($t->dest_store_id)->value('name');
+            Notify::send('stock_in', 'info', 'Transfert réceptionné',
+                "{$t->reference} : {$units} unité(s) ({$t->items->count()} produit(s)) reçue(s) à {$dst}, en provenance de {$src}.",
+                $t->dest_store_id, Notify::ALL_ROLES, null, Notify::MAIL_ROLES, '/transfers');
             Audit::log('RECEIVE', 'stock_transfers', $t->id, "Réception {$t->reference}");
         });
     }

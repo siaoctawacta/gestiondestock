@@ -32,7 +32,7 @@ export interface DemoDb {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 6
+export const DB_VERSION = 7
 
 function rng(seed: number) {
   return () => {
@@ -466,12 +466,14 @@ export function buildSeed(): DemoDb {
     read,
     created_at: new Date(now.getTime() - hoursAgo * 3600000).toISOString(),
   })
-  const stockRoles: AppNotification['target_roles'] = ['super_admin', 'store_admin', 'store_manager', 'stock_manager']
+  // Alertes de stock et arrivages : toute l'équipe de la boutique
+  const stockRoles: AppNotification['target_roles'] = null
   const notifications: AppNotification[] = [
     notif('out_of_stock', 'critical', 'Rupture de stock', `${products[7].name} est épuisé à ${stores[0].name}.`, S[0], stockRoles, 2),
     notif('out_of_stock', 'critical', 'Rupture de stock', `${products[13].name} est épuisé à ${stores[1].name}.`, S[1], stockRoles, 5),
     notif('low_stock', 'warning', 'Stock faible', `${products[12].name} : 2 unités restantes à ${stores[0].name}.`, S[0], stockRoles, 6),
     notif('low_stock', 'warning', 'Stock faible', `${products[0].name} : 4 unités restantes à ${stores[1].name}.`, S[1], stockRoles, 9),
+    notif('stock_in', 'info', 'Nouvel arrivage', `24 × ${products[3].name} reçu(s) à ${stores[0].name} (bon BR-2026-118). Stock : 31 unité(s).`, S[0], stockRoles, 7),
     notif('daily_report', 'info', 'Nouvelle déclaration', `${poleChief.first_name} ${poleChief.last_name} a soumis la déclaration de ${stores[1].name}.`, S[1], ['super_admin', 'store_admin'], 14),
     notif('cash_variance', 'critical', 'Écart de caisse', `Écart de −9 500 XOF détecté sur la déclaration de ${stores[1].name}.`, S[1], ['super_admin', 'store_admin'], 14),
     notif('transfer', 'info', 'Transfert en transit', `TRF-000002 : ${stores[1].name} → ${stores[0].name}.`, S[0], ['super_admin', 'store_admin', 'store_manager', 'stock_manager'], 3),
