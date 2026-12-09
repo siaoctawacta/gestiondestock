@@ -1,7 +1,8 @@
-# Fabrique mm-stockpro.zip, l'archive à téléverser sur LWS
-# (onglet Actions → « Archive LWS » → Run workflow).
-# Le fichier se télécharge en bas de la page de l'exécution (« Artifacts » → mm-stockpro) :
-# c'est directement mm-stockpro.zip, à téléverser tel quel dans cPanel.
+# Fabrique le kit de livraison pour LWS (onglet Actions → « Archive LWS » → Run workflow).
+# En bas de la page de l'exécution, section « Artifacts » :
+#   mm-stockpro                → mm-stockpro.zip, application + API à téléverser tel quel sur LWS
+#   mm-stockpro-formation      → mm-stockpro-formation.zip, site de formation (mode démo)
+#   mm-stockpro-documentation  → les PDF (guides, support de formation, dossier de livraison)
 name: Archive LWS
 
 on:
@@ -53,5 +54,31 @@ jobs:
           name: mm-stockpro
           path: deploy/artifact/
           include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Construire et vérifier mm-stockpro-formation.zip
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          scripts/build-formation.sh
+          unzip -q deploy/mm-stockpro-formation.zip -d deploy/formation
+          cd deploy/formation/mm-stockpro-formation
+          for f in .htaccess index.html robots.txt; do
+            test -e "$f" || { echo "::error::Fichier manquant dans l'archive de formation : $f"; exit 1; }
+          done
+          if grep -rqF "${SITE_URL%/}" assets; then
+            echo "::error::Le site de formation ne doit pas pointer vers l'API de production"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mm-stockpro-formation
+          path: deploy/formation/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mm-stockpro-documentation
+          path: docs/*.pdf
           if-no-files-found: error
           retention-days: 30

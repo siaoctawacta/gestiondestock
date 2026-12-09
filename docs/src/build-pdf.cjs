@@ -10,8 +10,10 @@ const { chromium } = require('playwright')
 const { PDFDocument } = require('pdf-lib')
 
 const DOCS = [
-  ['documentation-technique-lws.html', 'MM-Cosmetiques-Stock-Pro_Documentation-technique-LWS.pdf', 'Documentation technique — Hébergement sur LWS'],
-  ['guide-utilisateur.html', 'MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf', 'Guide d’utilisation — Formation des utilisateurs'],
+  ['guide-technique.html', 'MM-Cosmetiques-Stock-Pro_Guide-technique.pdf', 'Guide technique'],
+  ['guide-utilisateur.html', 'MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf', 'Guide d’utilisation'],
+  ['support-formation.html', 'MM-Cosmetiques-Stock-Pro_Support-de-formation.pdf', 'Support de formation des utilisateurs'],
+  ['dossier-livraison.html', 'MM-Cosmetiques-Stock-Pro_Dossier-de-livraison.pdf', 'Dossier de livraison et de recette'],
 ]
 
 const footer = (title) => `

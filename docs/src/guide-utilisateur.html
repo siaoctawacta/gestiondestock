@@ -9,13 +9,13 @@
 
 <section class="cover">
   <img class="logo" src="../../frontend/public/logo-white.png" alt="MM Cosmétiques" />
-  <div class="kicker">Guide d'utilisation · Formation</div>
+  <div class="kicker">Guide d'utilisation</div>
   <h1>Bien utiliser MM Cosmétiques Stock Pro</h1>
   <div class="subtitle">Caisse, stocks, transferts entre boutiques, déclarations de fin de journée et tableaux de bord : le guide pas à pas pour chaque rôle.</div>
   <div class="meta">
-    <div><b>Version</b>1.0 — novembre 2026</div>
+    <div><b>Version</b>1.1 — décembre 2026 (application 1.0)</div>
     <div><b>Public</b>Toutes les équipes des boutiques</div>
-    <div><b>Durée de formation</b>½ journée à 1 journée</div>
+    <div><b>Application</b>stockpro.mmconsultingtg.com</div>
   </div>
 </section>
 
@@ -34,10 +34,10 @@
     <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques, utilisateurs, audit</span></li>
     <li><span class="n">11</span>Mon compte<span class="d">profil, mot de passe</span></li>
     <li><span class="n">12</span>Bonnes pratiques et questions fréquentes</li>
-    <li><span class="n">13</span>Plan de formation et exercices<span class="d">pour le formateur</span></li>
+    <li><span class="n">13</span>S'entraîner sur le site de formation<span class="d">comptes, réinitialisation</span></li>
   </ol>
   <div class="box info" style="margin-top:7mm"><span class="t">Comment lire ce guide</span>
-    Chaque chapitre indique en haut les <b>rôles concernés</b>. Les encadrés verts donnent des astuces, les encadrés orange des points d'attention, et les encadrés en pointillés des <b>exercices pratiques</b> à faire pendant la formation. Les captures d'écran proviennent de la version de démonstration : les noms et montants sont fictifs.
+    Chaque chapitre indique en haut les <b>rôles concernés</b>. Les encadrés verts donnent des astuces, les encadrés orange des points d'attention, et les encadrés en pointillés des <b>exercices pratiques</b> à faire pendant la formation. Les captures d'écran proviennent du site de formation : les noms et montants sont fictifs.
   </div>
 </section>
 
@@ -99,7 +99,7 @@
 <h2>Se connecter</h2>
 <figure class="md"><img src="img/01-connexion.jpg" alt="Écran de connexion" /><figcaption>Figure 2.1 — Écran de connexion.</figcaption></figure>
 <ol class="steps">
-  <li>Ouvrez l'adresse de l'application communiquée par votre responsable, dans un navigateur récent (Chrome, Edge, Firefox ou Safari).</li>
+  <li>Ouvrez <code>https://stockpro.mmconsultingtg.com</code> dans un navigateur récent (Chrome, Edge, Firefox ou Safari).</li>
   <li>Saisissez votre <b>adresse email</b> et votre <b>mot de passe</b>, puis <b>Se connecter</b>. L'icône en forme d'œil affiche le mot de passe saisi.</li>
   <li>Un caissier arrive directement sur la caisse ; les autres rôles arrivent sur leur tableau de bord.</li>
 </ol>
@@ -543,67 +543,42 @@ Vous ne pouvez ni désactiver ni supprimer votre propre compte, et l'application
 
 <!-- ===================================================== 13 -->
 <span class="chapter-no">Chapitre 13</span>
-<h1 class="chapter">Plan de formation et exercices</h1>
-<p class="lead">Pour le formateur. Les sessions se font sur la <b>version de démonstration</b> de l'application : données fictives, aucun risque pour les vraies données.</p>
+<h1 class="chapter">S'entraîner sur le site de formation</h1>
+<p class="lead">Pour apprendre et refaire les exercices sans risque, utilisez le site de formation : jamais le site de production.</p>
 
-<h2>Préparer la session</h2>
-<ul class="check">
-  <li>Un poste par participant (PC ou tablette), connecté à Internet, avec un navigateur récent.</li>
-  <li>L'adresse de la version de démonstration, communiquée par le responsable technique.</li>
-  <li>Une douchette code-barres et une imprimante de tickets si disponibles (sinon, recherche par nom et ticket PDF à l'écran).</li>
-  <li>Ce guide, imprimé ou partagé en PDF.</li>
-</ul>
+<h2>Deux adresses à ne pas confondre</h2>
+<table>
+  <thead><tr><th style="width:24%"></th><th>Site de production</th><th>Site de formation</th></tr></thead>
+  <tbody>
+    <tr><td>Adresse</td><td><code>https://stockpro.mmconsultingtg.com</code></td><td><code>https://stockpro-formation.mmconsultingtg.com</code></td></tr>
+    <tr><td>Données</td><td>Les vraies ventes et le vrai stock</td><td>Fictives, propres à chaque poste</td></tr>
+    <tr><td>Compte</td><td>Votre compte personnel, créé par le Super Admin</td><td>Un compte par rôle, connexion rapide</td></tr>
+    <tr><td>Repère</td><td>Aucun bandeau</td><td>Bandeau jaune « Mode démo » en haut de l'écran</td></tr>
+  </tbody>
+</table>
+<div class="box warn"><span class="t">Une seule règle</span>
+Bandeau « Mode démo » visible : vous êtes en formation, ne saisissez jamais de vraie vente. Pas de bandeau : vous êtes en production, chaque saisie est réelle.
+</div>
 
-<h2>Comptes de la version de démonstration</h2>
-<p>L'écran de connexion de la démo propose un bouton de connexion rapide par rôle. Mot de passe commun : <code>demo1234</code>.</p>
+<h2>Comptes du site de formation</h2>
+<p>L'écran de connexion propose un bouton de connexion rapide par rôle. Mot de passe commun : <code>demo1234</code>.</p>
 <table>
   <thead><tr><th style="width:30%">Rôle</th><th>Email</th><th style="width:28%">Boutique</th></tr></thead>
   <tbody>
     <tr><td>Super Admin</td><td><code>admin@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
     <tr><td>Admin Boutique</td><td><code>admin.boutique@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
-    <tr><td>Responsable Boutique</td><td><code>resp.agbalepedo@mmcg.tg</code></td><td>Agbalépédo</td></tr>
+    <tr><td>Responsable Boutique</td><td><code>resp.agbalepedo@mmcg.tg</code><br><code>resp.cacaveli@mmcg.tg</code></td><td>Agbalépédo<br>Cacaveli</td></tr>
     <tr><td>Chef de Pôle</td><td><code>pole@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
-    <tr><td>Caissier</td><td><code>caisse.agbalepedo@mmcg.tg</code></td><td>Agbalépédo</td></tr>
+    <tr><td>Caissier</td><td><code>caisse.agbalepedo@mmcg.tg</code><br><code>caisse.cacaveli@mmcg.tg</code></td><td>Agbalépédo<br>Cacaveli</td></tr>
     <tr><td>Gestionnaire Stock</td><td><code>stock@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
   </tbody>
 </table>
 <div class="box tip"><span class="t">Repartir de zéro</span>
-Les données de démonstration sont propres à chaque navigateur. Elles ne sont pas partagées entre deux postes : chaque participant travaille sur sa propre copie. Pour les remettre à l'état initial entre deux sessions : <b>Paramètres → Données de démonstration → Réinitialiser</b>. Pour la boutique Cacaveli, utilisez <code>caisse.cacaveli@mmcg.tg</code> (caissier) et <code>resp.cacaveli@mmcg.tg</code> (responsable), avec le même mot de passe.
+Les données de formation sont propres à chaque navigateur : chaque participant travaille sur sa propre copie, sans voir celle des autres. Pour les remettre à l'état initial : <b>Paramètres → Données de démonstration → Réinitialiser</b>.
 </div>
 
-<h2>Programme conseillé</h2>
-<table>
-  <thead><tr><th style="width:30%">Module</th><th style="width:30%">Public</th><th style="width:12%">Durée</th><th>Chapitres et exercices</th></tr></thead>
-  <tbody>
-    <tr><td><b>Tronc commun</b></td><td>Tout le monde</td><td>30 min</td><td>Chapitres 1, 2 et 11 ; règles d'or (chapitre 12)</td></tr>
-    <tr><td><b>Caisse</b></td><td>Caissiers, Responsables</td><td>1 h</td><td>Chapitres 3 et 4 ; exercices 1 et 2</td></tr>
-    <tr><td><b>Stock et transferts</b></td><td>Gestionnaires Stock, Responsables, Admins</td><td>1 h 15</td><td>Chapitres 5, 6 et 7 ; exercices 3 et 4</td></tr>
-    <tr><td><b>Clôture de caisse</b></td><td>Chefs de Pôle, Admins</td><td>45 min</td><td>Chapitre 8 ; exercice 5</td></tr>
-    <tr><td><b>Pilotage</b></td><td>Responsables, Chefs de Pôle, Admins</td><td>45 min</td><td>Chapitre 9 ; exercice 6</td></tr>
-    <tr><td><b>Administration</b></td><td>Super Admins</td><td>45 min</td><td>Chapitre 10 ; exercice 7</td></tr>
-  </tbody>
-</table>
-
-<h2>Exercices complémentaires</h2>
-<div class="box exercise"><span class="t">Exercice 6 — Analyser un mois (15 min)</span>
-Connecté en Admin Boutique : ouvrez les Rapports sur 30 jours. Comparez le chiffre d'affaires des deux boutiques, relevez la catégorie la plus vendue et un produit dont la couverture de stock est inférieure à 7 jours. Exportez le rapport des ventes en PDF, puis le rapport de stock en Excel.
-</div>
-<div class="box exercise"><span class="t">Exercice 7 — Arrivée et départ d'un employé (15 min)</span>
-Connecté en Super Admin : créez un compte Caissier pour une nouvelle recrue de la boutique Cacaveli. Déconnectez-vous, reconnectez-vous avec ce compte <b>dans le même navigateur</b> et vérifiez qu'il ne voit que sa boutique. Revenez en Super Admin, désactivez le compte, constatez que sa connexion est refusée, puis supprimez-le.
-</div>
-
-<h2>Évaluation de fin de formation</h2>
-<p>Chaque participant réalise seul, sans aide, les tâches de son rôle :</p>
-<table>
-  <thead><tr><th style="width:30%">Rôle</th><th>Tâches à réussir</th></tr></thead>
-  <tbody>
-    <tr><td>Caissier</td><td>Une vente de 3 articles en espèces avec ticket ; une vente Mobile Money ; retrouver une vente de la veille et réimprimer le ticket.</td></tr>
-    <tr><td>Gestionnaire Stock</td><td>Une entrée de stock avec lot et péremption ; un ajustement « casse » ; un transfert expédié.</td></tr>
-    <tr><td>Responsable Boutique</td><td>La réception d'un transfert ; l'autorisation d'une remise de 20 % ; la lecture des alertes du jour.</td></tr>
-    <tr><td>Chef de Pôle</td><td>Une déclaration complète avec dépenses et commentaire, envoyée.</td></tr>
-    <tr><td>Admin / Super Admin</td><td>La validation et le rejet motivé d'une déclaration ; un export de rapport ; la création d'un compte avec le bon rôle.</td></tr>
-  </tbody>
-</table>
+<h2>Pour aller plus loin</h2>
+<p>Le <b>Support de formation des utilisateurs</b>, remis avec ce guide, contient le programme par rôle, les exercices pas à pas avec leurs résultats attendus, le cas pratique d'une journée complète, l'évaluation et les fiches mémo à garder près de la caisse.</p>
 
 </body>
 </html>
