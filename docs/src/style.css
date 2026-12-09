@@ -157,8 +157,7 @@ ol.qcm-list .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0
 .memo table { margin-bottom: 3mm; }
 table.sign-sheet td { height: 13mm; }
 table.form-meta td { height: 9mm; border: 1px solid var(--line); }
-table.fill td { height: 10mm; }
-.lines { height: 30mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 9.4mm, #c9d3c3 9.4mm, #c9d3c3 10mm); margin-bottom: 3mm; }
+.ruled { height: 30mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 9.4mm, #c9d3c3 9.4mm, #c9d3c3 10mm); margin-bottom: 3mm; }
 .attestation { border: 1.6mm double var(--green); border-radius: 3mm; padding: 14mm 14mm 12mm; margin-top: 18mm; text-align: center; }
 .att-logo { height: 17mm; }
 .att-kicker { font-family: 'Inter Display', 'Inter', sans-serif; font-size: 22pt; font-weight: 700; color: var(--green); margin: 6mm 0 8mm; letter-spacing: .02em; }
