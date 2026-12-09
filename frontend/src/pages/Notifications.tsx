@@ -6,19 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
-import { NotificationIcon } from '@/components/layout/Topbar'
+import { NotificationIcon, notificationLink } from '@/components/layout/Topbar'
 import { useAction, useNotifications } from '@/hooks/queries'
 import { api } from '@/data'
 import { cn, formatDateTime, timeAgo } from '@/lib/utils'
-
-const LINK: Record<string, string> = {
-  low_stock: '/inventory?filter=alert',
-  out_of_stock: '/inventory?filter=out',
-  daily_report: '/daily-reports',
-  cash_variance: '/daily-reports',
-  report_status: '/daily-reports',
-  transfer: '/transfers',
-}
 
 export default function Notifications() {
   const navigate = useNavigate()
@@ -27,13 +18,17 @@ export default function Notifications() {
   const markAll = useAction(() => api.markAllNotificationsRead(), { tables: ['notifications'], success: 'Tout est lu' })
   const markOne = useAction((id: string) => api.markNotificationRead(id), { tables: ['notifications'] })
   const rows = (list.data ?? []).filter((n) =>
-    filter === 'all' ? true : filter === 'unread' ? !n.read : filter === 'stock' ? ['low_stock', 'out_of_stock'].includes(n.type) : ['daily_report', 'cash_variance', 'report_status'].includes(n.type),
+    filter === 'all' ? true : filter === 'unread' ? !n.read : filter === 'stock'
+            ? ['low_stock', 'out_of_stock', 'stock_in', 'transfer'].includes(n.type)
+            : filter === 'summary'
+              ? n.type === 'daily_summary'
+              : ['daily_report', 'cash_variance', 'report_status'].includes(n.type),
   )
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Notifications"
-        description="Alertes stock, déclarations et écarts de caisse"
+        description="Ruptures, stocks faibles, arrivages, déclarations, écarts de caisse et bilans du soir"
         actions={
           <Button variant="outline" onClick={() => markAll.mutate(undefined)}>
             <CheckCheck /> Tout marquer comme lu
@@ -46,6 +41,7 @@ export default function Notifications() {
           <TabsTrigger value="unread">Non lues</TabsTrigger>
           <TabsTrigger value="stock">Stock</TabsTrigger>
           <TabsTrigger value="cash">Caisse</TabsTrigger>
+          <TabsTrigger value="summary">Bilans</TabsTrigger>
         </TabsList>
       </Tabs>
       <Card className="divide-y">
@@ -54,7 +50,7 @@ export default function Notifications() {
             key={n.id}
             onClick={() => {
               if (!n.read) markOne.mutate(n.id)
-              navigate(LINK[n.type] ?? '/')
+              navigate(notificationLink(n))
             }}
             className={cn('flex w-full items-start gap-4 p-4 text-left transition-colors hover:bg-muted/40', !n.read && 'bg-accent/40')}
           >

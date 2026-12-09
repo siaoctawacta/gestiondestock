@@ -30,7 +30,7 @@
     <li><span class="n">6</span>Gérer les stocks<span class="d">entrées, ajustements, seuils, mouvements</span></li>
     <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
     <li><span class="n">8</span>Déclarations de fin de journée<span class="d">Chef de Pôle, validation</span></li>
-    <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, exports PDF / Excel</span></li>
+    <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, bilan du jour, exports PDF / Excel</span></li>
     <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques, utilisateurs, audit</span></li>
     <li><span class="n">11</span>Mon compte<span class="d">profil, mot de passe</span></li>
     <li><span class="n">12</span>Bonnes pratiques et questions fréquentes</li>
@@ -132,10 +132,13 @@ Ne communiquez jamais votre mot de passe et ne travaillez jamais sur la session 
     <ul>
       <li><b>Rupture de stock</b> : un produit tombe à 0 dans une boutique ;</li>
       <li><b>Stock faible</b> : un produit passe sous son seuil minimum ;</li>
+      <li><b>Nouvel arrivage</b>, <b>retour en stock</b> ou <b>transfert réceptionné</b> : de la marchandise vient d'arriver ;</li>
       <li><b>Transfert en transit</b> : une livraison est en route vers votre boutique ;</li>
       <li><b>Nouvelle déclaration</b> et <b>écart de caisse</b> de plus de 2 % (administrateurs) ;</li>
-      <li><b>Déclaration validée ou rejetée</b> (Chef de Pôle).</li>
+      <li><b>Déclaration validée ou rejetée</b> (Chef de Pôle) ;</li>
+      <li><b>Bilan du jour</b>, chaque soir à 21 h (Super Admin, Admin Boutique).</li>
     </ul>
+    <p>Les alertes de stock et les arrivages sont envoyés à toute l'équipe de la boutique ; la direction (Super Admin, Admin Boutique) et le Chef de Pôle les reçoivent <b>aussi par email</b>.</p>
     <p>Un clic sur une notification la marque comme lue et ouvre la page concernée. <b>Tout marquer lu</b> efface le compteur ; <b>Voir toutes les notifications</b> ouvre la liste complète, filtrable.</p>
   </div>
 </div>
@@ -434,6 +437,22 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
     <tr><td><b>Gestionnaire Stock</b></td><td>Valeur du stock, ruptures, stocks faibles, transferts en transit, alertes.</td></tr>
   </tbody>
 </table>
+
+<h2>Le bilan du jour</h2>
+<p>Chaque soir à 21 h, le Super Admin reçoit le bilan de tout le réseau, et chaque Admin Boutique celui de ses boutiques : une notification « Bilan du … » et le même bilan par email. Le menu <b>Pilotage → Bilan du jour</b> l'affiche pour n'importe quelle date (flèches ou calendrier) et l'exporte en PDF ou Excel.</p>
+<table>
+  <thead><tr><th style="width:28%">Rubrique</th><th>Ce qu'elle indique</th></tr></thead>
+  <tbody>
+    <tr><td>Indicateurs</td><td>Chiffre d'affaires TTC, nombre de ventes, panier moyen, articles vendus, marge brute ; comparaison avec la veille et avec le même jour de la semaine précédente ; encaissements par mode de paiement.</td></tr>
+    <tr><td>Par boutique</td><td>Ventes, articles et ruptures de chaque boutique, et état de sa déclaration de caisse (non saisie, envoyée, validée, écart).</td></tr>
+    <tr><td>Meilleures ventes, vendeurs</td><td>Les 5 produits et les 3 vendeurs qui ont le plus vendu.</td></tr>
+    <tr><td>À réapprovisionner</td><td>Produits qui seront épuisés dans moins de 7 jours au rythme des 30 derniers jours, avec la quantité conseillée pour tenir 14 jours.</td></tr>
+    <tr><td>Stock</td><td>Ruptures, stocks faibles, valeur du stock, arrivages, transferts reçus ou en transit, sorties par ajustement (casse, vol, péremption…).</td></tr>
+  </tbody>
+</table>
+<div class="box tip"><span class="t">Utiliser le bilan</span>
+Commencez par « À réapprovisionner » pour passer les commandes fournisseurs, puis comparez les boutiques et les vendeurs : un écart durable signale un problème d'assortiment, d'emplacement ou de formation.
+</div>
 
 <h2>Le centre de reporting</h2>
 <figure><img src="img/24-rapports.jpg" alt="Rapports" /><figcaption>Figure 9.1 — Centre de reporting.</figcaption></figure>

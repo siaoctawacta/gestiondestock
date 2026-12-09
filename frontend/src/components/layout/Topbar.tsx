@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import * as D from '@radix-ui/react-dialog'
 import {
   AlertTriangle,
+  BarChart3,
   Bell,
   CheckCheck,
   LogOut,
@@ -9,6 +10,7 @@ import {
   Menu,
   Minimize,
   Moon,
+  PackageCheck,
   PackageX,
   Settings,
   Store as StoreIcon,
@@ -35,15 +37,43 @@ import { api } from '@/data'
 import { cn, timeAgo } from '@/lib/utils'
 import { Logo, SidebarNav } from './Sidebar'
 import type { AppNotification } from '@/types'
+import { summaryDateFromTitle } from '@/lib/dailySummary'
+
+/** Page ouverte au clic sur une notification. */
+export function notificationLink(n: Pick<AppNotification, 'type' | 'title' | 'message' | 'created_at'>) {
+  switch (n.type) {
+    case 'low_stock':
+      return '/inventory?filter=alert'
+    case 'out_of_stock':
+      return '/inventory?filter=out'
+    case 'stock_in':
+      return n.title === 'Transfert réceptionné' ? '/transfers' : '/inventory'
+    case 'daily_summary':
+      return `/daily-summary?date=${summaryDateFromTitle(n.title, n.created_at)}`
+    case 'daily_report':
+    case 'cash_variance':
+    case 'report_status':
+      return '/daily-reports'
+    case 'transfer':
+      return '/transfers'
+    default:
+      return '/'
+  }
+}
 
 export function NotificationIcon({ n }: { n: Pick<AppNotification, 'type' | 'severity'> }) {
   const cls =
-    n.severity === 'critical'
+    n.type === 'stock_in'
+      ? 'bg-emerald-500/10 text-emerald-600'
+      : n.type === 'daily_summary'
+        ? 'bg-primary/10 text-primary'
+        : n.severity === 'critical'
       ? 'bg-red-500/10 text-red-600'
       : n.severity === 'warning'
         ? 'bg-amber-500/10 text-amber-600'
         : 'bg-sky-500/10 text-sky-600'
-  const Icon = n.type === 'out_of_stock' ? PackageX : n.severity === 'info' ? Bell : AlertTriangle
+  const Icon =
+    n.type === 'out_of_stock' ? PackageX : n.type === 'stock_in' ? PackageCheck : n.type === 'daily_summary' ? BarChart3 : n.severity === 'info' ? Bell : AlertTriangle
   return (
     <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', cls)}>
       <Icon className="size-4" />
@@ -121,7 +151,7 @@ function NotificationsMenu() {
               className="items-start rounded-none border-b px-4 py-3 last:border-0"
               onSelect={() => {
                 if (!n.read) markOne.mutate(n.id)
-                navigate(n.type === 'daily_report' || n.type === 'cash_variance' || n.type === 'report_status' ? '/daily-reports' : n.type === 'transfer' ? '/transfers' : '/inventory')
+                navigate(notificationLink(n))
               }}
             >
               <NotificationIcon n={n} />

@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   BarChart3,
+  CalendarCheck,
   Bell,
   Boxes,
   ClipboardCheck,
@@ -30,6 +31,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     title: 'Pilotage',
     items: [
       { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, permission: 'dashboard' },
+      { to: '/daily-summary', label: 'Bilan du jour', icon: CalendarCheck, permission: 'analytics' },
       { to: '/reports', label: 'Rapports & exports', icon: BarChart3, permission: 'analytics' },
     ],
   },

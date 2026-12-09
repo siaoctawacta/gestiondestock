@@ -1,0 +1,146 @@
+import { format, parseISO, subDays } from 'date-fns'
+import type { DailyReport, InventoryItem, Product, Sale, StockMovement, Store, Transfer } from '@/types'
+import { byCashier, byPaymentMethod, delta, effectiveMin, localDay, summarize, topProducts } from '@/lib/analytics'
+
+/**
+ * Bilan d'une journée : mêmes règles que le bilan envoyé chaque soir par l'API
+ * (backend/app/Services/DailySummaryService.php).
+ */
+export const REORDER_DAYS = 7
+export const PACE_DAYS = 30
+
+export interface DailySummaryInput {
+  date: string // yyyy-MM-dd
+  stores: Store[]
+  products: Map<string, Product>
+  /** Ventes couvrant au moins les PACE_DAYS jours précédant `date`. */
+  sales: Sale[]
+  inventory: InventoryItem[]
+  movements: StockMovement[]
+  transfers: Transfer[]
+  reports: DailyReport[]
+  /** Boutiques couvertes (null = toutes celles fournies). */
+  storeIds?: string[] | null
+}
+
+export interface StockLine {
+  store_id: string
+  store: string
+  product_id: string
+  name: string
+  quantity: number
+  min: number
+}
+
+export interface ReorderLine extends StockLine {
+  perDay: number
+  coverDays: number
+  suggested: number
+}
+
+export function buildDailySummary(input: DailySummaryInput) {
+  const { date, products } = input
+  const stores = input.stores.filter((s) => !s.deleted_at && (!input.storeIds || input.storeIds.includes(s.id)))
+  const ids = new Set(stores.map((s) => s.id))
+  const storeName = new Map(stores.map((s) => [s.id, s.name]))
+  const completed = input.sales.filter((s) => s.status === 'completed' && ids.has(s.store_id))
+  const onDay = (d: string) => completed.filter((s) => localDay(s.created_at) === d)
+
+  const day = parseISO(date)
+  const sales = onDay(date)
+  const total = summarize(sales)
+  const previous = summarize(onDay(format(subDays(day, 1), 'yyyy-MM-dd')))
+  const lastWeek = summarize(onDay(format(subDays(day, 7), 'yyyy-MM-dd')))
+
+  // Stock actuel (produits actifs)
+  const lines: StockLine[] = input.inventory
+    .filter((i) => ids.has(i.store_id) && products.get(i.product_id)?.is_active)
+    .map((i) => {
+      const p = products.get(i.product_id)!
+      return { store_id: i.store_id, store: storeName.get(i.store_id) ?? '', product_id: i.product_id, name: p.name, quantity: i.quantity, min: effectiveMin(i, p) }
+    })
+    .sort((a, b) => a.quantity - b.quantity || a.name.localeCompare(b.name))
+  const out = lines.filter((l) => l.quantity <= 0)
+  const low = lines.filter((l) => l.quantity > 0 && l.quantity <= l.min)
+  const stockValue = input.inventory
+    .filter((i) => ids.has(i.store_id) && products.get(i.product_id)?.is_active)
+    .reduce((a, i) => a + Math.max(0, i.quantity) * (products.get(i.product_id)?.purchase_price ?? 0), 0)
+
+  // Rythme de vente sur PACE_DAYS jours → produits à réapprovisionner
+  const from = format(subDays(day, PACE_DAYS - 1), 'yyyy-MM-dd')
+  const sold = new Map<string, number>()
+  completed
+    .filter((s) => {
+      const d = localDay(s.created_at)
+      return d >= from && d <= date
+    })
+    .forEach((s) => s.items.forEach((i) => sold.set(`${s.store_id}|${i.product_id}`, (sold.get(`${s.store_id}|${i.product_id}`) ?? 0) + i.quantity)))
+  const reorder: ReorderLine[] = lines
+    .flatMap((l) => {
+      const q = sold.get(`${l.store_id}|${l.product_id}`) ?? 0
+      if (!q) return []
+      const perDay = q / PACE_DAYS
+      const coverDays = Math.max(0, l.quantity) / perDay
+      return coverDays < REORDER_DAYS ? [{ ...l, perDay, coverDays, suggested: Math.max(0, Math.ceil(perDay * 14 - l.quantity)) }] : []
+    })
+    .sort((a, b) => a.coverDays - b.coverDays)
+    .slice(0, 10)
+
+  const dayMoves = input.movements.filter((m) => ids.has(m.store_id) && localDay(m.created_at) === date)
+  const entries = dayMoves.filter((m) => m.type === 'entry')
+  const reportsOfDay = new Map(input.reports.filter((r) => r.report_date.slice(0, 10) === date).map((r) => [r.store_id, r]))
+
+  const perStore = stores.map((st) => ({
+    store: st,
+    ...summarize(sales.filter((s) => s.store_id === st.id)),
+    out: out.filter((l) => l.store_id === st.id).length,
+    low: low.filter((l) => l.store_id === st.id).length,
+    report: reportsOfDay.get(st.id) ?? null,
+  }))
+
+  return {
+    date,
+    stores: perStore,
+    total,
+    previous,
+    lastWeek,
+    deltaPrevious: delta(total.revenue, previous.revenue),
+    deltaLastWeek: delta(total.revenue, lastWeek.revenue),
+    payments: byPaymentMethod(sales),
+    topProducts: topProducts(sales, 5),
+    cashiers: byCashier(sales).slice(0, 5),
+    stock: { value: stockValue, out, low },
+    reorder,
+    arrivals: { units: entries.reduce((a, m) => a + m.quantity, 0), lines: entries.length },
+    losses: -dayMoves.filter((m) => m.type === 'adjustment' && m.quantity < 0).reduce((a, m) => a + m.quantity, 0),
+    transfers: {
+      received: input.transfers.filter((t) => t.status === 'received' && ids.has(t.dest_store_id) && t.received_at && localDay(t.received_at) === date).length,
+      inTransit: input.transfers.filter((t) => t.status === 'in_transit' && (ids.has(t.dest_store_id) || ids.has(t.source_store_id))).length,
+    },
+  }
+}
+
+export type DailySummary = ReturnType<typeof buildDailySummary>
+
+const fmt = (v: number) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(v)).replace(/ | /g, ' ')} XOF`
+
+/** Texte court de la notification (identique à DailySummaryService::headline()). */
+export function summaryHeadline(s: DailySummary) {
+  const pct = Math.round(Math.abs(s.deltaPrevious))
+  const parts = [
+    `CA ${fmt(s.total.revenue)}${s.previous.revenue > 0 ? ` (${s.deltaPrevious >= 0 ? '+' : '−'}${pct} % vs veille)` : ''}`,
+    `${s.total.count} vente(s)`,
+    `${s.total.units} article(s) vendu(s)`,
+    `marge ${fmt(s.total.margin)}`,
+    `${s.stock.out.length} rupture(s)`,
+    `${s.stock.low.length} stock(s) faible(s)`,
+  ]
+  if (s.reorder.length) parts.push(`${s.reorder.length} produit(s) à réapprovisionner`)
+  return `${parts.join(' · ')}.`
+}
+
+/** Date (yyyy-MM-dd) d'une notification de bilan, lue dans son titre « Bilan du 09/12/2026 … ». */
+export function summaryDateFromTitle(title: string, fallbackIso: string) {
+  const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(title)
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : localDay(fallbackIso)
+}

@@ -57,9 +57,28 @@ class StockService
         ]);
 
         $this->alerts($inv, $before, $after);
+
+        if ($type === 'entry') {
+            $this->arrival($inv, $quantity, $before, $after, $lot, $reference);
+        }
     }
 
-    /** Alertes « stock faible » et « rupture » au franchissement du seuil. */
+    /** Arrivage de marchandise : prévient toute l'équipe de la boutique et, par email, la direction. */
+    private function arrival(InventoryItem $inv, int $quantity, int $before, int $after, ?string $lot, ?string $reference): void
+    {
+        $product = Product::find($inv->product_id);
+        $store = Store::find($inv->store_id);
+        if (! $product || ! $store) {
+            return;
+        }
+        $details = array_filter([$lot ? "lot {$lot}" : null, $reference ? "bon {$reference}" : null]);
+        $message = "{$quantity} × {$product->name} reçu(s) à {$store->name}".($details ? ' ('.implode(', ', $details).')' : '')
+            .". Stock : {$after} unité(s)".($before <= 0 ? ', le produit était en rupture' : '').'.';
+        Notify::send('stock_in', 'info', $before <= 0 ? 'Retour en stock' : 'Nouvel arrivage', $message,
+            $store->id, Notify::ALL_ROLES, null, Notify::MAIL_ROLES, '/inventory');
+    }
+
+    /** Alertes « stock faible » et « rupture » au franchissement du seuil, pour toute l'équipe de la boutique. */
     private function alerts(InventoryItem $inv, int $before, int $after): void
     {
         $product = Product::find($inv->product_id);
@@ -70,9 +89,11 @@ class StockService
         $min = $inv->min_stock_level ?? $product->min_stock_level;
 
         if ($after === 0 && $before > 0) {
-            Notify::send('out_of_stock', 'critical', 'Rupture de stock', "{$product->name} est épuisé à {$store->name}.", $store->id, Notify::STOCK_ROLES);
+            Notify::send('out_of_stock', 'critical', 'Rupture de stock', "{$product->name} est épuisé à {$store->name}.",
+                $store->id, Notify::ALL_ROLES, null, Notify::MAIL_ROLES, '/inventory?filter=out');
         } elseif ($after <= $min && $before > $min) {
-            Notify::send('low_stock', 'warning', 'Stock faible', "{$product->name} : {$after} unité(s) restante(s) à {$store->name}.", $store->id, Notify::STOCK_ROLES);
+            Notify::send('low_stock', 'warning', 'Stock faible', "{$product->name} : {$after} unité(s) restante(s) à {$store->name} (seuil : {$min}).",
+                $store->id, Notify::ALL_ROLES, null, Notify::MAIL_ROLES, '/inventory?filter=alert');
         }
     }
 }

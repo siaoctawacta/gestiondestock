@@ -17,6 +17,7 @@ const Transfers = lazy(() => import('@/pages/Transfers'))
 const Movements = lazy(() => import('@/pages/Movements'))
 const DailyReports = lazy(() => import('@/pages/DailyReports'))
 const Reports = lazy(() => import('@/pages/Reports'))
+const DailySummary = lazy(() => import('@/pages/DailySummary'))
 const Stores = lazy(() => import('@/pages/Stores'))
 const Users = lazy(() => import('@/pages/Users'))
 const CatalogSettings = lazy(() => import('@/pages/CatalogSettings'))
@@ -32,6 +33,7 @@ const guarded: [string, Permission, React.ComponentType][] = [
   ['/transfers', 'transfers.view', Transfers],
   ['/movements', 'inventory.view', Movements],
   ['/daily-reports', 'reports.daily.view', DailyReports],
+  ['/daily-summary', 'analytics', DailySummary],
   ['/reports', 'analytics', Reports],
   ['/stores', 'stores.view', Stores],
   ['/users', 'users.manage', Users],
