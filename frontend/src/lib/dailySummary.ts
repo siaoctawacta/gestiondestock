@@ -1,6 +1,6 @@
 import { format, parseISO, subDays } from 'date-fns'
-import type { DailyReport, InventoryItem, Product, Sale, StockMovement, Store, Transfer } from '@/types'
-import { byCashier, byPaymentMethod, delta, effectiveMin, localDay, summarize, topProducts } from '@/lib/analytics'
+import type { DailyReport, InventoryItem, Product, Sale, SaleReturn, StockMovement, Store, Transfer } from '@/types'
+import { byCashier, byPaymentMethod, delta, effectiveMin, isCounted, localDay, summarize, summarizeReturns, topProducts } from '@/lib/analytics'
 
 /**
  * Bilan d'une journée : mêmes règles que le bilan envoyé chaque soir par l'API
@@ -19,6 +19,8 @@ export interface DailySummaryInput {
   movements: StockMovement[]
   transfers: Transfer[]
   reports: DailyReport[]
+  /** Retours (lus par leur date de retour) ; absents = aucun retour. */
+  returns?: SaleReturn[]
   /** Boutiques couvertes (null = toutes celles fournies). */
   storeIds?: string[] | null
 }
@@ -43,7 +45,7 @@ export function buildDailySummary(input: DailySummaryInput) {
   const stores = input.stores.filter((s) => !s.deleted_at && (!input.storeIds || input.storeIds.includes(s.id)))
   const ids = new Set(stores.map((s) => s.id))
   const storeName = new Map(stores.map((s) => [s.id, s.name]))
-  const completed = input.sales.filter((s) => s.status === 'completed' && ids.has(s.store_id))
+  const completed = input.sales.filter((s) => isCounted(s) && ids.has(s.store_id))
   const onDay = (d: string) => completed.filter((s) => localDay(s.created_at) === d)
 
   const day = parseISO(date)
@@ -90,9 +92,23 @@ export function buildDailySummary(input: DailySummaryInput) {
   const entries = dayMoves.filter((m) => m.type === 'entry')
   const reportsOfDay = new Map(input.reports.filter((r) => r.report_date.slice(0, 10) === date).map((r) => [r.store_id, r]))
 
+  // Retours du jour : ils comptent le jour où ils sont faits, pas celui de la vente
+  const dayReturns = (input.returns ?? []).filter((r) => ids.has(r.store_id) && localDay(r.created_at) === date)
+  const payments = byPaymentMethod(sales)
+  const returnsOf = (list: SaleReturn[], revenue: number, margin: number, cash: number) => {
+    const r = summarizeReturns(list)
+    return { ...r, netRevenue: revenue - r.refunded, netMargin: margin - r.marginImpact, cashNet: cash - r.refunded }
+  }
+  const cash = (list: Sale[]) => byPaymentMethod(list).find((p) => p.key === 'cash')?.value ?? 0
+
   const perStore = stores.map((st) => ({
     store: st,
     ...summarize(sales.filter((s) => s.store_id === st.id)),
+    returns: (() => {
+      const own = sales.filter((s) => s.store_id === st.id)
+      const k = summarize(own)
+      return returnsOf(dayReturns.filter((r) => r.store_id === st.id), k.revenue, k.margin, cash(own))
+    })(),
     out: out.filter((l) => l.store_id === st.id).length,
     low: low.filter((l) => l.store_id === st.id).length,
     report: reportsOfDay.get(st.id) ?? null,
@@ -106,7 +122,8 @@ export function buildDailySummary(input: DailySummaryInput) {
     lastWeek,
     deltaPrevious: delta(total.revenue, previous.revenue),
     deltaLastWeek: delta(total.revenue, lastWeek.revenue),
-    payments: byPaymentMethod(sales),
+    payments,
+    returns: returnsOf(dayReturns, total.revenue, total.margin, cash(sales)),
     topProducts: topProducts(sales, 5),
     cashiers: byCashier(sales).slice(0, 5),
     stock: { value: stockValue, out, low },

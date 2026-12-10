@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DailyReport;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -36,21 +37,22 @@ class DailySummaryService
         $ids = $stores->pluck('id')->all();
 
         $sales = $this->sales($day, $ids);
-        $total = $this->kpis($sales);
-        $previous = $this->kpis($this->sales($day->copy()->subDay(), $ids));
-        $lastWeek = $this->kpis($this->sales($day->copy()->subWeek(), $ids));
+        $returns = $this->returns($day, $ids);
+        $total = $this->kpis($sales, $returns);
+        $previous = $this->kpis($this->sales($day->copy()->subDay(), $ids), $this->returns($day->copy()->subDay(), $ids));
+        $lastWeek = $this->kpis($this->sales($day->copy()->subWeek(), $ids), $this->returns($day->copy()->subWeek(), $ids));
 
         $stock = $this->stock($ids);
         $reports = DailyReport::query()->whereIn('store_id', $ids)->whereDate('report_date', $day->toDateString())->get()->keyBy('store_id');
 
-        $perStore = $stores->map(function (Store $s) use ($sales, $stock, $reports) {
+        $perStore = $stores->map(function (Store $s) use ($sales, $returns, $stock, $reports) {
             $r = $reports->get($s->id);
 
             return [
                 'id' => $s->id,
                 'name' => $s->name,
                 'code' => $s->code,
-                ...$this->kpis($sales->where('store_id', $s->id)),
+                ...$this->kpis($sales->where('store_id', $s->id), $returns->where('store_id', $s->id)),
                 'out' => $stock['out']->where('store_id', $s->id)->count(),
                 'low' => $stock['low']->where('store_id', $s->id)->count(),
                 'report' => $r ? ['status' => $r->status, 'variance' => (float) $r->variance, 'variance_pct' => (float) $r->variance_pct] : null,
@@ -152,14 +154,23 @@ class DailySummaryService
     private function sales(Carbon $day, array $storeIds): Collection
     {
         return Sale::query()->with('items', 'payments')
-            ->whereIn('store_id', $storeIds)->where('status', 'completed')
+            ->whereIn('store_id', $storeIds)->whereIn('status', Sale::COUNTED)
+            ->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
+            ->get();
+    }
+
+    /** @return Collection<int, SaleReturn> retours faits ce jour-là (ils comptent le jour du retour, pas celui de la vente) */
+    private function returns(Carbon $day, array $storeIds): Collection
+    {
+        return SaleReturn::query()->with('items')->whereIn('store_id', $storeIds)
             ->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
             ->get();
     }
 
     /** @return array<string, mixed> */
-    private function kpis(Collection $sales): array
+    private function kpis(Collection $sales, ?Collection $returns = null): array
     {
+        $returns ??= collect();
         $revenue = (float) $sales->sum('total');
         $tax = (float) $sales->sum('tax_amount');
         $margin = $sales->sum(fn (Sale $s) => $this->margin($s));
@@ -171,6 +182,12 @@ class DailySummaryService
             }
         }
 
+        // Retours : montant rendu en espèces, perte (non revendable, au prix d'achat) et effet sur la marge HT
+        $lines = $returns->flatMap->items;
+        $refunded = (float) $returns->sum('refund_amount');
+        $losses = (float) $lines->where('restock', false)->sum(fn ($i) => $i->purchase_price * $i->quantity);
+        $impact = (float) $lines->sum(fn ($i) => $i->refund_share * 100 / (100 + $i->vat_rate) - ($i->restock ? $i->purchase_price * $i->quantity : 0));
+
         return [
             'revenue' => round($revenue),
             'count' => $count,
@@ -180,7 +197,12 @@ class DailySummaryService
             'points_discounts' => round((float) $sales->sum('points_discount')),
             'margin' => round($margin),
             'margin_rate' => $revenue - $tax > 0 ? round($margin / ($revenue - $tax) * 100, 1) : 0,
-            'payments' => array_map('round', $payments),
+            'payments' => [...array_map('round', $payments), 'cash_net' => round($payments['cash'] - $refunded)],
+            'returns_count' => $returns->count(),
+            'returns_amount' => round($refunded),
+            'losses' => round($losses),
+            'net_revenue' => round($revenue - $refunded),
+            'net_margin' => round($margin - $impact),
         ];
     }
 
@@ -248,7 +270,7 @@ class DailySummaryService
     private function reorder(Carbon $day, array $storeIds, Collection $rows): array
     {
         $sold = DB::table('sale_items as si')->join('sales as sa', 'sa.id', '=', 'si.sale_id')
-            ->whereIn('sa.store_id', $storeIds)->where('sa.status', 'completed')
+            ->whereIn('sa.store_id', $storeIds)->whereIn('sa.status', Sale::COUNTED)
             ->whereBetween('sa.created_at', [$day->copy()->subDays(self::PACE_DAYS - 1)->startOfDay(), $day->copy()->endOfDay()])
             ->groupBy('sa.store_id', 'si.product_id')
             ->select('sa.store_id', 'si.product_id', DB::raw('SUM(si.quantity) as qty'))

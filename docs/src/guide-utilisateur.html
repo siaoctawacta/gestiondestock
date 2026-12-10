@@ -25,7 +25,7 @@
     <li><span class="n">1</span>Présentation et rôles<span class="d">qui fait quoi</span></li>
     <li><span class="n">2</span>Premiers pas<span class="d">connexion, écran principal, notifications</span></li>
     <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable</span></li>
-    <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; fichier clients</span></li>
+    <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients</span></li>
     <li><span class="n">5</span>Catalogue produits<span class="d">consultation, création</span></li>
     <li><span class="n">6</span>Gérer les stocks<span class="d">entrées, ajustements, seuils, mouvements</span></li>
     <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
@@ -76,6 +76,7 @@
   <tbody>
     <tr><td>Caisse</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td></tr>
     <tr><td>Historique des ventes</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓ <span class="small">(les siennes)</span></td><td class="c no">—</td></tr>
+    <tr><td>Faire un retour de produits</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td></tr>
     <tr><td>Clients : consulter la liste et les fiches</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Clients : ajouter, modifier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Consulter le catalogue</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
@@ -255,16 +256,64 @@ Mettez un produit au panier et appliquez une remise de 20 %. Cliquez sur Encaiss
 <!-- ===================================================== 4 -->
 <span class="chapter-no">Chapitre 4</span>
 <h1 class="chapter">Historique des ventes, tickets et clients</h1>
-<p class="lead"><span class="pill">Caissier</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Retrouver une vente, réimprimer un ticket, exporter le journal des ventes, suivre les clients.</p>
+<p class="lead"><span class="pill">Caissier</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Retrouver une vente, réimprimer un ticket, enregistrer un retour de produits, exporter le journal des ventes, suivre les clients.</p>
 <figure><img src="img/09-historique-ventes.jpg" alt="Historique des ventes" /><figcaption>Figure 4.1 — Historique des ventes.</figcaption></figure>
 <ul>
-  <li>Par défaut, la liste affiche les <b>7 derniers jours</b>. Modifiez les dates en haut du tableau, et filtrez par mode de paiement.</li>
+  <li>Par défaut, la liste affiche les <b>7 derniers jours</b>. Modifiez les dates en haut du tableau, et filtrez par mode de paiement ou par <b>Avec retour</b> (ventes qui ont au moins un retour).</li>
   <li>La recherche trouve une vente par <b>numéro de ticket</b> (ex. <code>TK-AGB-002703</code>), par produit, par caissier, par <b>nom du client</b> ou par <b>référence Mobile Money</b>. Les responsables et les administrateurs peuvent aussi chercher par <b>téléphone du client</b>.</li>
   <li>La colonne <b>Client</b> donne le nom du client (ou son téléphone s'il n'a pas de nom). Une vente réglée en partie avec des points affiche la réduction sous le total.</li>
   <li>Cliquez sur une vente pour voir son détail (client, points utilisés et gagnés, référence Mobile Money) et <b>réimprimer le ticket</b>.</li>
   <li>Un caissier ne voit que <b>ses propres ventes</b> ; les responsables voient celles de leurs boutiques. Pour le caissier, le téléphone du client est toujours <b>masqué</b> (ex. <code>90 •• •• 33</code>).</li>
-  <li><b>Exporter</b> produit le journal des ventes en PDF (mis en page) ou en Excel (une feuille des ventes et une feuille du détail des lignes). Le journal indique le client et les réductions par points, à part des remises.</li>
+  <li><b>Exporter</b> produit le journal des ventes en PDF (mis en page) ou en Excel (une feuille des ventes et une feuille du détail des lignes). Le journal indique le client et les réductions par points, à part des remises, et la colonne <b>Montant rendu</b> pour les ventes qui ont eu un retour.</li>
 </ul>
+
+<h2>Faire un retour</h2>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Droit <b>Faire un retour</b>. Le caissier ne l'a pas par défaut ; le Super Admin peut le lui accorder (chapitre 10, « Rôles et droits »), par exemple dans une petite boutique sans responsable.</p>
+<p>Quand un client rapporte un produit, le retour s'enregistre dans l'application, sur le <b>ticket d'origine</b> : il remplace le cahier des retours. L'argent sort de la caisse de la boutique de la vente, le produit revient ou non en stock, et les points du client sont corrigés. Le remboursement se fait <b>toujours en espèces</b>, même si la vente a été payée en Mobile Money ou par carte, et <b>sans délai</b> : un retour est accepté quelle que soit la date de la vente.</p>
+<ol class="steps">
+  <li>Menu <b>Historique des ventes</b> : retrouvez la vente (numéro de ticket, nom du client, produit) et cliquez dessus pour ouvrir le ticket.</li>
+  <li>En bas du détail, cliquez sur <b>Retour de produits</b>. Le bouton n'apparaît pas sans le droit, ni sur une vente déjà « Remboursée ».</li>
+  <li>Chaque ligne du ticket rappelle la quantité vendue et, s'il y en a, la quantité déjà rendue. Saisissez la <b>quantité rendue</b> (de 0 au reste) sur les lignes concernées.</li>
+  <li>Pour chaque ligne rendue, choisissez l'état du produit : <b>Remis en vente</b> (choix par défaut) ou <b>Non revendable</b>.</li>
+  <li>Choisissez le <b>Motif du retour</b> : <b>Produit défectueux</b>, <b>Erreur de produit</b>, <b>Allergie / réaction</b> ou <b>Autre</b>. « Autre » demande une <b>Précision</b> de 3 caractères au moins.</li>
+  <li>Lisez le récapitulatif : <b>À rendre en espèces</b> et, pour une vente avec client, les <b>points rendus</b> et les <b>points gagnés repris</b>.</li>
+  <li>Cliquez sur <b>Rendre X XOF en espèces</b>, puis remettez la somme au client.</li>
+  <li>Cliquez sur <b>Ticket de retour</b>, imprimez-le et faites-le <b>signer par le client</b>. Rangez-le avec les justificatifs de la caisse du jour.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:22%">État du produit</th><th>Stock</th><th style="width:30%">Dans les chiffres</th></tr></thead>
+  <tbody>
+    <tr><td><b>Remis en vente</b></td><td>La quantité revient aussitôt dans le stock de la boutique de la vente. Le mouvement apparaît dans <b>Mouvements</b> avec le libellé « Retour client » et le numéro du retour.</td><td>Le montant rendu compte dans les retours du jour.</td></tr>
+    <tr><td><b>Non revendable</b></td><td>Le stock ne bouge pas : produit ouvert, abîmé ou suspect, à mettre de côté.</td><td>Le montant rendu compte dans les retours, et la valeur d'achat du produit dans les <b>Pertes</b>.</td></tr>
+  </tbody>
+</table>
+<p>Le <b>ticket de retour</b> porte le numéro du retour (ex. <code>RT-AGB-000001</code>), le ticket d'origine (<code>TK-…</code>), la date, le nom de la personne qui a fait le retour, le client, le motif, les produits rendus avec leur état, le montant <b>rendu en espèces</b>, les points rendus et repris, et une ligne « Signature du client ». Il se réimprime à tout moment depuis le détail du ticket d'origine, rubrique <b>Retours</b> (icône imprimante).</p>
+
+<h3>Le montant rendu</h3>
+<p>Le client récupère ce qu'il a <b>réellement payé</b> pour les produits rendus, pas le prix du catalogue : une remise ou une réduction par points accordée sur le ticket est répartie au prorata. Un ticket rendu en entier rend exactement son total.</p>
+
+<h3>Plusieurs retours sur un même ticket</h3>
+<p>On peut faire <b>plusieurs retours</b> sur un même ticket, un produit aujourd'hui, un autre la semaine suivante, jusqu'à tout rendre. La fenêtre ne propose que ce qui reste ; une quantité trop élevée est refusée (« Quantité rendue trop élevée pour … : N au plus »). Quand toutes les quantités sont rendues, la vente passe <b>Remboursée</b> et le bouton <b>Retour de produits</b> disparaît.</p>
+<ul>
+  <li>Dans la liste, sous le numéro du ticket, le badge <span class="pill r">Retour partiel</span> signale une vente avec au moins un retour, et <span class="pill r">Remboursée</span> une vente entièrement rendue.</li>
+  <li>Le détail du ticket liste ses retours : numéro, date, auteur et montant rendu.</li>
+  <li>Une vente reste comptée le jour où elle a été faite ; ses retours comptent le jour où ils sont faits (chapitre 9).</li>
+</ul>
+
+<h3>Les points du client</h3>
+<p>Pour une vente faite avec un client, le retour corrige ses points, au prorata des produits rendus :</p>
+<ul>
+  <li>les <b>points utilisés</b> pour payer ces produits lui sont <b>rendus</b> ;</li>
+  <li>les <b>points gagnés</b> sur ces produits sont <b>repris</b>, sans jamais faire passer son solde sous 0. S'il les a déjà dépensés, l'application reprend ce qui est possible et l'indique : « N points non repris, déjà utilisés ».</li>
+</ul>
+<p>Les points rendus sont crédités avant la reprise. Les deux opérations apparaissent dans l'historique des points de la fiche du client, avec le numéro du retour. Le total dépensé de la fiche est <b>net des retours</b>. Un client dont les données ont été effacées n'a plus de points : rien n'est rendu ni repris.</p>
+
+<div class="box warn"><span class="t">Un retour ne s'annule pas</span>
+Vérifiez les quantités et l'état de chaque produit avant de valider : un retour enregistré est définitif. Une erreur se corrige par un <b>ajustement de stock</b> (chapitre 6) et, si besoin, un <b>ajustement de points</b> par le Super Admin (fiche du client). Il n'y a pas d'échange direct : pour un échange, faites un retour, puis une nouvelle vente en caisse.
+</div>
+<div class="box info"><span class="t">Retour après l'envoi de la déclaration du jour</span>
+Le retour est accepté et compté sur le jour même. Le message de confirmation prévient : « Le rapport de caisse du jour est déjà envoyé : ce retour y sera signalé ». La déclaration garde son montant théorique et affiche le retour à part (chapitre 8).
+</div>
 
 <h2>Les clients</h2>
 <p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> Menu <b>Ventes → Clients</b>. Le caissier n'a pas accès à cette page.</p>
@@ -277,7 +326,7 @@ Mettez un produit au panier et appliquez une remise de 20 %. Cliquez sur Encaiss
   <li><b>Excel</b> exporte la liste telle qu'elle est filtrée.</li>
 </ul>
 <h3>La fiche d'un client</h3>
-<p>Cliquez sur un client pour ouvrir sa fiche : nombre d'achats, total dépensé, points, accord (avec sa date), liste de ses tickets (chaque ticket se réimprime) et historique des points (gagnés, utilisés, ajustements, avec le ticket, l'auteur et le motif).</p>
+<p>Cliquez sur un client pour ouvrir sa fiche : nombre d'achats, total dépensé (net des retours), points, accord (avec sa date), liste de ses tickets (chaque ticket se réimprime) et historique des points (gagnés, utilisés, ajustements, rendus ou repris par un retour, avec le ticket, l'auteur et le motif).</p>
 <div class="box warn"><span class="t">Recontacter un client : seulement avec son accord</span>
 Les boutons <b>Appeler</b> et <b>WhatsApp</b> n'apparaissent que si le client a accepté d'être recontacté. Ils ouvrent l'appel ou la conversation WhatsApp sur votre téléphone ; l'application n'envoie elle-même aucun message. Sans accord, la fiche affiche « N’a pas accepté d’être recontacté : pas d’appel ni de message ». C'est une obligation de la loi togolaise sur les données personnelles (loi n° 2019-014).
 </div>
@@ -371,7 +420,7 @@ Les boutons <b>Appeler</b> et <b>WhatsApp</b> n'apparaissent que si le client a 
 
 <h2>Consulter les mouvements</h2>
 <figure><img src="img/19-mouvements.jpg" alt="Mouvements de stock" /><figcaption>Figure 6.4 — Journal des mouvements : entrées (+), ventes, ajustements, transferts, avec lot, péremption et opérateur.</figcaption></figure>
-<p>Ce journal est <b>en lecture seule</b> : aucun mouvement ne peut être modifié ou supprimé. Il sert à expliquer tout écart de stock. Il s'exporte en PDF et en Excel.</p>
+<p>Les produits rendus par un client et remis en vente y apparaissent avec le libellé <b>Retour client</b> et le numéro du retour (<code>RT-…</code>). Ce journal est <b>en lecture seule</b> : aucun mouvement ne peut être modifié ou supprimé. Il sert à expliquer tout écart de stock. Il s'exporte en PDF et en Excel.</p>
 
 <div class="box exercise"><span class="t">Exercice 3 — Réception et perte (15 min)</span>
 Connecté en Gestionnaire Stock : réceptionnez 24 flacons d'un parfum avec un numéro de lot et une date de péremption. Déclarez ensuite 1 flacon cassé. Retrouvez les deux opérations dans <b>Mouvements</b>.
@@ -433,12 +482,16 @@ En binôme. Le Gestionnaire Stock expédie 5 sérums de la boutique Agbalépédo
 <h2>Le calcul de l'écart</h2>
 <table>
   <tbody>
-    <tr><td style="width:36%"><b>Montant théorique POS</b></td><td>Total des ventes enregistrées en caisse ce jour-là. Calculé automatiquement.</td></tr>
+    <tr><td style="width:36%"><b>Montant théorique POS</b></td><td>Total des ventes enregistrées en caisse ce jour-là, <b>moins les retours</b> remboursés ce jour-là (quelle que soit la date de la vente). Calculé automatiquement.</td></tr>
     <tr><td><b>Montant physique encaissé</b></td><td>Ce qui a été compté dans le coffre.</td></tr>
     <tr><td><b>Dépenses</b></td><td>Sorties d'argent justifiées payées avec la caisse (transport, fournitures…).</td></tr>
     <tr><td><b>Écart</b></td><td>(montant encaissé + dépenses) − montant théorique. Un écart de plus de <b>2 %</b> (en plus ou en moins) déclenche une alerte aux administrateurs.</td></tr>
   </tbody>
 </table>
+
+<div class="box warn"><span class="t">Retour après envoi</span>
+Si un retour est fait après l'envoi de la déclaration du jour, le montant théorique envoyé ne change pas. La déclaration affiche alors, en orange, « Retour après envoi : −X XOF (RT-…) » : l'administrateur en tient compte avant de valider, car l'argent compté a déjà été remis au client.
+</div>
 
 <h2>Saisir la déclaration</h2>
 <div class="two">
@@ -496,6 +549,7 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
     <tr><td><b>Gestionnaire Stock</b></td><td>Valeur du stock, ruptures, stocks faibles, transferts en transit, alertes.</td></tr>
   </tbody>
 </table>
+<p>Quand il y a eu des retours, une carte <b>Retours</b> s'ajoute (« Retours du jour » pour le responsable, « Retours des N derniers jours » pour les administrateurs et le Chef de Pôle) : nombre et montant rendu, <b>Pertes (non revendable)</b>, <b>CA net des retours</b> et <b>Marge nette des retours (HT)</b>. Le chiffre d'affaires et la marge brute affichés au-dessus restent ceux des ventes.</p>
 
 <h2>Le bilan du jour</h2>
 <p>Chaque soir à 21 h, le Super Admin reçoit le bilan de tout le réseau, et chaque Admin Boutique celui de ses boutiques : une notification « Bilan du … » et le même bilan par email, avec le <b>fichier Excel du bilan</b> en pièce jointe. Les personnes dont la case « Recevoir sur WhatsApp » est cochée le reçoivent aussi <b>sur WhatsApp</b> (résumé et fichier Excel), ainsi que chaque rupture de stock de leurs boutiques. Le menu <b>Pilotage → Bilan du jour</b> l'affiche pour n'importe quelle date (flèches ou calendrier) et l'exporte en PDF ou Excel.</p>
@@ -503,12 +557,14 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
   <thead><tr><th style="width:28%">Rubrique</th><th>Ce qu'elle indique</th></tr></thead>
   <tbody>
     <tr><td>Indicateurs</td><td>Chiffre d'affaires TTC, nombre de ventes, panier moyen, articles vendus, marge brute ; comparaison avec la veille et avec le même jour de la semaine précédente ; encaissements par mode de paiement.</td></tr>
+    <tr><td>Retours du jour</td><td>Affichée seulement s'il y a eu des retours ce jour-là : <b>Retours</b> (nombre et montant rendu), <b>Pertes (non revendable)</b> (valeur au prix d'achat des produits non remis en vente), <b>CA net des retours</b>, <b>Marge nette des retours (HT)</b>, <b>Espèces nettes</b> (espèces encaissées moins les retours).</td></tr>
     <tr><td>Par boutique</td><td>Ventes, articles et ruptures de chaque boutique, et état de sa déclaration de caisse (non saisie, envoyée, validée, écart).</td></tr>
     <tr><td>Meilleures ventes, vendeurs</td><td>Les 5 produits et les 3 vendeurs qui ont le plus vendu.</td></tr>
     <tr><td>À réapprovisionner</td><td>Produits qui seront épuisés dans moins de 7 jours au rythme des 30 derniers jours, avec la quantité conseillée pour tenir 14 jours.</td></tr>
     <tr><td>Stock</td><td>Ruptures, stocks faibles, valeur du stock, arrivages, transferts reçus ou en transit, sorties par ajustement (casse, vol, péremption…).</td></tr>
   </tbody>
 </table>
+<p>Un retour compte <b>le jour où il est fait</b>, pas le jour de la vente : une vente de lundi rendue mercredi reste dans les ventes de lundi, et le remboursement apparaît dans les retours de mercredi. Les bilans des jours passés ne changent donc jamais. Le chiffre d'affaires et la marge brute du bilan restent ceux des ventes ; les lignes « nettes des retours » donnent les chiffres après remboursement. La marge nette retire la part rendue de chaque produit (hors taxes) ; pour un produit remis en vente, le coût d'achat revient avec lui en stock, alors qu'un produit non revendable reste une perte.</p>
 <div class="box tip"><span class="t">Utiliser le bilan</span>
 Commencez par « À réapprovisionner » pour passer les commandes fournisseurs, puis comparez les boutiques et les vendeurs : un écart durable signale un problème d'assortiment, d'emplacement ou de formation.
 </div>
@@ -517,7 +573,7 @@ Commencez par « À réapprovisionner » pour passer les commandes fournisseurs,
 <figure><img src="img/24-rapports.jpg" alt="Rapports" /><figcaption>Figure 9.1 — Centre de reporting.</figcaption></figure>
 <ol class="steps">
   <li>Choisissez la période : <b>7 j</b>, <b>30 j</b>, <b>90 j</b>, ou des dates précises.</li>
-  <li>Choisissez l'onglet : <b>Ventes</b> (par jour, catégorie, boutique), <b>Stock</b> (valeur, rotation, jours de couverture), <b>Marges</b> (produits les plus rentables), <b>Employés</b> (performance par caissier).</li>
+  <li>Choisissez l'onglet : <b>Ventes</b> (par jour, catégorie, boutique ; les retours de la période sont présentés à part), <b>Stock</b> (valeur, rotation, jours de couverture), <b>Marges</b> (produits les plus rentables), <b>Employés</b> (performance par caissier).</li>
   <li><b>Exporter</b> → <b>PDF</b> pour un document mis en page à transmettre, ou <b>Excel</b> pour retravailler les chiffres.</li>
 </ol>
 <div class="box tip"><span class="t">Lire la couverture de stock</span>
@@ -618,7 +674,7 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
 </div>
 
 <h2>Le journal d'audit</h2>
-<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, utilisations de points au-delà du seuil, fiches clients (création, modification, ajustement de points, effacement des données), validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
+<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, utilisations de points au-delà du seuil, fiches clients (création, modification, ajustement de points, effacement des données), retours de produits (ticket, montant rendu, points), validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
 
 <!-- ===================================================== 11 -->
 <span class="chapter-no">Chapitre 11</span>
@@ -652,6 +708,9 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
     <tr><td>Le produit scanné n'est pas trouvé.</td><td>Son code-barres n'est pas enregistré dans le catalogue. Cherchez-le par son nom et signalez le code au Gestionnaire Stock pour qu'il complète la fiche.</td></tr>
     <tr><td>Je ne peux pas ajouter un produit au panier.</td><td>Il est en rupture dans votre boutique, ou la quantité demandée dépasse le stock. Vérifiez le stock et, si besoin, demandez un transfert.</td></tr>
     <tr><td>Je me suis trompé dans une vente validée.</td><td>Une vente validée ne se modifie pas en caisse. Prévenez votre responsable, qui régularise.</td></tr>
+    <tr><td>Un client rapporte un produit.</td><td>Ouvrez le ticket dans l'<b>Historique des ventes</b> → <b>Retour de produits</b> (chapitre 4). Sans le droit « Faire un retour », appelez votre responsable. Le remboursement se fait en espèces, quelle que soit la date de la vente.</td></tr>
+    <tr><td>Un client veut échanger un produit.</td><td>Pas d'échange direct : faites un retour du produit, puis une nouvelle vente en caisse pour celui qu'il choisit.</td></tr>
+    <tr><td>« N points non repris, déjà utilisés »</td><td>Le client a déjà dépensé une partie des points gagnés sur les produits rendus : l'application ne fait jamais passer son solde sous 0. Le retour est bien enregistré.</td></tr>
     <tr><td>Le paiement Mobile Money n'est pas arrivé.</td><td>Ne validez pas la vente : attendez la confirmation de l'opérateur, ou proposez un autre mode de paiement.</td></tr>
     <tr><td>« Référence déjà utilisée sur le ticket TK-… »</td><td>Cette référence Mobile Money a déjà servi pour une autre vente. Relisez-la avec le client ; en cas de doute, n'encaissez pas et prévenez votre responsable, qui peut retrouver le ticket cité dans l'historique.</td></tr>
     <tr><td>Le bouton « Utiliser des points » n'apparaît pas.</td><td>Le client n'est pas encore connu, n'a pas assez de points (100 à l'origine), ou le programme de fidélité n'est pas actif.</td></tr>
@@ -674,6 +733,7 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
     <tr><td><b>Seuil minimum</b></td><td>Quantité en dessous de laquelle une alerte « stock faible » est envoyée.</td></tr>
     <tr><td><b>Panier moyen</b></td><td>Chiffre d'affaires divisé par le nombre de tickets.</td></tr>
     <tr><td><b>Écart de caisse</b></td><td>Différence entre l'argent compté (plus les dépenses) et les ventes enregistrées.</td></tr>
+    <tr><td><b>Retour</b></td><td>Produits rendus par un client sur un ticket, remboursés en espèces ; numéroté <code>RT-…</code>. « Remis en vente » : le produit revient en stock ; « Non revendable » : il est compté en perte.</td></tr>
     <tr><td><b>Points de fidélité</b></td><td>Points gagnés par un client à chaque achat et utilisables comme réduction ; règles fixées par le Super Admin.</td></tr>
     <tr><td><b>XOF</b></td><td>Code du franc CFA (BCEAO), devise utilisée dans l'application.</td></tr>
   </tbody>

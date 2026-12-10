@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DailyReportController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\ReturnController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SalesSettingsController;
 use App\Http\Controllers\Api\StockController;
@@ -98,6 +99,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/customers/{id}/erase', [CustomerController::class, 'erase']);
     Route::get('/sales', [SaleController::class, 'index']);
     Route::post('/sales', [SaleController::class, 'store']);
+    Route::post('/sales/{id}/returns', [ReturnController::class, 'store']);
+    Route::get('/returns', [ReturnController::class, 'index']);
 
     Route::get('/daily-reports', [DailyReportController::class, 'index']);
     Route::get('/daily-reports/theoretical', [DailyReportController::class, 'theoretical']);

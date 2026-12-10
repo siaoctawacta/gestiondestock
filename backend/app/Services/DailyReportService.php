@@ -63,7 +63,7 @@ class DailyReportService
                 throw new BusinessException('Déclaration déjà envoyée.');
             }
             $this->recompute($r);
-            $r->update(['status' => 'submitted']);
+            $r->update(['status' => 'submitted', 'submitted_at' => now()]);
             $store = Store::find($r->store_id);
             $date = $r->report_date->format('Y-m-d');
             Notify::send('daily_report', 'info', 'Nouvelle déclaration', "{$user->first_name} {$user->last_name} a soumis la déclaration du {$date} — {$store->name}.", $r->store_id, Notify::ADMIN_ROLES);

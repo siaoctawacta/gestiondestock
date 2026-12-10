@@ -20,6 +20,17 @@ import type { DailyReport } from '@/types'
 
 const EXPENSE_CATEGORIES = ['Transport', 'Fournitures', 'Entretien', 'Restauration', 'Électricité / eau', 'Divers']
 
+/** Retours faits après l'envoi du rapport : signalés, le montant attendu reste celui envoyé. */
+function LateReturns({ r, className }: { r: Pick<DailyReport, 'late_returns'>; className?: string }) {
+  const late = r.late_returns
+  if (!late?.amount) return null
+  return (
+    <p className={cn('text-amber-700 dark:text-amber-300', className)}>
+      Retour après envoi : −{formatMoney(late.amount)} ({late.references.join(', ')})
+    </p>
+  )
+}
+
 function VarianceCell({ r }: { r: Pick<DailyReport, 'variance' | 'variance_pct'> }) {
   const out = Math.abs(r.variance_pct) > CASH_VARIANCE_TOLERANCE
   return (
@@ -103,7 +114,16 @@ export default function DailyReports() {
             { key: 'decl', header: 'Déclaré', headerClassName: 'text-right', className: 'text-right tabular', cell: (r) => formatMoney(r.declared_amount) },
             { key: 'exp', header: 'Dépenses', headerClassName: 'text-right', className: 'text-right tabular text-muted-foreground', cell: (r) => formatMoney(r.expenses_total) },
             { key: 'var', header: 'Écart', headerClassName: 'text-right', sort: (r) => Math.abs(r.variance_pct), cell: (r) => <VarianceCell r={r} /> },
-            { key: 'status', header: 'Statut', cell: (r) => <ReportStatusBadge status={r.status} /> },
+            {
+              key: 'status',
+              header: 'Statut',
+              cell: (r) => (
+                <div>
+                  <ReportStatusBadge status={r.status} />
+                  <LateReturns r={r} className="mt-1 text-[11px]" />
+                </div>
+              ),
+            },
           ]}
           initialSort={{ key: 'date', dir: 'desc' }}
           emptyTitle="Aucune déclaration"
@@ -312,6 +332,7 @@ function ReportDetail({ report: r, onClose, onEdit }: { report: DailyReport; onC
             ))}
           </div>
         )}
+        <LateReturns r={r} className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs" />
         {r.notes && <p className="mt-4 rounded-lg bg-muted/60 p-3 text-xs">{r.notes}</p>}
         {r.rejection_reason && (
           <p className="mt-4 rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-700">

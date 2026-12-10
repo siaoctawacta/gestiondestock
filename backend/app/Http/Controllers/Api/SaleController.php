@@ -28,7 +28,7 @@ class SaleController extends Controller
         ]);
         $scope = Permissions::storeScope($user);
 
-        $rows = Sale::with('items', 'payments', 'customer')
+        $rows = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user')
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
             ->when($user->role_id === 'cashier', fn ($q) => $q->where('cashier_id', $user->id))
             ->when($f['store_id'] ?? null, fn ($q, $v) => $q->where('store_id', $v))

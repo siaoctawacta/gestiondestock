@@ -26,7 +26,8 @@ import { ProductThumb } from '@/components/common/ProductThumb'
 import { Avatar } from '@/components/common/Avatar'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useAuth } from '@/store/auth'
-import { useInventory, useLookups, useSales, useTransfers } from '@/hooks/queries'
+import { useInventory, useLookups, useReturns, useSales, useTransfers } from '@/hooks/queries'
+import { ReturnsSummary } from '@/components/sales/ReturnsSummary'
 import {
   byPaymentMethod,
   dailySeries,
@@ -37,6 +38,7 @@ import {
   stockStats,
   storeRanking,
   summarize,
+  returnsInRange,
   topProducts,
 } from '@/lib/analytics'
 import { formatCompact, formatDateTime, formatMoney, formatNumber, formatPct, timeAgo } from '@/lib/utils'
@@ -53,12 +55,14 @@ function useDashboardData() {
   const activeStoreId = useAuth((s) => s.activeStoreId)
   const sales = useSales({ from: subDays(new Date(), 120).toISOString().slice(0, 10) })
   const inventory = useInventory()
+  const returns = useReturns({ from: subDays(new Date(), 120).toISOString().slice(0, 10) })
   const filter = <T extends { store_id: string }>(rows: T[]) =>
     activeStoreId ? rows.filter((r) => r.store_id === activeStoreId) : rows
   return {
     loading: sales.isLoading || inventory.isLoading,
     sales: filter(sales.data ?? []),
     inventory: filter(inventory.data ?? []),
+    returns: filter(returns.data ?? []),
     activeStoreId,
   }
 }
@@ -152,7 +156,7 @@ function StockAlerts({ limit = 6 }: { limit?: number }) {
 /* ------------------------------------------------------------------ */
 
 function ExecutiveDashboard() {
-  const { sales, inventory, loading, activeStoreId } = useDashboardData()
+  const { sales, inventory, returns, loading, activeStoreId } = useDashboardData()
   const L = useLookups()
   const user = useAuth((s) => s.user)
   const [range, setRange] = useState('30')
@@ -166,6 +170,7 @@ function ExecutiveDashboard() {
   )
   const k = summarize(current)
   const kp = summarize(previous)
+  const periodReturns = returnsInRange(returns, subDays(now, days - 1), now)
   const stock = stockStats(inventory, L.product)
   const series = dailySeries(sales, days)
   const top = topProducts(current, 10)
@@ -181,6 +186,7 @@ function ExecutiveDashboard() {
         <StatCard label="Valeur du stock (PA HT)" value={formatMoney(stock.valueHT)} icon={Boxes} hint={`${formatNumber(stock.units)} unités · ${stock.out} rupture(s)`} loading={loading} tone="warning" />
         <StatCard label="Transactions" value={formatNumber(k.count)} icon={Receipt} delta={delta(k.count, kp.count)} hint={`Panier moyen ${formatMoney(k.basket)}`} loading={loading} />
       </div>
+      <ReturnsSummary returns={periodReturns} revenue={k.revenue} margin={k.margin} title={`Retours des ${days} derniers jours`} />
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
@@ -302,8 +308,9 @@ function ExecutiveDashboard() {
 }
 
 function StoreManagerDashboard() {
-  const { sales, loading } = useDashboardData()
+  const { sales, returns, loading } = useDashboardData()
   const today = inRange(sales, new Date(), new Date())
+  const todayReturns = returnsInRange(returns, new Date(), new Date())
   const yesterday = inRange(sales, subDays(new Date(), 1), subDays(new Date(), 1))
   const k = summarize(today)
   const ky = summarize(yesterday)
@@ -316,6 +323,7 @@ function StoreManagerDashboard() {
         <StatCard label="Panier moyen" value={formatMoney(k.basket)} icon={ShoppingBag} loading={loading} tone="success" />
         <StatCard label="Marge du jour" value={formatMoney(k.margin)} icon={Percent} hint={formatPct(k.marginRate)} loading={loading} />
       </div>
+      <ReturnsSummary returns={todayReturns} revenue={k.revenue} margin={k.margin} title="Retours du jour" />
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>

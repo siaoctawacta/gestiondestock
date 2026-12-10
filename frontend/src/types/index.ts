@@ -97,6 +97,7 @@ export type MovementType =
   | 'adjustment'
   | 'transfer_out'
   | 'transfer_in'
+  | 'return'
 
 export type AdjustmentReason = 'breakage' | 'theft' | 'expired' | 'tester' | 'inventory' | 'other'
 
@@ -213,7 +214,7 @@ export interface Customer {
 export interface PointsEntry {
   delta: number
   balance_after: number
-  reason: 'earn' | 'redeem' | 'adjust'
+  reason: 'earn' | 'redeem' | 'adjust' | 'return_credit' | 'return_debit'
   note: string | null
   sale_reference: string | null
   user_name: string | null
@@ -264,6 +265,73 @@ export interface SaleItem {
   purchase_price: number
   vat_rate: number
   line_total: number
+  /** Quantité déjà rendue (retours). */
+  returned_quantity?: number
+}
+
+export type ReturnReason = 'defective' | 'wrong_product' | 'reaction' | 'other'
+
+export const RETURN_REASON_LABEL: Record<ReturnReason, string> = {
+  defective: 'Produit défectueux',
+  wrong_product: 'Erreur de produit',
+  reaction: 'Allergie / réaction',
+  other: 'Autre',
+}
+
+export interface SaleReturnItem {
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_price: number
+  purchase_price: number
+  vat_rate: number
+  /** true : remis en vente (retour en stock) ; false : non revendable (perte). */
+  restock: boolean
+  /** Part du montant rendu sur cette ligne. */
+  refund_share: number
+}
+
+/** Retour de produits sur un ticket, remboursé en espèces le jour où il est fait. */
+export interface SaleReturn {
+  id: string
+  reference: string
+  sale_id: string
+  sale_reference: string | null
+  store_id: string
+  user_id: string | null
+  user_name: string | null
+  reason: ReturnReason
+  reason_note: string | null
+  refund_amount: number
+  points_credited: number
+  points_debited: number
+  points_not_debited: number
+  created_at: string
+  customer: SaleCustomer | null
+  items: SaleReturnItem[]
+  /** Réponse à l'enregistrement : le rapport de caisse du jour de la boutique était déjà envoyé. */
+  report_sent?: boolean
+}
+
+export interface SaleReturnSummary {
+  id: string
+  reference: string
+  created_at: string
+  refund_amount: number
+  user_name: string | null
+}
+
+export interface CreateReturnInput {
+  items: { product_id: string; quantity: number; restock: boolean }[]
+  reason: ReturnReason
+  reason_note?: string | null
+}
+
+export interface ReturnsFilter {
+  from?: string
+  to?: string
+  store_id?: string
+  sale_id?: string
 }
 
 export interface Sale {
@@ -286,6 +354,9 @@ export interface Sale {
   /** Réduction par points en XOF (distincte de la remise). */
   points_discount?: number
   points_earned?: number
+  /** Total rendu en espèces par les retours de ce ticket. */
+  returned_amount?: number
+  returns?: SaleReturnSummary[]
 }
 
 export type ReportStatus = 'draft' | 'submitted' | 'validated' | 'rejected'
@@ -314,6 +385,9 @@ export interface DailyReport {
   validated_at: string | null
   created_at: string
   expenses: ReportExpense[]
+  submitted_at?: string | null
+  /** Retours faits après l'envoi du rapport : signalés, le montant attendu reste figé. */
+  late_returns?: { amount: number; references: string[] }
 }
 
 export type NotificationType =

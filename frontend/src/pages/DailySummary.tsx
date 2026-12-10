@@ -26,7 +26,7 @@ import { StatCard } from '@/components/common/StatCard'
 import { ExportMenu } from '@/components/common/ExportMenu'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ReportStatusBadge } from '@/components/common/badges'
-import { useDailyReports, useInventory, useLookups, useMovements, useSales, useStores } from '@/hooks/queries'
+import { useDailyReports, useInventory, useLookups, useMovements, useReturns, useSales, useStores } from '@/hooks/queries'
 import { api } from '@/data'
 import { useAuth } from '@/store/auth'
 import { can, storeScope } from '@/lib/permissions'
@@ -89,6 +89,7 @@ export default function DailySummary() {
   const L = useLookups()
   const stores = useStores()
   const sales = useSales({ from: format(subDays(parseISO(date), PACE_DAYS + 7), 'yyyy-MM-dd'), to: date })
+  const returns = useReturns({ from: format(subDays(parseISO(date), 7), 'yyyy-MM-dd'), to: date })
   const inventory = useInventory()
   const movements = useMovements()
   const reports = useDailyReports()
@@ -113,9 +114,10 @@ export default function DailySummary() {
         movements: movements.data ?? [],
         transfers: transfers.data ?? [],
         reports: reports.data ?? [],
+        returns: returns.data ?? [],
         storeIds,
       }),
-    [date, stores.data, L.product, sales.data, inventory.data, movements.data, transfers.data, reports.data, storeIds],
+    [date, stores.data, L.product, sales.data, returns.data, inventory.data, movements.data, transfers.data, reports.data, storeIds],
   )
 
   const label = format(parseISO(date), 'EEEE d MMMM yyyy', { locale: fr })
@@ -136,6 +138,11 @@ export default function DailySummary() {
         { header: 'Ventes', value: (r: (typeof s.stores)[number]) => r.count, numeric: true },
         { header: 'Articles', value: (r: (typeof s.stores)[number]) => r.units, numeric: true },
         { header: 'Marge HT', value: (r: (typeof s.stores)[number]) => pdfMoney(r.margin), numeric: true },
+        { header: 'Retours', value: (r: (typeof s.stores)[number]) => pdfMoney(r.returns.refunded), numeric: true },
+        { header: 'Pertes (non revendable)', value: (r: (typeof s.stores)[number]) => pdfMoney(r.returns.losses), numeric: true },
+        { header: 'CA net des retours', value: (r: (typeof s.stores)[number]) => pdfMoney(r.returns.netRevenue), numeric: true },
+        { header: 'Marge nette des retours HT', value: (r: (typeof s.stores)[number]) => pdfMoney(r.returns.netMargin), numeric: true },
+        { header: 'Espèces nettes', value: (r: (typeof s.stores)[number]) => pdfMoney(r.returns.cashNet), numeric: true },
         { header: 'Ruptures', value: (r: (typeof s.stores)[number]) => r.out, numeric: true },
         { header: 'Stocks faibles', value: (r: (typeof s.stores)[number]) => r.low, numeric: true },
       ],
@@ -244,6 +251,33 @@ export default function DailySummary() {
                 </div>
               ))}
             </div>
+            {s.returns.count > 0 && (
+              <div className="border-t pt-3">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Retours du jour</p>
+                <div className="flex justify-between gap-3">
+                  <span>Retours ({s.returns.count})</span>
+                  <span className="tabular-nums text-amber-700">−{formatMoney(s.returns.refunded)}</span>
+                </div>
+                {s.returns.losses > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <span>Pertes (non revendable)</span>
+                    <span className="tabular-nums">{formatMoney(s.returns.losses)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3">
+                  <span>CA net des retours</span>
+                  <span className="tabular-nums">{formatMoney(s.returns.netRevenue)}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span>Marge nette des retours (HT)</span>
+                  <span className="tabular-nums">{formatMoney(s.returns.netMargin)}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span>Espèces nettes</span>
+                  <span className="tabular-nums">{formatMoney(s.returns.cashNet)}</span>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

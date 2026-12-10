@@ -1,16 +1,50 @@
 import { format, subDays, eachDayOfInterval, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import type { Category, InventoryItem, Product, Sale, Store } from '@/types'
+import type { Category, InventoryItem, Product, Sale, SaleReturn, Store } from '@/types'
 import { saleMargin, saleReduction } from '@/data/logic'
 
 export const localDay = (iso: string) => format(parseISO(iso), 'yyyy-MM-dd')
+
+/** Ventes comptées dans les chiffres de leur jour : une vente remboursée reste une vente, le retour compte à sa date. */
+export const isCounted = (s: Pick<Sale, 'status'>) => s.status === 'completed' || s.status === 'refunded'
+
+/**
+ * Retours d'une période (lus par leur date de retour) : nombre, montant rendu en espèces,
+ * perte (non revendable, au prix d'achat) et effet sur la marge HT (identique au bilan du serveur).
+ */
+export function summarizeReturns(returns: SaleReturn[]) {
+  const lines = returns.flatMap((r) => r.items)
+  return {
+    count: returns.length,
+    refunded: returns.reduce((a, r) => a + r.refund_amount, 0),
+    losses: lines.filter((i) => !i.restock).reduce((a, i) => a + i.purchase_price * i.quantity, 0),
+    marginImpact: lines.reduce((a, i) => a + (i.refund_share * 100) / (100 + i.vat_rate) - (i.restock ? i.purchase_price * i.quantity : 0), 0),
+  }
+}
+
+/** Quantités rendues par produit (colonne « Rendus » des rapports). */
+export function returnedByProduct(returns: SaleReturn[]) {
+  const m = new Map<string, number>()
+  returns.flatMap((r) => r.items).forEach((i) => m.set(i.product_id, (m.get(i.product_id) ?? 0) + i.quantity))
+  return m
+}
+
+/** Retours faits entre deux dates (incluses). */
+export function returnsInRange(returns: SaleReturn[], from: Date, to: Date) {
+  const f = format(from, 'yyyy-MM-dd')
+  const t = format(to, 'yyyy-MM-dd')
+  return returns.filter((r) => {
+    const d = localDay(r.created_at)
+    return d >= f && d <= t
+  })
+}
 
 export function inRange(sales: Sale[], from: Date, to: Date) {
   const f = format(from, 'yyyy-MM-dd')
   const t = format(to, 'yyyy-MM-dd')
   return sales.filter((s) => {
     const d = localDay(s.created_at)
-    return d >= f && d <= t && s.status === 'completed'
+    return d >= f && d <= t && isCounted(s)
   })
 }
 
@@ -46,7 +80,7 @@ export function dailySeries(sales: Sale[], days: number, end = new Date()) {
   const start = subDays(end, days - 1)
   const byDay = new Map<string, { revenue: number; margin: number; count: number }>()
   for (const s of sales) {
-    if (s.status !== 'completed') continue
+    if (!isCounted(s)) continue
     const d = localDay(s.created_at)
     const cur = byDay.get(d) ?? { revenue: 0, margin: 0, count: 0 }
     cur.revenue += s.total

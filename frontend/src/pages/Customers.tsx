@@ -18,7 +18,7 @@ import { generateReceiptPdf } from '@/lib/receipt'
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/utils'
 import type { Customer, CustomerFilter } from '@/types'
 
-const REASON_LABEL = { earn: 'Gagnés', redeem: 'Utilisés', adjust: 'Ajustement' } as const
+const REASON_LABEL = { earn: 'Gagnés', redeem: 'Utilisés', adjust: 'Ajustement', return_credit: 'Retour : points rendus', return_debit: 'Retour : points repris' } as const
 
 export default function Customers() {
   const user = useAuth((s) => s.user)!

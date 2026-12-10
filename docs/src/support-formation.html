@@ -50,7 +50,7 @@
   <thead><tr><th style="width:24%">Rôle</th><th>Objectifs</th></tr></thead>
   <tbody>
     <tr><td><b>Caissier</b></td><td>se connecter et se déconnecter ; encaisser une vente par scan ou recherche ; encaisser en espèces, Mobile Money et carte ; appliquer une remise et faire autoriser une remise au-delà du seuil (15 % à l'origine) ; noter le client, son accord et sa référence Mobile Money, utiliser ses points ; imprimer et réimprimer un ticket ; retrouver ses ventes.</td></tr>
-    <tr><td><b>Responsable Boutique</b></td><td>tout ce que fait le caissier ; autoriser une remise ; réceptionner un transfert après comptage ; faire une entrée de stock et un ajustement motivé ; lire les alertes et le tableau de bord de sa boutique.</td></tr>
+    <tr><td><b>Responsable Boutique</b></td><td>tout ce que fait le caissier ; autoriser une remise ; enregistrer un retour de produits (remis en vente ou non revendable) et faire signer le ticket de retour ; réceptionner un transfert après comptage ; faire une entrée de stock et un ajustement motivé ; lire les alertes et le tableau de bord de sa boutique.</td></tr>
     <tr><td><b>Gestionnaire Stock</b></td><td>créer et compléter une fiche produit ; enregistrer une entrée avec lot et péremption ; déclarer une casse ou une perte ; régler un seuil d'alerte ; expédier et annuler un transfert ; expliquer un écart à l'aide des mouvements.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>saisir une déclaration de fin de journée avec dépenses ; interpréter l'écart ; corriger et renvoyer une déclaration rejetée ; consulter ventes et rapports.</td></tr>
     <tr><td><b>Admin Boutique</b></td><td>valider ou rejeter une déclaration avec un motif ; piloter le stock et les transferts de sa zone ; lire et exporter les rapports.</td></tr>
@@ -158,7 +158,7 @@ On ne fait <b>jamais</b> d'exercice sur le site de production : chaque vente fic
   <tbody>
     <tr><td><b>M0</b></td><td>Tronc commun : rôles, connexion, écran, compte</td><td>30 min</td><td>Chapitres 1, 2, 11 et 12</td></tr>
     <tr><td><b>M1</b></td><td>Encaisser à la caisse</td><td>45 min</td><td>Chapitre 3</td></tr>
-    <tr><td><b>M2</b></td><td>Historique des ventes et tickets</td><td>15 min</td><td>Chapitre 4</td></tr>
+    <tr><td><b>M2</b></td><td>Historique des ventes, tickets et retours</td><td>15 min <span class="small">(+ 15 min Responsable)</span></td><td>Chapitre 4</td></tr>
     <tr><td><b>M3</b></td><td>Catalogue et stocks</td><td>45 min</td><td>Chapitres 5 et 6</td></tr>
     <tr><td><b>M4</b></td><td>Transferts entre boutiques</td><td>30 min</td><td>Chapitre 7</td></tr>
     <tr><td><b>M5</b></td><td>Déclarations de fin de journée</td><td>45 min</td><td>Chapitre 8</td></tr>
@@ -279,15 +279,16 @@ Connecté en Caissier (<code>caisse.agbalepedo@mmcg.tg</code>) sur le site de fo
 </div>
 
 <!-- M2 -->
-<h2>M2 — Historique des ventes et tickets (15 min)</h2>
+<h2>M2 — Historique des ventes, tickets et retours (15 min)</h2>
 <p><span class="pill">Caissier</span> <span class="pill">Responsable Boutique</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Guide, chapitre 4.</p>
 <h3>Objectifs</h3>
-<p>Retrouver une vente, en lire le détail, réimprimer un ticket, exporter le journal des ventes.</p>
+<p>Retrouver une vente, en lire le détail, réimprimer un ticket, exporter le journal des ventes. Pour les responsables et les admins : enregistrer un retour de produits et en lire l'effet sur le stock, les points et le bilan du jour.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Ouvrir l'historique (7 derniers jours par défaut), changer les dates, filtrer par mode de paiement.</li>
   <li>Rechercher par numéro de ticket (ex. <code>TK-AGB-002703</code>), par produit, par caissier.</li>
   <li>Ouvrir une vente et réimprimer son ticket ; exporter en PDF puis en Excel.</li>
+  <li>Filtrer <b>Avec retour</b> : la graine du site de formation contient un retour partiel sur une vente avec client (badge « Retour partiel »). Ouvrir la vente : rubrique <b>Retours</b>, réimpression du ticket de retour. Montrer que le caissier n'a pas le bouton <b>Retour de produits</b>.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 2.1 — Retrouver une vente (5 min)</span>
 Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticket. Retrouvez ensuite la vente avec remise de l'exercice 1.3.<br />
@@ -296,6 +297,22 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
 <div class="box exercise"><span class="t">Exercice 2.2 — Exporter (5 min)</span>
 <span class="small">Responsables, Chef de Pôle, Admins.</span> Exportez les ventes des 7 derniers jours en Excel et ouvrez le fichier.<br />
 <b>Résultat attendu :</b> un classeur avec une feuille des ventes et une feuille du détail des lignes.
+</div>
+<div class="box exercise"><span class="t">Exercice 2.3 — Un retour partiel (15 min)</span>
+<span class="small">Responsables et Admins, pendant l'entraînement libre des caissiers.</span> Connecté en Responsable (<code>resp.agbalepedo@mmcg.tg</code>) :<br />
+1. Notez dans <b>État des stocks</b> le stock de deux produits A et B. En caisse, vendez <b>2 A et 1 B</b> à Ama Koffi (<code>90 11 22 33</code>), en espèces. Notez le ticket <code>TK-…</code> et les points gagnés.<br />
+2. <b>Historique des ventes</b> → ouvrez ce ticket → <b>Retour de produits</b>. A : quantité <b>1</b>, <b>Remis en vente</b>. B : quantité <b>1</b>, <b>Non revendable</b>. Motif : <b>Produit défectueux</b>. Lisez le montant et les points, puis <b>Rendre … XOF en espèces</b>, et imprimez le <b>Ticket de retour</b>.<br />
+3. Rouvrez <b>Retour de produits</b> sur le même ticket et essayez de rendre 2 A.<br />
+4. Vérifiez : <b>État des stocks</b> et <b>Mouvements</b> ; la fiche d'Ama Koffi (<b>Ventes → Clients</b>) ; <b>Pilotage → Bilan du jour</b>.<br />
+<b>Résultat attendu :</b> 2. le ticket de retour porte <code>RT-AGB-…</code>, le ticket d'origine, les deux produits avec leur état, le montant rendu en espèces, les points repris et la ligne « Signature du client » ; la vente porte le badge « Retour partiel ». 3. La ligne A indique « déjà rendu 1 » et la quantité ne dépasse pas 1 (« 0 à 1 ») ; la ligne B affiche « Déjà rendu en entier ». Fermez sans valider. 4. A : stock de départ − 2 + 1, avec un mouvement « Retour client » <code>RT-AGB-…</code> ; B : stock de départ − 1, aucun mouvement de retour. Dans la fiche, les points gagnés sur la part rendue sont repris (ligne avec le numéro du retour). Le bilan du jour affiche « Retours (1) » avec le montant rendu, « Pertes (non revendable) » égale au prix d'achat d'un B, le CA net des retours et les « Espèces nettes » diminuées du montant rendu.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+<ul style="margin-bottom:0">
+  <li>Laisser « Remis en vente » sur un produit ouvert ou abîmé : il reviendrait en stock et serait revendu.</li>
+  <li>Oublier de faire signer le ticket de retour : c'est la preuve de la sortie d'argent de la caisse.</li>
+  <li>Chercher à « annuler » un retour : il est définitif ; on corrige par un ajustement de stock et, si besoin, de points.</li>
+  <li>Proposer un échange direct : on fait un retour, puis une nouvelle vente.</li>
+</ul>
 </div>
 
 <!-- M3 -->
@@ -671,6 +688,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
       <tr><td>Code-barres non trouvé</td><td>Je cherche par le nom ; je signale le code au Gestionnaire Stock.</td></tr>
       <tr><td>Produit grisé ou quantité refusée</td><td>Rupture ou stock insuffisant : je préviens mon responsable.</td></tr>
       <tr><td>Erreur dans une vente validée</td><td>Je ne refais rien moi-même : je préviens mon responsable.</td></tr>
+      <tr><td>Client qui rapporte un produit</td><td>J'appelle mon responsable : c'est lui qui fait le retour, sauf si le Super Admin m'a donné le droit « Faire un retour ».</td></tr>
       <tr><td>Réimprimer un ticket</td><td>Historique des ventes → la vente → réimprimer.</td></tr>
       <tr><td>Mot de passe oublié</td><td>« Mot de passe oublié ? » sur l'écran de connexion (lien valable 1 heure).</td></tr>
     </tbody>
@@ -695,6 +713,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
       <tr><td><b>Livraison fournisseur</b></td><td>Entrée de stock : produit, quantité, <b>lot</b>, péremption, référence du bon.</td></tr>
       <tr><td><b>Casse, vol, testeur</b></td><td>Ajustement en sortie, avec le motif et un commentaire.</td></tr>
       <tr><td><b>Erreur de caisse</b></td><td>Je retrouve la vente dans l'historique et je régularise selon la procédure de la boutique.</td></tr>
+      <tr><td><b>Client qui rapporte un produit</b></td><td>Historique des ventes → le ticket → <b>Retour de produits</b> : quantités, <b>Remis en vente</b> ou <b>Non revendable</b>, motif. Je rends en <b>espèces</b> et je fais <b>signer</b> le ticket de retour. Échange : retour, puis nouvelle vente.</td></tr>
       <tr><td><b>Écart de stock</b></td><td>Mouvements du produit pour comprendre ; ajustement « correction d'inventaire » après comptage.</td></tr>
     </tbody>
   </table>

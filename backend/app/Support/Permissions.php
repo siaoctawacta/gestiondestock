@@ -45,6 +45,7 @@ final class Permissions
         'discount.approve' => ['super_admin', 'store_admin', 'store_manager'],
         'customers.view' => ['super_admin', 'store_admin', 'store_manager', 'pole_chief'],
         'customers.edit' => ['super_admin', 'store_admin'],
+        'returns.create' => ['super_admin', 'store_admin', 'store_manager'],
         'roles.manage' => ['super_admin'],
         'settings.manage' => ['super_admin'],
     ];
@@ -58,6 +59,7 @@ final class Permissions
         'discount.approve' => ['Autoriser les remises au-delà du seuil', 'Ventes'],
         'customers.view' => ['Clients : consulter', 'Ventes'],
         'customers.edit' => ['Clients : modifier', 'Ventes'],
+        'returns.create' => ['Faire un retour', 'Ventes'],
         'products.view' => ['Catalogue : consulter', 'Catalogue'],
         'products.edit' => ['Catalogue : créer et modifier', 'Catalogue'],
         'catalog.settings' => ['Catégories et fournisseurs', 'Catalogue'],

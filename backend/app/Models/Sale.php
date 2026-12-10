@@ -13,6 +13,9 @@ class Sale extends Model
 
     const UPDATED_AT = null;
 
+    /** Statuts comptés comme ventes de leur jour : une vente remboursée reste une vente, le retour compte à sa date. */
+    public const COUNTED = ['completed', 'refunded'];
+
     protected $fillable = [
         'reference', 'store_id', 'cashier_id', 'supervisor_id', 'customer_id', 'subtotal', 'discount_amount', 'tax_amount', 'total', 'status',
         'points_used', 'points_discount', 'points_earned',
@@ -32,6 +35,11 @@ class Sale extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SaleReturn::class)->orderBy('created_at');
     }
 
     public function customer(): BelongsTo
