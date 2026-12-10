@@ -7,6 +7,7 @@ import type {
   Profile,
   Sale,
   SaleReturn,
+  StockMovement,
   Transfer,
   PaymentProviderInfo,
   Customer,
@@ -19,6 +20,7 @@ import type {
 import { DEFAULT_SALES_SETTINGS, HIDDEN_FIELDS } from '@/lib/salesSettings'
 
 const CUSTOMERS_LARAVEL_ONLY = 'Le fichier clients n’est disponible qu’avec l’API Laravel.'
+const CORRECTIONS_LARAVEL_ONLY = 'Non disponible en mode Supabase.'
 const RELANCE_LARAVEL_ONLY = 'La relance des clients n’est disponible qu’avec l’API Laravel.'
 const SETTINGS_LARAVEL_ONLY = 'Les paramètres de la caisse ne sont modifiables qu’avec l’API Laravel.'
 const UNSUPPORTED_RIGHTS = 'Le réglage des droits n’est disponible qu’avec l’API Laravel.'
@@ -225,6 +227,18 @@ export const supabaseApi: DataApi = {
   },
   async lookupCustomer() {
     return { found: false }
+  },
+  async correctEntry(): Promise<StockMovement> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async editTransfer(): Promise<Transfer> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async correctTransfer(): Promise<Transfer> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async deleteProduct(): Promise<void> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
   },
   async createReturn(): Promise<SaleReturn> {
     throw new Error('Les retours ne sont disponibles qu’avec l’API Laravel.')

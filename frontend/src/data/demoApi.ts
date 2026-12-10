@@ -1,5 +1,5 @@
 import type { DataApi } from './api'
-import { buildSeed, DB_VERSION, type DemoContact, type DemoCustomer, type DemoDb, type DemoReturn } from './seed'
+import { buildSeed, DB_VERSION, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
 import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
   ALWAYS,
@@ -33,6 +33,8 @@ import type {
   SaleReturn,
   StockMovement,
   Transfer,
+  EntryVersion,
+  TransferCorrectionInput,
 } from '@/types'
 import { CONTACT_RESULT_LABEL, RETURN_REASON_LABEL } from '@/types'
 import { classifyToCall, RETURN_WINDOW_DAYS } from '@/lib/customerInsights'
@@ -74,7 +76,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -87,10 +89,13 @@ function load(): DemoDb {
         // 11 → 12 : relance des clients (appels, refus d'être appelé, délai)
         parsed.customer_contacts = parsed.customer_contacts ?? []
         parsed.customers.forEach((c) => Object.assign(c, { do_not_call_at: c.do_not_call_at ?? null, do_not_call_by: c.do_not_call_by ?? null }))
+        // 12 → 13 : corrections de stock
+        parsed.stock_corrections = parsed.stock_corrections ?? []
         const added: Permission[] = [
           ...(from < 10 ? (['customers.view', 'customers.edit'] as Permission[]) : []),
           ...(from < 11 ? (['returns.create'] as Permission[]) : []),
-          'customers.contact',
+          ...(from < 12 ? (['customers.contact'] as Permission[]) : []),
+          'stock.correct',
         ]
         const defaults = defaultRoleMatrix()
         for (const role of Object.keys(parsed.role_permissions) as Role[]) {
@@ -562,6 +567,102 @@ function presentReport(db: DemoDb, r: DailyReport): DailyReport {
 }
 
 /** Retour tel que l'API le renvoie : client de la vente joint (téléphone masqué sans « Clients : consulter »). */
+/* ---------------- Corrections de stock (mêmes règles que CorrectionService de l'API) ---------------- */
+
+/** Stock d'un article dans une boutique, moins ce que les transferts en route y réservent. */
+function available(db: DemoDb, storeId: string, productId: string, ignoreTransferId: string | null = null) {
+  const stock = db.inventory.find((i) => i.store_id === storeId && i.product_id === productId)?.quantity ?? 0
+  const reserved = db.transfers
+    .filter((t) => t.status === 'in_transit' && t.source_store_id === storeId && t.id !== ignoreTransferId)
+    .flatMap((t) => t.items)
+    .filter((x) => x.product_id === productId)
+    .reduce((a, x) => a + x.quantity, 0)
+  return stock - reserved
+}
+
+/** Applique l'écart (« boutique|article » → quantité) : retraits contrôlés d'abord, puis ajouts. */
+function applyDeltas(db: DemoDb, old: Record<string, number>, next: Record<string, number>, c: DemoCorrection, ref: { lot: string | null; expiry: string | null; reference: string | null }, ignoreTransferId: string | null = null) {
+  const deltas = [...new Set([...Object.keys(old), ...Object.keys(next)])]
+    .map((k) => [k, (next[k] ?? 0) - (old[k] ?? 0)] as const)
+    .filter(([, d]) => d !== 0)
+    .sort((a, b) => a[1] - b[1])
+  for (const [key, d] of deltas) {
+    const [storeId, productId] = key.split('|')
+    if (d < 0) {
+      const avail = available(db, storeId, productId, ignoreTransferId)
+      if (avail + d < 0) {
+        const name = db.products.find((p) => p.id === productId)?.name ?? 'produit'
+        const store = db.stores.find((s) => s.id === storeId)?.name ?? 'la boutique'
+        throw new Error(`Stock insuffisant pour corriger « ${name} » : ${Math.max(0, avail)} disponible(s) dans ${store}`)
+      }
+    }
+    applyMovement({
+      product_id: productId, store_id: storeId, user_id: c.user_id, type: 'correction', quantity: d, reason: c.reason,
+      lot_number: ref.lot, expiry_date: ref.expiry, reference: ref.reference, correction_id: c.id,
+    })
+  }
+}
+
+function lastCorrection(db: DemoDb, key: 'movement_id' | 'transfer_id', id: string) {
+  return db.stock_corrections.find((c) => c[key] === id) ?? null
+}
+
+function entryVersion(db: DemoDb, m: StockMovement): EntryVersion {
+  const last = lastCorrection(db, 'movement_id', m.id)
+  return last ? (last.after as EntryVersion) : {
+    product_id: m.product_id, store_id: m.store_id, quantity: m.quantity, lot_number: m.lot_number ?? '',
+    expiry_date: m.expiry_date, reference: m.reference,
+  }
+}
+
+function presentMovement(db: DemoDb, m: StockMovement): StockMovement {
+  const last = m.type === 'entry' ? lastCorrection(db, 'movement_id', m.id) : null
+  return {
+    ...m, correction_id: m.correction_id ?? null, corrected_at: last?.created_at ?? null, corrected_by: last?.user_id ?? null,
+    current: last ? (last.after as EntryVersion) : null,
+  }
+}
+
+function checkReason(reason: string) {
+  const r = reason.trim()
+  if (!r) throw new Error('Indiquez la raison de la correction.')
+  if (r.length < 3) throw new Error('La raison doit faire au moins 3 caractères.')
+  return r.slice(0, 255)
+}
+
+function hasHistory(db: DemoDb, productId: string) {
+  return db.movements.some((m) => m.product_id === productId)
+    || db.sales.some((s) => s.items.some((i) => i.product_id === productId))
+    || db.transfers.some((t) => t.items.some((i) => i.product_id === productId))
+    || db.sale_returns.some((r) => r.items.some((i) => i.product_id === productId))
+    || db.inventory.some((i) => i.product_id === productId && i.quantity !== 0)
+}
+
+/** Exécute une correction : tout ou rien. */
+function atomically<T>(run: (db: DemoDb) => T): T {
+  const snapshot = structuredClone(load())
+  try {
+    return run(load())
+  } catch (e) {
+    cache = snapshot
+    throw e
+  }
+}
+
+function transferCheck(user: Profile, db: DemoDb, t: Transfer, input: TransferCorrectionInput) {
+  if (input.dest_store_id === t.source_store_id) throw new Error('Boutiques source et destination identiques.')
+  if (!db.stores.some((s) => s.id === input.dest_store_id && !s.deleted_at)) throw new Error('Boutique introuvable ou supprimée.')
+  if (!input.items.length) throw new Error('Ajoutez au moins un article.')
+  if (new Set(input.items.map((i) => i.product_id)).size !== input.items.length) throw new Error('Un article apparaît deux fois.')
+  ;[t.source_store_id, t.dest_store_id, input.dest_store_id].forEach((s) => requireStore(user, s))
+  return { dest_store_id: t.dest_store_id, items: t.items.map((i) => ({ ...i })) }
+}
+
+function describeTransfer(db: DemoDb, v: { dest_store_id: string; items: { product_id: string; quantity: number }[] }) {
+  const lines = v.items.map((i) => `${i.quantity} × ${db.products.find((p) => p.id === i.product_id)?.name ?? '?'}`)
+  return `${lines.join(', ')} vers ${db.stores.find((s) => s.id === v.dest_store_id)?.name ?? '?'}`
+}
+
 function presentReturn(db: DemoDb, r: DemoReturn, user: Profile): SaleReturn {
   const sale = db.sales.find((s) => s.id === r.sale_id)
   const c = sale?.customer_id ? db.customers.find((x) => x.id === sale.customer_id) : undefined
@@ -946,7 +1047,21 @@ export const demoApi: DataApi = {
 
   /* ---------------- Produits ---------------- */
   async listProducts() {
-    return delay(clone(load().products))
+    const db = load()
+    return delay(clone(db.products.map((p) => ({ ...p, deletable: !hasHistory(db, p.id) }))))
+  },
+  async deleteProduct(id) {
+    const user = me()
+    guard(user, 'products.edit')
+    guard(user, 'stock.correct')
+    const db = load()
+    const p = db.products.find((x) => x.id === id)
+    if (!p) throw new Error('Produit introuvable.')
+    if (hasHistory(db, id)) throw new Error('Ce produit a déjà un historique : archivez-le')
+    db.inventory = db.inventory.filter((i) => i.product_id !== id)
+    db.products = db.products.filter((x) => x.id !== id)
+    audit('DELETE', 'products', id, `Suppression de ${p.name} (${p.sku}), créé par erreur`)
+    commit('products', 'inventory', 'audit_logs')
   },
   async saveProduct(input) {
     const user = me()
@@ -1012,7 +1127,8 @@ export const demoApi: DataApi = {
     const user = me()
     guard(user, 'inventory.view')
     const scope = storeScope(user)
-    return delay(clone(load().movements.filter((m) => scope === null || scope.includes(m.store_id)).slice(0, limit)))
+    const db = load()
+    return delay(clone(db.movements.filter((m) => scope === null || scope.includes(m.store_id)).slice(0, limit).map((m) => presentMovement(db, m))))
   },
   async stockEntry(input) {
     const user = me()
@@ -1115,6 +1231,97 @@ export const demoApi: DataApi = {
       throw e
     }
     commit('transfers', 'inventory', 'movements', 'notifications', 'audit_logs')
+  },
+  async correctEntry(id, input) {
+    const user = me()
+    guard(user, 'stock.correct')
+    const reason = checkReason(input.reason)
+    if (!Number.isInteger(input.quantity) || input.quantity < 0) throw new Error('Quantité invalide.')
+    if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
+    const out = atomically((db) => {
+      const m = db.movements.find((x) => x.id === id)
+      if (!m) throw new Error('Mouvement introuvable.')
+      if (m.type !== 'entry') throw new Error('Seules les entrées de marchandise se corrigent ici.')
+      const before = entryVersion(db, m)
+      requireStore(user, before.store_id)
+      requireStore(user, input.store_id)
+      const after: EntryVersion = {
+        product_id: input.product_id, store_id: input.store_id, quantity: input.quantity, lot_number: input.lot_number,
+        expiry_date: input.expiry_date ?? null, reference: input.reference ?? null,
+      }
+      const c: DemoCorrection = { id: uid(), kind: 'entry', movement_id: m.id, transfer_id: null, user_id: user.id, reason, before, after, created_at: nowIso() }
+      db.stock_corrections.unshift(c)
+      applyDeltas(db, { [`${before.store_id}|${before.product_id}`]: before.quantity }, { [`${after.store_id}|${after.product_id}`]: after.quantity }, c,
+        { lot: after.lot_number, expiry: after.expiry_date, reference: after.reference })
+      const d = (v: EntryVersion) => `${v.quantity} × ${db.products.find((p) => p.id === v.product_id)?.name ?? '?'} à ${db.stores.find((s) => s.id === v.store_id)?.name ?? '?'} (lot ${v.lot_number})`
+      audit('CORRECT', 'stock_movements', m.id, `Correction de l’entrée : ${d(before)} → ${d(after)} — ${reason}`)
+      return presentMovement(db, m)
+    })
+    commit('inventory', 'movements', 'notifications', 'audit_logs')
+    return clone(out)
+  },
+  async editTransfer(id, input) {
+    const user = me()
+    guard(user, 'stock.correct')
+    const reason = checkReason(input.reason)
+    if (input.items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1)) throw new Error('Quantité invalide (au moins 1).')
+    const out = atomically((db) => {
+      const t = db.transfers.find((x) => x.id === id)
+      if (!t) throw new Error('Transfert introuvable.')
+      if (t.status !== 'in_transit') throw new Error('Seuls les transferts en transit se modifient.')
+      const before = transferCheck(user, db, t, input)
+      input.items.forEach((it) => {
+        const avail = available(db, t.source_store_id, it.product_id, t.id)
+        if (avail < it.quantity) {
+          const p = db.products.find((x) => x.id === it.product_id)
+          throw new Error(`Stock disponible insuffisant pour « ${p?.name ?? 'produit'} » (${avail}).`)
+        }
+      })
+      const after = { dest_store_id: input.dest_store_id, items: input.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })) }
+      db.stock_corrections.unshift({ id: uid(), kind: 'transfer', movement_id: null, transfer_id: t.id, user_id: user.id, reason, before, after, created_at: nowIso() })
+      Object.assign(t, { dest_store_id: after.dest_store_id, items: after.items, edited_at: nowIso() })
+      if (before.dest_store_id !== after.dest_store_id) {
+        const name = (s: string) => db.stores.find((x) => x.id === s)?.name
+        notify({ type: 'transfer', severity: 'info', title: 'Transfert en transit', message: `${t.reference} : ${name(t.source_store_id)} → ${name(t.dest_store_id)}. À réceptionner.`, store_id: t.dest_store_id, target_roles: ['super_admin', 'store_admin', 'store_manager', 'stock_manager'] })
+      }
+      audit('CORRECT', 'stock_transfers', t.id, `Modification de ${t.reference} : ${describeTransfer(db, before)} → ${describeTransfer(db, after)} — ${reason}`)
+      return t
+    })
+    commit('transfers', 'notifications', 'audit_logs')
+    return clone(out)
+  },
+  async correctTransfer(id, input) {
+    const user = me()
+    guard(user, 'stock.correct')
+    const reason = checkReason(input.reason)
+    if (input.items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 0)) throw new Error('Quantité invalide.')
+    const out = atomically((db) => {
+      const t = db.transfers.find((x) => x.id === id)
+      if (!t) throw new Error('Transfert introuvable.')
+      if (t.status !== 'received') throw new Error('Seuls les transferts reçus se corrigent.')
+      const before = transferCheck(user, db, t, input)
+      const qty = new Map(before.items.map((i) => [i.product_id, i.quantity]))
+      input.items.forEach((i) => qty.set(i.product_id, i.quantity))
+      const after = { dest_store_id: input.dest_store_id, items: [...qty].map(([product_id, quantity]) => ({ product_id, quantity })) }
+      const flows = (v: typeof after) => {
+        const out: Record<string, number> = {}
+        v.items.forEach((i) => {
+          const s = `${t.source_store_id}|${i.product_id}`
+          const d = `${v.dest_store_id}|${i.product_id}`
+          out[s] = (out[s] ?? 0) - i.quantity
+          out[d] = (out[d] ?? 0) + i.quantity
+        })
+        return out
+      }
+      const c: DemoCorrection = { id: uid(), kind: 'transfer', movement_id: null, transfer_id: t.id, user_id: user.id, reason, before, after, created_at: nowIso() }
+      db.stock_corrections.unshift(c)
+      applyDeltas(db, flows(before), flows(after), c, { lot: null, expiry: null, reference: t.reference })
+      Object.assign(t, { dest_store_id: after.dest_store_id, items: after.items, corrected_at: nowIso(), corrected_by: user.id })
+      audit('CORRECT', 'stock_transfers', t.id, `Correction de ${t.reference} : ${describeTransfer(db, before)} → ${describeTransfer(db, after)} — ${reason}`)
+      return t
+    })
+    commit('transfers', 'inventory', 'movements', 'notifications', 'audit_logs')
+    return clone(out)
   },
   async cancelTransfer(id) {
     const user = me()

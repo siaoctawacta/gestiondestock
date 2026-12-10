@@ -80,6 +80,8 @@ export interface Product {
   image_url: string | null
   is_active: boolean
   created_at: string
+  /** Aucun mouvement, vente, transfert, retour ni stock : peut être supprimé (créé par erreur). */
+  deletable?: boolean
 }
 
 export interface InventoryItem {
@@ -98,6 +100,7 @@ export type MovementType =
   | 'transfer_out'
   | 'transfer_in'
   | 'return'
+  | 'correction'
 
 export type AdjustmentReason = 'breakage' | 'theft' | 'expired' | 'tester' | 'inventory' | 'other'
 
@@ -113,6 +116,31 @@ export interface StockMovement {
   expiry_date: string | null
   reference: string | null
   created_at: string
+  /** Mouvement « correction » : la correction qui l'a créé. */
+  correction_id?: string | null
+  /** Entrée corrigée : date et auteur de la dernière correction, version en vigueur. */
+  corrected_at?: string | null
+  corrected_by?: string | null
+  current?: EntryVersion | null
+}
+
+/** Version en vigueur d'une entrée de marchandise (saisie d'origine ou dernière correction). */
+export interface EntryVersion {
+  product_id: string
+  store_id: string
+  quantity: number
+  lot_number: string
+  expiry_date: string | null
+  reference: string | null
+}
+
+export type EntryCorrectionInput = EntryVersion & { reason: string }
+
+/** Transfert modifié (en route) ou corrigé (reçu) : arrivée et quantités voulues, avec la raison. */
+export interface TransferCorrectionInput {
+  dest_store_id: string
+  items: { product_id: string; quantity: number }[]
+  reason: string
 }
 
 export type TransferStatus = 'in_transit' | 'received' | 'cancelled'
@@ -134,6 +162,10 @@ export interface Transfer {
   created_at: string
   received_at: string | null
   items: TransferItem[]
+  /** Modifié en route / corrigé après réception (corrections de stock). */
+  edited_at?: string | null
+  corrected_at?: string | null
+  corrected_by?: string | null
 }
 
 export type PaymentMethod = 'cash' | 'mobile_money' | 'card'

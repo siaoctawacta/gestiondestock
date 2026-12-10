@@ -28,6 +28,7 @@ export type Permission =
   | 'inventory.view'
   | 'inventory.move'
   | 'inventory.adjust'
+  | 'stock.correct'
   | 'transfers.view'
   | 'transfers.create'
   | 'transfers.receive'
@@ -60,6 +61,8 @@ export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   'inventory.view': ['super_admin', 'store_admin', 'store_manager', 'pole_chief', 'stock_manager'],
   'inventory.move': ['super_admin', 'store_admin', 'store_manager', 'stock_manager'],
   'inventory.adjust': ['super_admin', 'store_admin', 'store_manager', 'stock_manager'],
+  // Corriger une entrée ou un transfert déjà saisi, supprimer un produit créé par erreur
+  'stock.correct': ['super_admin'],
   'transfers.view': ['super_admin', 'store_admin', 'store_manager', 'stock_manager'],
   'transfers.create': ['super_admin', 'store_admin', 'stock_manager'],
   'transfers.receive': ['super_admin', 'store_admin', 'store_manager', 'stock_manager'],
@@ -113,6 +116,7 @@ const LABELS: [Permission, string, string][] = [
   ['inventory.view', 'Stock : consulter (et mouvements)', 'Stock'],
   ['inventory.move', 'Stock : entrées de marchandise', 'Stock'],
   ['inventory.adjust', 'Stock : ajustements (casse, perte…) et seuils', 'Stock'],
+  ['stock.correct', 'Stock : corriger les entrées et transferts', 'Stock'],
   ['transfers.view', 'Transferts : consulter', 'Transferts'],
   ['transfers.create', 'Transferts : expédier et annuler', 'Transferts'],
   ['transfers.receive', 'Transferts : réceptionner', 'Transferts'],
