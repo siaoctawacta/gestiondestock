@@ -76,7 +76,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -102,9 +102,10 @@ function load(): DemoDb {
           const extra = added.filter((p) => defaults[role]?.includes(p) && !parsed.role_permissions[role].includes(p))
           parsed.role_permissions[role] = [...parsed.role_permissions[role], ...extra]
         }
-        // 13 → 14 : catalogue réservé au Super Admin (les droits accordés à une personne restent)
+        // 13 → 14 : produits ; 14 → 15 : catégories et fournisseurs — réservés au Super Admin (droits individuels gardés)
+        const reserved: Permission[] = [...(from < 14 ? (['products.edit'] as Permission[]) : []), 'catalog.settings']
         for (const role of ['store_admin', 'stock_manager'] as Role[])
-          parsed.role_permissions[role] = (parsed.role_permissions[role] ?? []).filter((p) => p !== 'products.edit')
+          parsed.role_permissions[role] = (parsed.role_permissions[role] ?? []).filter((p) => !reserved.includes(p))
         parsed.version = DB_VERSION
         cache = parsed
         persist()
