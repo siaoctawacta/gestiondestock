@@ -47,15 +47,6 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   mobile_money: 'Mobile Money',
   card: 'Carte bancaire',
 }
-export const PROVIDER_LABELS: Record<string, string> = {
-  mixx: 'Mixx by Yas',
-  moov: 'Moov Money',
-  // Anciennes ventes
-  wave: 'Wave',
-  orange_money: 'Orange Money',
-  mtn: 'MTN MoMo',
-}
-
 export function StockBadge({ quantity, min }: { quantity: number; min: number }) {
   if (quantity <= 0) return <Badge variant="danger" dot>Rupture</Badge>
   if (quantity <= min) return <Badge variant="warning" dot>Faible</Badge>

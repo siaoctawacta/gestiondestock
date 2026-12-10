@@ -21,6 +21,7 @@ export const qk = {
   notifications: ['notifications'] as const,
   audit: ['audit_logs'] as const,
   permissions: ['permissions'] as const,
+  salesSettings: ['sales_settings'] as const,
 }
 
 /** Correspondance table modifiée → requêtes à invalider (temps réel). */
@@ -39,9 +40,15 @@ export const TABLE_KEYS: Record<string, QueryKey[]> = {
   daily_reports: [qk.dailyReports],
   notifications: [qk.notifications],
   audit_logs: [qk.audit],
+  sales_settings: [qk.salesSettings],
+  payment_providers: [qk.salesSettings],
 }
 
 const useUserId = () => useAuth((s) => s.user?.id)
+
+/** Paramètres de la caisse (valeurs d'origine tant que le chargement n'est pas fini). */
+export const useSalesSettings = () =>
+  useQuery({ queryKey: qk.salesSettings, queryFn: api.getSalesSettings, staleTime: 60_000 })
 
 export const useStores = () => useQuery({ queryKey: qk.stores, queryFn: api.listStores })
 export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: api.listCategories })

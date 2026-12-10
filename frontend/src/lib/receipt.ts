@@ -1,10 +1,11 @@
-import type { Profile, Sale, Store } from '@/types'
+import type { Profile, Sale, SalesSettings, Store } from '@/types'
 import { formatMoney, formatDateTime } from './utils'
-import { PAYMENT_LABELS, PROVIDER_LABELS } from '@/components/common/badges'
+import { PAYMENT_LABELS } from '@/components/common/badges'
+import { providerLabel } from '@/lib/salesSettings'
 import { loadImage } from './brand'
 
 /** Ticket de caisse au format thermique 80 mm (PDF). */
-export async function generateReceiptPdf(sale: Sale, store: Store | undefined, cashier: Profile | undefined, open = true) {
+export async function generateReceiptPdf(sale: Sale, store: Store | undefined, cashier: Profile | undefined, open = true, settings?: SalesSettings) {
   const { jsPDF } = await import('jspdf')
   const width = 80
   const lineH = 4.2
@@ -67,7 +68,7 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
   y += 1
   sep()
   sale.payments.forEach((p) => {
-    row(`${PAYMENT_LABELS[p.method]}${p.provider ? ` · ${PROVIDER_LABELS[p.provider]}` : ''}`, money(p.amount), 7.5)
+    row(`${PAYMENT_LABELS[p.method]}${p.provider ? ` · ${providerLabel(p.provider, settings)}` : ''}`, money(p.amount), 7.5)
     if (p.method === 'cash' && p.amount_received !== null) {
       row('  Reçu', money(p.amount_received), 7.5)
       row('  Rendu', money(p.change_given ?? 0), 7.5, true)

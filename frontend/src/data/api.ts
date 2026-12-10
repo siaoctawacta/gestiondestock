@@ -8,12 +8,15 @@ import type {
   DailyReport,
   DailyReportInput,
   InventoryItem,
+  PaymentProviderInfo,
   PermissionMatrix,
   Product,
   Profile,
   Role,
   Sale,
   SalesFilter,
+  SalesSettings,
+  SalesSettingsInput,
   StockEntryInput,
   StockMovement,
   Store,
@@ -65,6 +68,16 @@ export interface DataApi {
   getWhatsAppStatus(): Promise<{ enabled: boolean }>
   /** Envoie un message WhatsApp de test au téléphone du Super Admin connecté. */
   sendWhatsAppTest(): Promise<{ sent_to: string }>
+  /** Paramètres de la caisse : lisibles par tous. */
+  getSalesSettings(): Promise<SalesSettings>
+  /** Seuil, plafond de remise, Espèces et Carte (Super Admin). */
+  saveSalesSettings(input: SalesSettingsInput): Promise<SalesSettings>
+  /** Ajoute un opérateur Mobile Money ; son code est tiré du nom (Super Admin). */
+  addPaymentProvider(input: { name: string; color: string }): Promise<PaymentProviderInfo>
+  /** Renomme, recolore, archive ou réactive un opérateur (Super Admin). */
+  updatePaymentProvider(code: string, patch: Partial<Pick<PaymentProviderInfo, 'name' | 'color' | 'is_active' | 'sort'>>): Promise<PaymentProviderInfo>
+  /** Modes retirés à une boutique ('cash', 'card', codes d'opérateurs) ; remplace les précédents (Super Admin). */
+  saveStoreExclusions(storeId: string, modes: string[]): Promise<SalesSettings>
   listCategories(): Promise<Category[]>
   saveCategory(input: Partial<Category>): Promise<Category>
   deleteCategory(id: string): Promise<void>
