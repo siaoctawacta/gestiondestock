@@ -1,6 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { QRCodeSVG } from 'qrcode.react'
-import { ImagePlus, Pencil, Plus, QrCode, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertTriangle, Boxes, ImagePlus, PackagePlus, PackageX, Pencil, Plus, QrCode, RefreshCw, SlidersHorizontal, Trash2, Wallet } from 'lucide-react'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { StatCard } from '@/components/common/StatCard'
+import { AdjustDialog, MinLevelDialog, StockEntryDialog, useScopedStores, type MinLevelRow } from '@/components/stock/StockDialogs'
 import { ProductRemoveDialog, canRemoveProduct } from '@/components/common/ProductRemoveDialog'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -17,31 +22,54 @@ import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { can } from '@/lib/permissions'
 import { ean13, generateSku, isValidEan13 } from '@/data/logic'
-import { computeMargin, formatMoney, formatPct } from '@/lib/utils'
+import { computeMargin, formatMoney, formatNumber, formatPct } from '@/lib/utils'
 import { exportExcel, exportPdf, pdfMoney } from '@/lib/export'
-import { effectiveMin } from '@/lib/analytics'
-import type { Product } from '@/types'
+import { effectiveMin, productStock, stockStats } from '@/lib/analytics'
+import type { InventoryItem, Product } from '@/types'
 
 export default function Products() {
   const user = useAuth((s) => s.user)
+  const activeStoreId = useAuth((s) => s.activeStoreId)
   const products = useProducts()
   const categories = useCategories().data ?? []
-  const inventory = useInventory().data ?? []
+  const inventoryQ = useInventory()
   const L = useLookups()
+  const [params, setParams] = useSearchParams()
+  const status = params.get('filter') ?? 'all'
   const [cat, setCat] = useState('')
   const [editing, setEditing] = useState<Partial<Product> | null>(null)
   const [detail, setDetail] = useState<Product | null>(null)
+  const [removing, setRemoving] = useState<Product | null>(null)
+  const [entry, setEntry] = useState<{ productId?: string } | null>(null)
+  const [adjust, setAdjust] = useState<{ store_id?: string; product_id?: string } | null>(null)
   const editable = can(user, 'products.edit')
   const deleter = can(user, 'products.delete')
-  const [removing, setRemoving] = useState<Product | null>(null)
+  const seeStock = can(user, 'inventory.view')
+  const canMove = can(user, 'inventory.move')
+  const canAdjust = can(user, 'inventory.adjust')
 
-  const stockByProduct = useMemo(() => {
-    const m = new Map<string, number>()
-    inventory.forEach((i) => m.set(i.product_id, (m.get(i.product_id) ?? 0) + i.quantity))
+  // Stock de la boutique choisie en haut, sinon de tout le périmètre
+  const inventory = useMemo(
+    () => (inventoryQ.data ?? []).filter((i) => !activeStoreId || i.store_id === activeStoreId),
+    [inventoryQ.data, activeStoreId],
+  )
+  const stockOf = useMemo(() => {
+    const byProduct = new Map<string, InventoryItem[]>()
+    inventory.forEach((i) => byProduct.set(i.product_id, [...(byProduct.get(i.product_id) ?? []), i]))
+    const m = new Map<string, ReturnType<typeof productStock>>()
+    ;(products.data ?? []).forEach((p) => m.set(p.id, productStock(p, byProduct.get(p.id) ?? [])))
     return m
-  }, [inventory])
+  }, [products.data, inventory])
+  const stats = stockStats(inventory, L.product)
+  const where = activeStoreId ? L.store.get(activeStoreId)?.name ?? 'boutique' : 'réseau'
 
-  const rows = (products.data ?? []).filter((p) => !cat || p.category_id === cat)
+  const rows = (products.data ?? [])
+    .filter((p) => !cat || p.category_id === cat)
+    .filter((p) => {
+      if (status === 'all' || !seeStock) return true
+      const st = stockOf.get(p.id)
+      return p.is_active && (status === 'out' ? st?.out : st?.low)
+    })
   const exportCols = [
     { header: 'SKU', value: (p: Product) => p.sku },
     { header: 'EAN13', value: (p: Product) => p.barcode ?? '' },
@@ -51,20 +79,20 @@ export default function Products() {
     { header: 'PA HT', value: (p: Product) => pdfMoney(p.purchase_price), numeric: true },
     { header: 'PV TTC', value: (p: Product) => pdfMoney(p.selling_price), numeric: true },
     { header: 'Taux de marque', value: (p: Product) => formatPct(computeMargin(p.purchase_price, p.selling_price, p.vat_rate).markupRate), numeric: true },
-    { header: 'Stock', value: (p: Product) => stockByProduct.get(p.id) ?? 0, numeric: true },
+    ...(seeStock ? [{ header: `Stock (${where})`, value: (p: Product) => stockOf.get(p.id)?.quantity ?? 0, numeric: true }] : []),
   ]
 
   return (
     <div>
       <PageHeader
-        title="Catalogue produits"
-        description={`${products.data?.length ?? 0} références cosmétiques`}
+        title="Produits"
+        description={`${products.data?.length ?? 0} références · stock ${activeStoreId ? `de ${where}` : 'de tout le réseau'}`}
         actions={
           <>
             <ExportMenu
-              onPdf={() => exportPdf('Catalogue produits', [{ name: 'Produits', columns: exportCols, rows }])}
+              onPdf={() => exportPdf('Produits et stock', [{ name: 'Produits', columns: exportCols, rows }])}
               onExcel={() =>
-                exportExcel('Catalogue produits', [
+                exportExcel('Produits et stock', [
                   {
                     name: 'Produits',
                     columns: exportCols.map((c) =>
@@ -79,14 +107,32 @@ export default function Products() {
                 ])
               }
             />
+            {canAdjust && (
+              <Button variant="outline" onClick={() => setAdjust({})}>
+                <SlidersHorizontal /> Ajustement
+              </Button>
+            )}
+            {canMove && (
+              <Button variant="outline" onClick={() => setEntry({})}>
+                <PackagePlus /> Entrée de stock
+              </Button>
+            )}
             {editable && (
               <Button onClick={() => setEditing({ vat_rate: 18, min_stock_level: 5, is_active: true })}>
-                <Plus /> Nouveau produit
+                <Plus /> Ajouter un produit
               </Button>
             )}
           </>
         }
       />
+      {seeStock && (
+        <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Valeur du stock (PA HT)" value={formatMoney(stats.valueHT)} icon={Wallet} hint={`Valeur vente ${formatMoney(stats.retailValue)}`} loading={inventoryQ.isLoading} />
+          <StatCard label="Unités en stock" value={formatNumber(stats.units)} icon={Boxes} loading={inventoryQ.isLoading} tone="success" />
+          <StatCard label="Stocks faibles" value={String(stats.low)} icon={AlertTriangle} tone="warning" loading={inventoryQ.isLoading} />
+          <StatCard label="Ruptures" value={String(stats.out)} icon={PackageX} tone="danger" loading={inventoryQ.isLoading} />
+        </div>
+      )}
       <Card>
         <DataTable
           data={rows}
@@ -96,14 +142,25 @@ export default function Products() {
           search={(p) => `${p.name} ${p.brand} ${p.sku} ${p.barcode ?? ''}`}
           searchPlaceholder="Nom, marque, SKU, EAN…"
           toolbar={
-            <Select value={cat} onChange={(e) => setCat(e.target.value)} className="w-48">
-              <option value="">Toutes catégories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={cat} onChange={(e) => setCat(e.target.value)} className="w-48" aria-label="Catégorie">
+                <option value="">Toutes catégories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+              {seeStock && (
+                <Tabs value={status} onValueChange={(v) => setParams(v === 'all' ? {} : { filter: v })}>
+                  <TabsList>
+                    <TabsTrigger value="all">Tous</TabsTrigger>
+                    <TabsTrigger value="alert">Stock faible</TabsTrigger>
+                    <TabsTrigger value="out">Ruptures</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              )}
+            </div>
           }
           columns={[
             {
@@ -115,32 +172,12 @@ export default function Products() {
                   <ProductThumb product={p} />
                   <div className="min-w-0">
                     <p className="truncate font-medium">{p.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {p.brand} · {p.packaging}
-                    </p>
+                    <p className="font-mono text-[11px] text-muted-foreground">{p.sku}</p>
                   </div>
                 </div>
               ),
             },
-            {
-              key: 'sku',
-              header: 'SKU',
-              cell: (p) => (
-                <div>
-                  <p className="font-mono text-xs">{p.sku}</p>
-                  <p className="font-mono text-[11px] text-muted-foreground">{p.barcode}</p>
-                </div>
-              ),
-            },
             { key: 'cat', header: 'Catégorie', cell: (p) => <Badge variant="neutral">{L.category.get(p.category_id ?? '')?.name ?? '—'}</Badge> },
-            {
-              key: 'pa',
-              header: 'PA HT',
-              headerClassName: 'text-right',
-              className: 'text-right tabular text-muted-foreground',
-              cell: (p) => formatMoney(p.purchase_price),
-              sort: (p) => p.purchase_price,
-            },
             {
               key: 'pv',
               header: 'PV TTC',
@@ -149,61 +186,57 @@ export default function Products() {
               cell: (p) => formatMoney(p.selling_price),
               sort: (p) => p.selling_price,
             },
-            {
-              key: 'margin',
-              header: 'Marque',
-              headerClassName: 'text-right',
-              className: 'text-right tabular',
-              sort: (p) => computeMargin(p.purchase_price, p.selling_price, p.vat_rate).markupRate,
-              cell: (p) => formatPct(computeMargin(p.purchase_price, p.selling_price, p.vat_rate).markupRate),
-            },
-            {
-              key: 'stock',
-              header: 'Stock réseau',
-              headerClassName: 'text-right',
-              className: 'text-right tabular',
-              sort: (p) => stockByProduct.get(p.id) ?? 0,
-              cell: (p) => stockByProduct.get(p.id) ?? 0,
-            },
+            ...(seeStock
+              ? [
+                  {
+                    key: 'stock',
+                    header: activeStoreId ? 'Stock' : 'Stock réseau',
+                    headerClassName: 'text-right',
+                    className: 'text-right font-semibold tabular',
+                    sort: (p: Product) => stockOf.get(p.id)?.quantity ?? 0,
+                    cell: (p: Product) => stockOf.get(p.id)?.quantity ?? 0,
+                  },
+                ]
+              : []),
             {
               key: 'status',
-              header: 'Statut',
-              cell: (p) => (p.is_active ? <Badge variant="success" dot>Actif</Badge> : <Badge variant="neutral" dot>Archivé</Badge>),
+              header: 'État',
+              cell: (p) =>
+                !p.is_active ? (
+                  <Badge variant="neutral" dot>Archivé</Badge>
+                ) : seeStock ? (
+                  <StockState st={stockOf.get(p.id)} />
+                ) : (
+                  <Badge variant="success" dot>Actif</Badge>
+                ),
             },
-            ...(editable || deleter
+            ...(editable || deleter || canMove || canAdjust
               ? [
                   {
                     key: 'actions',
                     header: '',
-                    className: 'w-20 text-right whitespace-nowrap',
+                    className: 'text-right whitespace-nowrap',
                     cell: (p: Product) => (
                       <>
+                        {canMove && p.is_active && (
+                          <IconAction label="Entrée de stock" onClick={() => setEntry({ productId: p.id })}>
+                            <PackagePlus />
+                          </IconAction>
+                        )}
+                        {canAdjust && p.is_active && (
+                          <IconAction label="Ajuster" onClick={() => setAdjust({ product_id: p.id, store_id: activeStoreId ?? undefined })}>
+                            <SlidersHorizontal />
+                          </IconAction>
+                        )}
                         {editable && (
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setEditing(p)
-                            }}
-                            aria-label="Modifier"
-                          >
+                          <IconAction label="Modifier" onClick={() => setEditing(p)}>
                             <Pencil />
-                          </Button>
+                          </IconAction>
                         )}
                         {deleter && canRemoveProduct(user, p) && (
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-destructive"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setRemoving(p)
-                            }}
-                            aria-label="Supprimer"
-                          >
+                          <IconAction label="Supprimer" danger onClick={() => setRemoving(p)}>
                             <Trash2 />
-                          </Button>
+                          </IconAction>
                         )}
                       </>
                     ),
@@ -211,11 +244,13 @@ export default function Products() {
                 ]
               : []),
           ]}
-          emptyTitle="Aucun produit"
+          emptyTitle={status === 'all' ? 'Aucun produit' : 'Aucun produit dans ce filtre'}
         />
       </Card>
       {editing && <ProductForm initial={editing} onClose={() => setEditing(null)} />}
       {removing && <ProductRemoveDialog product={removing} onClose={() => setRemoving(null)} />}
+      {entry && <StockEntryDialog productId={entry.productId} onClose={() => setEntry(null)} />}
+      {adjust && <AdjustDialog initial={adjust} onClose={() => setAdjust(null)} />}
       {detail && (
         <ProductDetail
           product={detail}
@@ -232,6 +267,31 @@ export default function Products() {
       )}
     </div>
   )
+}
+
+/** Bouton icône d'une ligne (le clic n'ouvre pas la fiche). */
+function IconAction({ label, danger, onClick, children }: { label: string; danger?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      className={danger ? 'text-destructive' : undefined}
+      aria-label={label}
+      title={label}
+      onClick={(e) => {
+        e.stopPropagation()
+        onClick()
+      }}
+    >
+      {children}
+    </Button>
+  )
+}
+
+function StockState({ st }: { st?: ReturnType<typeof productStock> }) {
+  if (!st || st.out) return <Badge variant="danger" dot>Rupture</Badge>
+  if (st.low) return <Badge variant="warning" dot>Faible</Badge>
+  return <Badge variant="success" dot>OK</Badge>
 }
 
 function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose: () => void }) {
@@ -252,16 +312,45 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
   if ((p.selling_price ?? 0) < (p.purchase_price ?? 0)) errors.pv = 'Le prix de vente doit être ≥ au prix d’achat'
   if (p.barcode && !isValidEan13(p.barcode)) errors.barcode = 'EAN13 invalide (13 chiffres, clé de contrôle)'
   const [touched, setTouched] = useState(false)
+  // Stock de départ (nouveau produit, si la personne peut saisir des entrées)
+  const user = useAuth((s) => s.user)
+  const activeStoreId = useAuth((s) => s.activeStoreId)
+  const stores = useScopedStores()
+  const withStart = !p.id && can(user, 'inventory.move')
+  const [start, setStart] = useState({ store_id: activeStoreId ?? '', quantity: '', lot_number: '', expiry_date: '' })
+  const startQty = Number(start.quantity) || 0
+  if (withStart && startQty < 0) errors.start = 'Quantité de départ invalide'
+  if (withStart && startQty > 0 && !start.lot_number.trim()) errors.start = 'Numéro de lot requis pour le stock de départ'
+  if (withStart && startQty > 0 && !(start.store_id || stores[0]?.id)) errors.start = 'Choisissez la boutique du stock de départ'
 
-  const save = useAction(() => api.saveProduct(p), {
-    tables: ['products'],
-    success: (r) => `${r.name} enregistré (${r.sku})`,
-    onSuccess: onClose,
-  })
+  const save = useAction(
+    async () => {
+      const saved = await api.saveProduct(p)
+      if (withStart && startQty > 0) {
+        try {
+          await api.stockEntry({
+            store_id: start.store_id || stores[0].id, product_id: saved.id, quantity: startQty,
+            lot_number: start.lot_number.trim(), expiry_date: start.expiry_date || null, reference: 'Stock de départ',
+          })
+        } catch (e) {
+          // Le produit existe déjà : on ferme quand même (pas de doublon en réessayant) et on prévient.
+          toast.error(`${saved.name} est créé, mais le stock de départ n’a pas été enregistré : ${(e as Error).message} Faites une entrée de stock.`)
+          return { ...saved, startFailed: true }
+        }
+      }
+      return saved
+    },
+    {
+      tables: ['products', 'inventory', 'movements', 'notifications'],
+      success: (r: Product & { startFailed?: boolean }) =>
+        `${r.name} enregistré (${r.sku})${withStart && startQty > 0 && !r.startFailed ? ` avec ${startQty} en stock` : ''}`,
+      onSuccess: onClose,
+    },
+  )
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent size="lg" title={p.id ? 'Modifier le produit' : 'Nouveau produit'} description={`SKU : ${skuPreview}`}>
+      <DialogContent size="lg" title={p.id ? 'Modifier le produit' : 'Ajouter un produit'} description={`SKU : ${skuPreview}`}>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -373,6 +462,30 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
               Produit actif (visible en caisse)
             </label>
           )}
+          {withStart && (
+            <fieldset className="grid gap-3 rounded-xl border p-3 sm:col-span-2 sm:grid-cols-4">
+              <legend className="px-1 text-xs font-semibold">Stock de départ (facultatif)</legend>
+              <Field label="Boutique">
+                <Select value={start.store_id || stores[0]?.id || ''} onChange={(e) => setStart({ ...start, store_id: e.target.value })}>
+                  {stores.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Quantité">
+                <Input type="number" min={0} value={start.quantity} placeholder="0" onChange={(e) => setStart({ ...start, quantity: e.target.value })} />
+              </Field>
+              <Field label="Numéro de lot">
+                <Input value={start.lot_number} placeholder="LOT-…" onChange={(e) => setStart({ ...start, lot_number: e.target.value })} />
+              </Field>
+              <Field label="Péremption">
+                <Input type="date" value={start.expiry_date} onChange={(e) => setStart({ ...start, expiry_date: e.target.value })} />
+              </Field>
+              {touched && errors.start && <p className="text-xs text-destructive sm:col-span-4">{errors.start}</p>}
+            </fieldset>
+          )}
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={onClose}>
               Annuler
@@ -392,6 +505,8 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
   const user = useAuth((s) => s.user)
   const [confirming, setConfirming] = useState(false)
   const removable = canRemoveProduct(user, p)
+  const canAdjust = can(user, 'inventory.adjust')
+  const [minEdit, setMinEdit] = useState<MinLevelRow | null>(null)
   const inventory = (useInventory().data ?? []).filter((i) => i.product_id === p.id)
   const m = computeMargin(p.purchase_price, p.selling_price, p.vat_rate)
   const qrValue = JSON.stringify({ sku: p.sku, ean: p.barcode, name: p.name })
@@ -433,6 +548,20 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
               <span>{L.store.get(i.store_id)?.name}</span>
               <span className="flex items-center gap-3">
                 <span className="font-semibold tabular">{i.quantity}</span>
+                <span className="text-xs text-muted-foreground">
+                  seuil{' '}
+                  {canAdjust ? (
+                    <button
+                      className="rounded px-1 underline decoration-dotted underline-offset-4 hover:bg-muted hover:text-foreground"
+                      aria-label={`Seuil ${L.store.get(i.store_id)?.name ?? ''}`}
+                      onClick={() => setMinEdit({ ...i, name: p.name, min: effectiveMin(i, p) })}
+                    >
+                      {effectiveMin(i, p)}
+                    </button>
+                  ) : (
+                    effectiveMin(i, p)
+                  )}
+                </span>
                 <StockBadge quantity={i.quantity} min={effectiveMin(i, p)} />
               </span>
             </div>
@@ -452,6 +581,7 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
             )}
           </DialogFooter>
         )}
+        {minEdit && <MinLevelDialog row={minEdit} onClose={() => setMinEdit(null)} />}
         {confirming && <ProductRemoveDialog product={p} onClose={() => setConfirming(false)} onDone={onClose} />}
       </DialogContent>
     </Dialog>

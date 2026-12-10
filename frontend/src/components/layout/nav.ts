@@ -3,7 +3,6 @@ import {
   BarChart3,
   CalendarCheck,
   Bell,
-  Boxes,
   ClipboardCheck,
   History,
   KeyRound,
@@ -54,8 +53,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: 'Stock',
     items: [
-      { to: '/products', label: 'Catalogue', icon: Package, permission: 'products.view' },
-      { to: '/inventory', label: 'Stocks', icon: Boxes, permission: 'inventory.view' },
+      { to: '/products', label: 'Produits', icon: Package, permission: 'products.view' },
       { to: '/transfers', label: 'Transferts', icon: ArrowLeftRight, permission: 'transfers.view' },
       { to: '/movements', label: 'Mouvements', icon: History, permission: 'inventory.view' },
     ],
