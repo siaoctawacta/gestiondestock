@@ -1359,7 +1359,7 @@ export const demoApi: DataApi = {
             user_name: u ? `${u.first_name} ${u.last_name}` : null, created_at: h.created_at,
           }
         }),
-      contacts: db.customer_contacts.filter((k) => k.customer_id === c.id)
+      contacts: db.customer_contacts.filter((k) => k.customer_id === c.id && inScope(k.store_id))
         .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
         .slice(0, 200)
         .map((k) => presentContact(db, k)),

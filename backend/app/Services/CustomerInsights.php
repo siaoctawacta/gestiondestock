@@ -32,6 +32,8 @@ class CustomerInsights
 
     public const PERIODS = ['3m' => 3, '6m' => 6, '12m' => 12, 'all' => null];
 
+    private const CHUNK = 5000;
+
     /**
      * Dernière vente comptée de chaque client (toutes boutiques).
      *
@@ -67,6 +69,10 @@ class CustomerInsights
      */
     private function amounts(array $ids, ?array $scope, ?Carbon $since = null): Collection
     {
+        // Par paquets : MySQL limite le nombre de paramètres d'une requête.
+        if (count($ids) > self::CHUNK) {
+            return collect(array_chunk($ids, self::CHUNK))->flatMap(fn ($part) => $this->amounts($part, $scope, $since));
+        }
         $since ??= Carbon::create(1970);
         $sales = DB::table('sales')->whereIn('customer_id', $ids)->whereIn('status', Sale::COUNTED)
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
@@ -100,7 +106,8 @@ class CustomerInsights
     {
         $scope = Permissions::storeScope($user);
         $att = $this->attachments()->filter(fn ($a) => ($scope === null || in_array($a->store_id, $scope, true)) && (! $storeId || $a->store_id === $storeId));
-        $customers = Customer::whereIn('id', $att->keys())->whereNull('erased_at')->get()->keyBy('id');
+        $customers = $att->keys()->chunk(self::CHUNK)
+            ->flatMap(fn ($part) => Customer::whereIn('id', $part->values())->whereNull('erased_at')->get())->keyBy('id');
 
         return [$customers, $att];
     }
@@ -159,8 +166,11 @@ class CustomerInsights
         [$customers, $att] = $this->attachedCustomers($user, $storeId);
         $limit = $now->copy()->subDays(SalesSettings::inactiveDays());
         $inactive = $customers->filter(fn ($c) => $att[$c->id]->purchases >= self::MIN_PURCHASES && Carbon::parse($att[$c->id]->last_at)->lt($limit));
-        $lastIds = CustomerContact::whereIn('customer_id', $inactive->keys())->groupBy('customer_id')->selectRaw('MAX(id) as id')->pluck('id');
-        $lastContacts = CustomerContact::with('user')->whereIn('id', $lastIds)->get()->keyBy('customer_id');
+        $lastContacts = $inactive->keys()->chunk(self::CHUNK)->flatMap(function ($part) {
+            $lastIds = CustomerContact::whereIn('customer_id', $part->values())->groupBy('customer_id')->selectRaw('MAX(id) as id')->pluck('id');
+
+            return CustomerContact::with('user')->whereIn('id', $lastIds)->get();
+        })->keyBy('customer_id');
         $amounts = $this->amounts($inactive->keys()->all(), Permissions::storeScope($user));
 
         $lost = 0;

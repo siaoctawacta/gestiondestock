@@ -18,7 +18,9 @@ export function TopCustomersTab({ stores, onOpen }: { stores: Store[]; onOpen: (
   const [period, setPeriod] = useState<TopPeriod>('12m')
   const [storeId, setStoreId] = useState('')
   const q = useTopCustomers({ period, store_id: storeId || undefined })
-  const list = (q.data ?? []).slice(0, 100)
+  const all = q.data ?? []
+  // L'écran montre les 100 premiers ; l'export contient tout le classement.
+  const list = all.slice(0, 100)
   const storeName = (id: string) => L.store.get(id)?.name ?? ''
 
   const exportList = () =>
@@ -35,7 +37,7 @@ export function TopCustomersTab({ stores, onOpen }: { stores: Store[]; onOpen: (
           { header: 'Dernier achat', value: (c: TopCustomer) => (c.last_purchase_at ? formatDateTime(c.last_purchase_at) : '') },
           { header: 'Boutique', value: (c: TopCustomer) => storeName(c.store_id) },
         ],
-        rows: list,
+        rows: all,
       },
     ])
 

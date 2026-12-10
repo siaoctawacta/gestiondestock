@@ -90,7 +90,7 @@ class CustomerController extends Controller
             'total_spent' => (float) $sales->whereIn('status', Sale::COUNTED)->sum(fn ($s) => $s->total - $s->returns->sum('refund_amount')),
             'last_purchase_at' => $sales->first() ? Present::dt($sales->first()->created_at) : null,
             'sales' => $sales->map(fn ($s) => Present::sale($s))->values()->all(),
-            'contacts' => $c->contacts()->with('user')->limit(200)->get()->map(fn ($k) => CustomerPresenter::contact($k))->values()->all(),
+            'contacts' => $c->contacts()->with('user')->when(Permissions::storeScope($user) !== null, fn ($q) => $q->whereIn('store_id', Permissions::storeScope($user)))->limit(200)->get()->map(fn ($k) => CustomerPresenter::contact($k))->values()->all(),
             'do_not_call_by_name' => $c->do_not_call_by ? User::whereKey($c->do_not_call_by)->get()->map(fn ($u) => trim($u->first_name.' '.$u->last_name))->first() : null,
             'points_history' => $history->map(fn ($h) => [
                 'delta' => (int) $h->delta,

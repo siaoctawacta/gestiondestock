@@ -358,4 +358,15 @@ class CustomerContactsTest extends TestCase
         $this->as('admin')->postJson("/api/customers/{$id}/erase")->assertOk();
         $this->assertSame([null], CustomerContact::where('customer_id', $id)->pluck('note')->all());
     }
+
+    public function test_show_lists_only_calls_of_stores_in_scope(): void
+    {
+        $this->buy('90000001', 100, name: 'Sas');
+        $this->buy('90000001', 90, $this->cac);
+        $this->phone('respcac', '90000001', 'no_answer')->assertCreated();
+        $id = $this->cid('90000001');
+        $this->assertSame([], $this->as('respagb')->getJson("/api/customers/{$id}")->assertOk()->json('contacts'));
+        $this->assertCount(1, $this->as('respcac')->getJson("/api/customers/{$id}")->assertOk()->json('contacts'));
+        $this->assertCount(1, $this->as('admin')->getJson("/api/customers/{$id}")->assertOk()->json('contacts'));
+    }
 }

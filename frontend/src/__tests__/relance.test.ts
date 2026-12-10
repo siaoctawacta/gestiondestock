@@ -228,6 +228,17 @@ describe('Relance — mode démo', { timeout: 20000 }, () => {
     await expect(demoApi.listCustomersToCall({ store_id: (await store('BTQ-CAC')).id })).rejects.toThrow('hors de votre périmètre')
   })
 
+  it('revue : la fiche ne montre que les appels des boutiques du périmètre', async () => {
+    await buy('90000071', 'Voyageur', 100)
+    await buy('90000071', 'Voyageur', 90, 'BTQ-CAC')
+    const row = (await toCall(RESP_CAC)).customers.find((c) => c.name === 'Voyageur')!
+    await demoApi.addCustomerContact(row.id, { result: 'no_answer', note: 'note privée', call_back_on: null })
+    await as(RESP_AGB)
+    expect((await demoApi.getCustomer(row.id)).contacts).toEqual([])
+    await as(ADMIN)
+    expect((await demoApi.getCustomer(row.id)).contacts).toHaveLength(1)
+  })
+
   it('délai avant relance réglable de 15 à 365 jours', async () => {
     await as(ADMIN)
     const s = await demoApi.getSalesSettings()
