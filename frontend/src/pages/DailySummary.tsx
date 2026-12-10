@@ -95,7 +95,7 @@ export default function DailySummary() {
   const transfers = useQuery({
     queryKey: ['transfers', user?.id],
     queryFn: api.listTransfers,
-    enabled: can(user?.role, 'transfers.view'),
+    enabled: can(user, 'transfers.view'),
   })
 
   const scope = storeScope(user)

@@ -105,7 +105,7 @@ export default function Settings() {
           {PERMS.map(([p, label]) => (
             <div key={p} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
               {label}
-              {can(u.role, p) ? <Badge variant="success">Autorisé</Badge> : <Badge variant="neutral">—</Badge>}
+              {can(u, p) ? <Badge variant="success">Autorisé</Badge> : <Badge variant="neutral">—</Badge>}
             </div>
           ))}
         </CardContent>

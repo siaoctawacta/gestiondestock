@@ -52,17 +52,26 @@ export function useUsers() {
   return useQuery({
     queryKey: [...qk.users, user?.id],
     queryFn: api.listUsers,
-    enabled: can(user?.role, 'users.view'),
+    enabled: can(user, 'users.view'),
   })
 }
 
 export function useInventory() {
-  const id = useUserId()
-  return useQuery({ queryKey: [...qk.inventory, id], queryFn: api.listInventory })
+  const user = useAuth((s) => s.user)
+  return useQuery({
+    queryKey: [...qk.inventory, user?.id],
+    queryFn: api.listInventory,
+    // La caisse lit les quantités même sans « Stock : consulter ».
+    enabled: can(user, 'inventory.view') || can(user, 'pos'),
+  })
 }
 export function useMovements() {
-  const id = useUserId()
-  return useQuery({ queryKey: [...qk.movements, id], queryFn: () => api.listMovements(1000) })
+  const user = useAuth((s) => s.user)
+  return useQuery({
+    queryKey: [...qk.movements, user?.id],
+    queryFn: () => api.listMovements(1000),
+    enabled: can(user, 'inventory.view'),
+  })
 }
 export function useTransfers() {
   const id = useUserId()
@@ -77,7 +86,7 @@ export function useDailyReports() {
   return useQuery({
     queryKey: [...qk.dailyReports, user?.id],
     queryFn: api.listDailyReports,
-    enabled: can(user?.role, 'reports.daily.view'),
+    enabled: can(user, 'reports.daily.view'),
   })
 }
 export function useNotifications() {

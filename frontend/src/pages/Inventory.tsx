@@ -56,8 +56,8 @@ export default function Inventory() {
     [scoped, L, status],
   )
   const stats = stockStats(scoped, L.product)
-  const canMove = can(user.role, 'inventory.move')
-  const canAdjust = can(user.role, 'inventory.adjust')
+  const canMove = can(user, 'inventory.move')
+  const canAdjust = can(user, 'inventory.adjust')
 
   const exportCols = [
     { header: 'Boutique', value: (r: Row) => L.store.get(r.store_id)?.name ?? '' },

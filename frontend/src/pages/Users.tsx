@@ -23,7 +23,7 @@ export default function Users() {
   const [role, setRole] = useState('')
   const [editing, setEditing] = useState<UserInput | null>(null)
   const [deleting, setDeleting] = useState<Profile | null>(null)
-  const manage = can(me.role, 'users.manage')
+  const manage = can(me, 'users.manage')
   const remove = useAction((id: string) => api.deleteUser(id), {
     tables: ['users', 'stores', 'audit_logs'],
     success: 'Utilisateur supprimé',

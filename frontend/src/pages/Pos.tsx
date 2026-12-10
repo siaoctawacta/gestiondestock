@@ -112,7 +112,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     }
   }, [cart.lines, productMap, discount])
   const pct = discountPercent(subtotal, discount)
-  const needsSupervisor = pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user.role, 'discount.approve')
+  const needsSupervisor = pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user, 'discount.approve')
   const itemsCount = cart.lines.reduce((a, l) => a + l.quantity, 0)
 
   // Le superviseur ne vaut que pour la remise en cours

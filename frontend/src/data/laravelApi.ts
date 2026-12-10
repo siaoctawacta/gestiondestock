@@ -12,6 +12,7 @@ import type {
   Store,
   Supplier,
   Transfer,
+  PermissionMatrix,
 } from '@/types'
 
 /**
@@ -139,6 +140,14 @@ export const laravelApi: DataApi = {
     input.id ? request<Profile>('PUT', `/users/${input.id}`, input) : request<Profile>('POST', '/users', input),
   setUserActive: (id, active) => request('PATCH', `/users/${id}/active`, { is_active: active }),
   deleteUser: (id) => request('DELETE', `/users/${id}`),
+  getPermissions: () => request<PermissionMatrix>('GET', '/permissions'),
+  saveRolePermissions: async (role, permissions) => {
+    await request('PUT', `/roles/${role}/permissions`, { permissions })
+  },
+  resetRolePermissions: async (role) => {
+    await request('POST', `/roles/${role}/permissions/reset`)
+  },
+  saveUserPermissions: (id, overrides) => request<Profile>('PUT', `/users/${id}/permissions`, { overrides }),
   listCategories: () => request<Category[]>('GET', '/categories'),
   saveCategory: (input) =>
     input.id

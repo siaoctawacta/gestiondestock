@@ -2,11 +2,21 @@ import type { DataApi } from './api'
 import { buildSeed, DB_VERSION, type DemoDb } from './seed'
 import { computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
+  ALWAYS,
   can,
   CASH_VARIANCE_TOLERANCE,
+  defaultRoleMatrix,
   DISCOUNT_SUPERVISOR_THRESHOLD,
+  effectivePermissions,
   inScope,
+  normalizeOverrides,
+  PERMISSION_CATALOG,
+  PERMISSION_LABEL,
+  ROLE_LABELS,
+  ROLES,
   storeScope,
+  type Overrides,
+  type Permission,
 } from '@/lib/permissions'
 import type {
   AppNotification,
@@ -95,11 +105,59 @@ function me(): Profile {
 function strip(u: DemoDb['users'][number]): Profile {
   const { password: _pw, ...rest } = u
   void _pw
-  return rest
+  const db = load()
+  const overrides = u.role === 'super_admin' ? {} : { ...(db.user_permissions[u.id] ?? {}) }
+  return { ...rest, permissions: effectivePermissions(u.role, db.role_permissions, overrides), permission_overrides: overrides }
 }
 
-function guard(role: Role, perm: Parameters<typeof can>[1]) {
-  if (!can(role, perm)) throw new Error('Action non autorisée pour votre rôle (RLS).')
+/** Droits individuels d'une personne : seulement les différences avec son rôle. */
+function storeOverrides(db: DemoDb, userId: string, overrides: Overrides) {
+  if (Object.keys(overrides).length) db.user_permissions[userId] = overrides
+  else delete db.user_permissions[userId]
+}
+
+function describeOverrides(before: Overrides, after: Overrides) {
+  const parts = PERMISSION_CATALOG.flatMap(({ key, label }) => {
+    if (before[key] === after[key]) return []
+    return [after[key] === true ? `+ ${label}` : after[key] === false ? `− ${label}` : `${label} : comme le rôle`]
+  })
+  return parts.length ? parts.join(', ') : 'aucun changement'
+}
+
+function checkRole(role: Role) {
+  if (!ROLES.includes(role)) throw new Error('Rôle inconnu.')
+  if (role === 'super_admin') throw new Error('Le Super Admin a toujours tous les droits : ils ne se modifient pas.')
+}
+
+function checkPerm(p: string, granted: boolean) {
+  const info = PERMISSION_CATALOG.find((x) => x.key === p)
+  if (!info) throw new Error(`Droit inconnu : ${p}.`)
+  if (info.reserved && granted) throw new Error(`« ${info.label} » est réservé au Super Admin.`)
+  if (info.always && !granted) throw new Error(`« ${info.label} » est accordé à tous et ne peut pas être retiré.`)
+}
+
+function writeRole(role: Role, perms: Permission[], suffix = '') {
+  checkRole(role)
+  perms.forEach((p) => checkPerm(p, true))
+  ALWAYS.forEach((p) => {
+    if (!perms.includes(p)) checkPerm(p, false)
+  })
+  const db = load()
+  const before = db.role_permissions[role]
+  db.role_permissions[role] = PERMISSION_CATALOG.map((p) => p.key).filter((k) => perms.includes(k))
+  db.users.filter((u) => u.role === role && db.user_permissions[u.id]).forEach((u) =>
+    storeOverrides(db, u.id, normalizeOverrides(role, db.role_permissions, db.user_permissions[u.id])),
+  )
+  const changes = [
+    ...perms.filter((p) => !before.includes(p)).map((p) => `+ ${PERMISSION_LABEL[p]}`),
+    ...before.filter((p) => !perms.includes(p)).map((p) => `− ${PERMISSION_LABEL[p]}`),
+  ]
+  audit('UPDATE', 'role_permissions', role, `Droits du rôle ${ROLE_LABELS[role]}${suffix} : ${changes.join(', ') || 'aucun changement'}`)
+  commit('users', 'audit_logs')
+}
+
+function guard(user: Profile, perm: Parameters<typeof can>[1]) {
+  if (!can(user, perm)) throw new Error('Action non autorisée pour votre rôle (RLS).')
 }
 
 function activeSuperAdmins(db: DemoDb) {
@@ -268,7 +326,7 @@ export const demoApi: DataApi = {
   async verifySupervisor(email, password) {
     const u = load().users.find((x) => !x.deleted_at && x.email.toLowerCase() === email.trim().toLowerCase())
     if (!u || u.password !== password || !u.is_active) throw new Error('Identifiants superviseur invalides.')
-    if (!can(u.role, 'discount.approve')) throw new Error('Ce compte ne peut pas autoriser une remise.')
+    if (!can(u, 'discount.approve')) throw new Error('Ce compte ne peut pas autoriser une remise.')
     return delay(strip(u), 250)
   },
   async updateOwnProfile(input) {
@@ -285,7 +343,7 @@ export const demoApi: DataApi = {
   },
   async saveStore(input) {
     const user = me()
-    guard(user.role, 'stores.edit')
+    guard(user, 'stores.edit')
     const db = load()
     if (db.stores.some((s) => !s.deleted_at && s.code === input.code && s.id !== input.id)) throw new Error('Ce code boutique existe déjà.')
     if (input.id) {
@@ -310,7 +368,7 @@ export const demoApi: DataApi = {
   },
   async deleteStore(id) {
     const user = me()
-    guard(user.role, 'stores.edit')
+    guard(user, 'stores.edit')
     const db = load()
     const s = db.stores.find((x) => x.id === id && !x.deleted_at)
     if (!s) throw new Error('Boutique introuvable ou déjà supprimée.')
@@ -328,7 +386,7 @@ export const demoApi: DataApi = {
   },
   async listUsers() {
     const user = me()
-    guard(user.role, 'users.view')
+    guard(user, 'users.view')
     const scope = storeScope(user)
     // Les comptes supprimés restent renvoyés (noms dans l'historique) ; l'écran Utilisateurs les masque.
     const list = load().users.filter(
@@ -338,20 +396,29 @@ export const demoApi: DataApi = {
   },
   async saveUser(input) {
     const user = me()
-    guard(user.role, 'users.manage')
+    guard(user, 'users.manage')
     const db = load()
     const email = input.email?.trim().toLowerCase()
     if (email && db.users.some((u) => !u.deleted_at && u.email === email && u.id !== input.id)) throw new Error('Cet email est déjà utilisé.')
     if (input.store_id && db.stores.find((s) => s.id === input.store_id)?.deleted_at) throw new Error('Cette boutique a été supprimée.')
-    const { password, ...rest } = input
+    const { password, permissions: _p, permission_overrides: _o, keep_permissions, ...rest } = input
+    void _p
+    void _o
     if (input.id) {
       const u = db.users.find((x) => x.id === input.id && !x.deleted_at)
       if (!u) throw new Error('Utilisateur introuvable ou supprimé.')
       if (u.role === 'super_admin' && rest.role && rest.role !== 'super_admin' && activeSuperAdmins(db) <= 1)
         throw new Error('Impossible de retirer le rôle du dernier Super Admin.')
+      const oldRole = u.role
       Object.assign(u, rest, email ? { email } : {})
       if (password) u.password = password
       audit('UPDATE', 'users', u.id, `Modification du compte ${u.email}`)
+      const before = db.user_permissions[u.id]
+      if (u.role !== oldRole && before) {
+        const after = keep_permissions && u.role !== 'super_admin' ? normalizeOverrides(u.role, db.role_permissions, before) : {}
+        storeOverrides(db, u.id, after)
+        audit('UPDATE', 'user_permissions', u.id, `Droits de ${u.first_name} ${u.last_name} après changement de rôle : ${Object.keys(after).length ? `conservés (${describeOverrides({}, after)})` : 'effacés'}`)
+      }
       commit('users', 'audit_logs')
       return strip(u)
     }
@@ -368,7 +435,7 @@ export const demoApi: DataApi = {
   },
   async setUserActive(id, active) {
     const user = me()
-    guard(user.role, 'users.manage')
+    guard(user, 'users.manage')
     if (id === user.id) throw new Error('Vous ne pouvez pas désactiver votre propre compte.')
     const u = load().users.find((x) => x.id === id && !x.deleted_at)
     if (!u) throw new Error('Utilisateur introuvable ou supprimé.')
@@ -378,7 +445,7 @@ export const demoApi: DataApi = {
   },
   async deleteUser(id) {
     const user = me()
-    guard(user.role, 'users.manage')
+    guard(user, 'users.manage')
     if (id === user.id) throw new Error('Vous ne pouvez pas supprimer votre propre compte.')
     const db = load()
     const u = db.users.find((x) => x.id === id && !x.deleted_at)
@@ -394,12 +461,49 @@ export const demoApi: DataApi = {
     commit('users', 'stores', 'audit_logs')
   },
 
+  /* ---------------- Rôles et droits ---------------- */
+  async getPermissions() {
+    guard(me(), 'roles.manage')
+    const db = load()
+    return delay({
+      catalog: clone(PERMISSION_CATALOG),
+      matrix: { ...clone(db.role_permissions), super_admin: PERMISSION_CATALOG.map((p) => p.key) },
+      defaults: defaultRoleMatrix(),
+    })
+  },
+  async saveRolePermissions(role, permissions) {
+    guard(me(), 'roles.manage')
+    writeRole(role, [...new Set(permissions)])
+    return delay(undefined)
+  },
+  async resetRolePermissions(role) {
+    guard(me(), 'roles.manage')
+    checkRole(role)
+    writeRole(role, defaultRoleMatrix()[role], ' (valeurs par défaut)')
+    return delay(undefined)
+  },
+  async saveUserPermissions(id, overrides) {
+    guard(me(), 'roles.manage')
+    const db = load()
+    const u = db.users.find((x) => x.id === id && !x.deleted_at)
+    if (!u) throw new Error('Utilisateur introuvable ou supprimé.')
+    if (u.role === 'super_admin') throw new Error('Le Super Admin a toujours tous les droits : ils ne se modifient pas.')
+    Object.entries(overrides).forEach(([p, g]) => g !== undefined && checkPerm(p, g))
+    const before = db.user_permissions[id] ?? {}
+    const after = normalizeOverrides(u.role, db.role_permissions, overrides)
+    storeOverrides(db, id, after)
+    if (describeOverrides(before, after) !== 'aucun changement')
+      audit('UPDATE', 'user_permissions', id, `Droits de ${u.first_name} ${u.last_name} : ${describeOverrides(before, after)}`)
+    commit('users', 'audit_logs')
+    return delay(strip(u))
+  },
+
   /* ---------------- Référentiels ---------------- */
   async listCategories() {
     return delay(clone(load().categories))
   },
   async saveCategory(input) {
-    guard(me().role, 'catalog.settings')
+    guard(me(), 'catalog.settings')
     const db = load()
     if (input.id) {
       const c = db.categories.find((x) => x.id === input.id)!
@@ -414,7 +518,7 @@ export const demoApi: DataApi = {
     return clone(c)
   },
   async deleteCategory(id) {
-    guard(me().role, 'catalog.settings')
+    guard(me(), 'catalog.settings')
     const db = load()
     if (db.products.some((p) => p.category_id === id)) throw new Error('Catégorie utilisée par des produits.')
     db.categories = db.categories.filter((c) => c.id !== id)
@@ -424,7 +528,7 @@ export const demoApi: DataApi = {
     return delay(clone(load().suppliers))
   },
   async saveSupplier(input) {
-    guard(me().role, 'catalog.settings')
+    guard(me(), 'catalog.settings')
     const db = load()
     if (input.id) {
       const s = db.suppliers.find((x) => x.id === input.id)!
@@ -438,7 +542,7 @@ export const demoApi: DataApi = {
     return clone(s)
   },
   async deleteSupplier(id) {
-    guard(me().role, 'catalog.settings')
+    guard(me(), 'catalog.settings')
     const db = load()
     if (db.products.some((p) => p.supplier_id === id)) throw new Error('Fournisseur associé à des produits.')
     db.suppliers = db.suppliers.filter((c) => c.id !== id)
@@ -451,7 +555,7 @@ export const demoApi: DataApi = {
   },
   async saveProduct(input) {
     const user = me()
-    guard(user.role, 'products.edit')
+    guard(user, 'products.edit')
     const db = load()
     if ((input.purchase_price ?? 0) < 0) throw new Error('Prix d’achat invalide.')
     if (input.barcode && db.products.some((p) => p.barcode === input.barcode && p.id !== input.id))
@@ -496,12 +600,14 @@ export const demoApi: DataApi = {
   /* ---------------- Stock ---------------- */
   async listInventory() {
     const user = me()
+    // La caisse lit les quantités même sans « Stock : consulter ».
+    if (!can(user, 'inventory.view')) guard(user, 'pos')
     const scope = storeScope(user)
     return delay(clone(load().inventory.filter((i) => scope === null || scope.includes(i.store_id))))
   },
   async setStoreMinLevel(storeId, productId, min) {
     const user = me()
-    guard(user.role, 'inventory.adjust')
+    guard(user, 'inventory.adjust')
     requireStore(user, storeId)
     const inv = load().inventory.find((i) => i.store_id === storeId && i.product_id === productId)
     if (inv) inv.min_stock_level = min
@@ -509,12 +615,13 @@ export const demoApi: DataApi = {
   },
   async listMovements(limit = 500) {
     const user = me()
+    guard(user, 'inventory.view')
     const scope = storeScope(user)
     return delay(clone(load().movements.filter((m) => scope === null || scope.includes(m.store_id)).slice(0, limit)))
   },
   async stockEntry(input) {
     const user = me()
-    guard(user.role, 'inventory.move')
+    guard(user, 'inventory.move')
     requireStore(user, input.store_id)
     if (input.quantity <= 0) throw new Error('La quantité doit être positive.')
     if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
@@ -526,7 +633,7 @@ export const demoApi: DataApi = {
   },
   async adjustStock(input) {
     const user = me()
-    guard(user.role, 'inventory.adjust')
+    guard(user, 'inventory.adjust')
     requireStore(user, input.store_id)
     if (!input.quantity) throw new Error('Quantité nulle.')
     applyMovement({
@@ -549,7 +656,7 @@ export const demoApi: DataApi = {
   },
   async createTransfer(input) {
     const user = me()
-    guard(user.role, 'transfers.create')
+    guard(user, 'transfers.create')
     requireStore(user, input.source_store_id)
     if (input.source_store_id === input.dest_store_id) throw new Error('Boutiques source et destination identiques.')
     const items = input.items.filter((i) => i.quantity > 0)
@@ -582,7 +689,7 @@ export const demoApi: DataApi = {
   },
   async receiveTransfer(id) {
     const user = me()
-    guard(user.role, 'transfers.receive')
+    guard(user, 'transfers.receive')
     const db = load()
     const t = db.transfers.find((x) => x.id === id)
     if (!t || t.status !== 'in_transit') throw new Error('Transfert introuvable ou déjà traité.')
@@ -616,7 +723,7 @@ export const demoApi: DataApi = {
   },
   async cancelTransfer(id) {
     const user = me()
-    guard(user.role, 'transfers.create')
+    guard(user, 'transfers.create')
     const t = load().transfers.find((x) => x.id === id)
     if (!t || t.status !== 'in_transit') throw new Error('Seuls les transferts en transit peuvent être annulés.')
     requireStore(user, t.source_store_id)
@@ -639,16 +746,16 @@ export const demoApi: DataApi = {
   },
   async createSale(input) {
     const user = me()
-    guard(user.role, 'pos')
+    guard(user, 'pos')
     requireStore(user, input.store_id)
     const db = load()
     const map = new Map(db.products.map((p) => [p.id, p]))
     const t = computeSaleTotals(input.items, map, input.discount_amount)
     if (!t.items.length) throw new Error('Le panier est vide.')
     const pct = discountPercent(t.subtotal, t.discount_amount)
-    if (pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user.role, 'discount.approve')) {
+    if (pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user, 'discount.approve')) {
       const sup = db.users.find((u) => u.id === input.supervisor_id)
-      if (!sup || !can(sup.role, 'discount.approve')) throw new Error('Remise > 15 % : validation superviseur requise.')
+      if (!sup || !can(sup, 'discount.approve')) throw new Error('Remise > 15 % : validation superviseur requise.')
     }
     const paid = input.payments.reduce((a, p) => a + p.amount, 0)
     if (Math.round(paid) !== Math.round(t.total)) throw new Error('Le montant réglé ne correspond pas au total.')
@@ -678,7 +785,7 @@ export const demoApi: DataApi = {
   /* ---------------- Déclarations journalières ---------------- */
   async listDailyReports() {
     const user = me()
-    guard(user.role, 'reports.daily.view')
+    guard(user, 'reports.daily.view')
     const scope = storeScope(user)
     return delay(
       clone(
@@ -695,7 +802,7 @@ export const demoApi: DataApi = {
   },
   async saveDailyReport(input) {
     const user = me()
-    guard(user.role, 'reports.daily.edit')
+    guard(user, 'reports.daily.edit')
     requireStore(user, input.store_id)
     if (!(input.declared_amount >= 0)) throw new Error('Le montant encaissé ne peut pas être négatif.')
     if (input.expenses.some((e) => e.amount < 0)) throw new Error('Une dépense ne peut pas être négative.')
@@ -727,7 +834,7 @@ export const demoApi: DataApi = {
   },
   async submitDailyReport(id) {
     const user = me()
-    guard(user.role, 'reports.daily.edit')
+    guard(user, 'reports.daily.edit')
     const db = load()
     const r = db.daily_reports.find((x) => x.id === id)!
     requireStore(user, r.store_id)
@@ -745,7 +852,7 @@ export const demoApi: DataApi = {
   },
   async validateDailyReport(id) {
     const user = me()
-    guard(user.role, 'reports.daily.validate')
+    guard(user, 'reports.daily.validate')
     const r = load().daily_reports.find((x) => x.id === id)!
     requireStore(user, r.store_id)
     if (r.status !== 'submitted') throw new Error('Seules les déclarations envoyées peuvent être validées.')
@@ -756,7 +863,7 @@ export const demoApi: DataApi = {
   },
   async rejectDailyReport(id, reason) {
     const user = me()
-    guard(user.role, 'reports.daily.validate')
+    guard(user, 'reports.daily.validate')
     if (!reason.trim()) throw new Error('Le motif de rejet est obligatoire.')
     const r = load().daily_reports.find((x) => x.id === id)!
     requireStore(user, r.store_id)
@@ -784,7 +891,7 @@ export const demoApi: DataApi = {
     commit('notifications')
   },
   async listAuditLogs() {
-    guard(me().role, 'audit')
+    guard(me(), 'audit')
     return delay(clone(load().audit_logs.slice(0, 500)))
   },
 

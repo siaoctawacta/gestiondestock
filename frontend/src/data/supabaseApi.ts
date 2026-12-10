@@ -9,6 +9,8 @@ import type {
   Transfer,
 } from '@/types'
 
+const UNSUPPORTED_RIGHTS = 'Le réglage des droits n’est disponible qu’avec l’API Laravel.'
+
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
 let client: SupabaseClient | null = null
@@ -181,6 +183,18 @@ export const supabaseApi: DataApi = {
   },
   async setUserActive(id, active) {
     await fnCall('admin-users', { id, is_active: active })
+  },
+  async getPermissions() {
+    throw new Error(UNSUPPORTED_RIGHTS)
+  },
+  async saveRolePermissions() {
+    throw new Error(UNSUPPORTED_RIGHTS)
+  },
+  async resetRolePermissions() {
+    throw new Error(UNSUPPORTED_RIGHTS)
+  },
+  async saveUserPermissions() {
+    throw new Error(UNSUPPORTED_RIGHTS)
   },
   async deleteUser(id) {
     await fnCall('admin-users', { id, delete: true })

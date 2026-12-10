@@ -55,7 +55,7 @@ export function AppLayout() {
 
 /** Route Guard : contrôle d'accès par rôle. */
 export function RequirePermission({ permission, children }: { permission: Permission; children: React.ReactNode }) {
-  const role = useAuth((s) => s.user?.role)
-  if (!can(role, permission)) return <Navigate to="/forbidden" replace />
+  const user = useAuth((s) => s.user)
+  if (!can(user, permission)) return <Navigate to="/forbidden" replace />
   return <>{children}</>
 }

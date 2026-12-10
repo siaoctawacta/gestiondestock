@@ -22,7 +22,7 @@ import { effectiveMin } from '@/lib/analytics'
 import type { Product } from '@/types'
 
 export default function Products() {
-  const role = useAuth((s) => s.user?.role)
+  const user = useAuth((s) => s.user)
   const products = useProducts()
   const categories = useCategories().data ?? []
   const inventory = useInventory().data ?? []
@@ -30,7 +30,7 @@ export default function Products() {
   const [cat, setCat] = useState('')
   const [editing, setEditing] = useState<Partial<Product> | null>(null)
   const [detail, setDetail] = useState<Product | null>(null)
-  const editable = can(role, 'products.edit')
+  const editable = can(user, 'products.edit')
 
   const stockByProduct = useMemo(() => {
     const m = new Map<string, number>()

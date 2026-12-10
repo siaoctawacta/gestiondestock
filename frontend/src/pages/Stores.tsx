@@ -31,7 +31,7 @@ export default function Stores() {
   })
   const scope = storeScope(user)
   const list = (stores.data ?? []).filter((s) => !s.deleted_at && (scope === null || scope.includes(s.id)))
-  const editable = can(user.role, 'stores.edit')
+  const editable = can(user, 'stores.edit')
 
   return (
     <div>

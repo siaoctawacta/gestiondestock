@@ -22,13 +22,13 @@ export function Logo({ compact, variant = 'light', className }: { compact?: bool
 }
 
 export function SidebarNav({ compact, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
-  const role = useAuth((s) => s.user?.role)
+  const user = useAuth((s) => s.user)
   const unread = (useNotifications().data ?? []).filter((n) => !n.read).length
 
   return (
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 scrollbar-thin">
       {NAV.map((group) => {
-        const items = group.items.filter((i) => can(role, i.permission))
+        const items = group.items.filter((i) => can(user, i.permission))
         if (!items.length) return null
         return (
           <div key={group.title}>

@@ -41,10 +41,11 @@ export type Permission =
   | 'users.manage'
   | 'audit'
   | 'discount.approve'
+  | 'roles.manage'
 
 const ALL: Role[] = ROLES
 
-const MATRIX: Record<Permission, Role[]> = {
+export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   dashboard: ALL,
   pos: ['super_admin', 'store_admin', 'store_manager', 'cashier'],
   'sales.view': ['super_admin', 'store_admin', 'store_manager', 'pole_chief', 'cashier'],
@@ -68,11 +69,104 @@ const MATRIX: Record<Permission, Role[]> = {
   'users.manage': ['super_admin'],
   audit: ['super_admin'],
   'discount.approve': ['super_admin', 'store_admin', 'store_manager'],
+  'roles.manage': ['super_admin'],
 }
 
-export function can(role: Role | undefined | null, permission: Permission) {
-  if (!role) return false
-  return MATRIX[permission].includes(role)
+export interface PermissionInfo {
+  key: Permission
+  label: string
+  group: string
+  /** Réservé au Super Admin : jamais accordé à un autre rôle ni à une personne. */
+  reserved: boolean
+  /** Accordé à tous, non décochable. */
+  always: boolean
+}
+
+/** Droits réservés au Super Admin (identique à Permissions::RESERVED côté API). */
+export const RESERVED: Permission[] = ['users.manage', 'stores.edit', 'audit', 'roles.manage']
+/** Droits accordés à tous les rôles. */
+export const ALWAYS: Permission[] = ['dashboard', 'products.view']
+
+const LABELS: [Permission, string, string][] = [
+  ['dashboard', 'Tableau de bord', 'Pilotage'],
+  ['analytics', 'Rapports, bilan du jour et exports', 'Pilotage'],
+  ['pos', 'Caisse : encaisser', 'Ventes'],
+  ['sales.view', 'Historique des ventes', 'Ventes'],
+  ['discount.approve', 'Autoriser les remises de plus de 15 %', 'Ventes'],
+  ['products.view', 'Catalogue : consulter', 'Catalogue'],
+  ['products.edit', 'Catalogue : créer et modifier', 'Catalogue'],
+  ['catalog.settings', 'Catégories et fournisseurs', 'Catalogue'],
+  ['inventory.view', 'Stock : consulter (et mouvements)', 'Stock'],
+  ['inventory.move', 'Stock : entrées de marchandise', 'Stock'],
+  ['inventory.adjust', 'Stock : ajustements (casse, perte…) et seuils', 'Stock'],
+  ['transfers.view', 'Transferts : consulter', 'Transferts'],
+  ['transfers.create', 'Transferts : expédier et annuler', 'Transferts'],
+  ['transfers.receive', 'Transferts : réceptionner', 'Transferts'],
+  ['reports.daily.view', 'Déclarations : consulter', 'Déclarations'],
+  ['reports.daily.edit', 'Déclarations : saisir et envoyer', 'Déclarations'],
+  ['reports.daily.validate', 'Déclarations : valider ou rejeter', 'Déclarations'],
+  ['stores.view', 'Boutiques : consulter', 'Administration'],
+  ['stores.edit', 'Boutiques : créer et modifier', 'Administration'],
+  ['users.view', 'Utilisateurs : consulter', 'Administration'],
+  ['users.manage', 'Utilisateurs : créer, modifier, supprimer', 'Administration'],
+  ['audit', 'Journal d’audit', 'Administration'],
+  ['roles.manage', 'Rôles et droits', 'Administration'],
+]
+
+/** Catalogue des droits, dans l'ordre d'affichage (mêmes libellés que l'API). */
+export const PERMISSION_CATALOG: PermissionInfo[] = LABELS.map(([key, label, group]) => ({
+  key,
+  label,
+  group,
+  reserved: RESERVED.includes(key),
+  always: ALWAYS.includes(key),
+}))
+
+export const PERMISSION_LABEL = Object.fromEntries(LABELS.map(([k, l]) => [k, l])) as Record<Permission, string>
+
+export type RoleMatrix = Record<Role, Permission[]>
+export type Overrides = Partial<Record<Permission, boolean>>
+
+/** Matrice par défaut, par rôle. */
+export function defaultRoleMatrix(): RoleMatrix {
+  return Object.fromEntries(
+    ROLES.map((r) => [r, PERMISSION_CATALOG.map((p) => p.key).filter((k) => DEFAULT_MATRIX[k].includes(r))]),
+  ) as RoleMatrix
+}
+
+/** Droits effectifs : (rôle ∪ ajoutés) − retirés − réservés ; Super Admin : tout. */
+export function effectivePermissions(role: Role, matrix: RoleMatrix, overrides: Overrides = {}): Permission[] {
+  const all = PERMISSION_CATALOG.map((p) => p.key)
+  if (role === 'super_admin') return all
+  const set = new Set<Permission>(matrix[role] ?? [])
+  for (const [k, granted] of Object.entries(overrides) as [Permission, boolean][]) {
+    if (granted) set.add(k)
+    else set.delete(k)
+  }
+  RESERVED.forEach((k) => set.delete(k))
+  ALWAYS.forEach((k) => set.add(k))
+  return all.filter((k) => set.has(k))
+}
+
+/** Ne garde que les différences avec le rôle (mêmes règles que Permissions::normalize). */
+export function normalizeOverrides(role: Role, matrix: RoleMatrix, overrides: Overrides): Overrides {
+  if (role === 'super_admin') return {}
+  const rolePerms = matrix[role] ?? []
+  const out: Overrides = {}
+  for (const [k, granted] of Object.entries(overrides) as [Permission, boolean | undefined][]) {
+    if (granted === undefined || !(k in DEFAULT_MATRIX) || RESERVED.includes(k) || ALWAYS.includes(k)) continue
+    if (granted !== rolePerms.includes(k)) out[k] = granted
+  }
+  return out
+}
+
+type WithRights = { role: Role; permissions?: Permission[] }
+
+/** Le droit est-il accordé ? Utilise les droits effectifs renvoyés par l'API, sinon la matrice par défaut. */
+export function can(user: WithRights | null | undefined, permission: Permission) {
+  if (!user) return false
+  if (user.permissions) return user.permissions.includes(permission)
+  return DEFAULT_MATRIX[permission].includes(user.role)
 }
 
 /** Rôles qu'un utilisateur peut attribuer : réservé au Super Admin. */
