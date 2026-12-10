@@ -61,7 +61,7 @@ final class SalesSettings
         return $activeOnly ? $all->where('is_active', true)->values() : $all;
     }
 
-    /** @return array<string, list<string>> modes retirés, par boutique */
+    /** @return array<string, list<string>> modes retirés, par boutique (opérateurs dans l'ordre de la caisse, puis cash, card) */
     public static function exclusions(): array
     {
         return self::memo()['exclusions'];
@@ -129,13 +129,20 @@ final class SalesSettings
         if (app()->bound(self::MEMO)) {
             return app(self::MEMO);
         }
+        $providers = PaymentProvider::orderBy('sort')->orderBy('name')->get();
+        // Ordre stable quelle que soit la base : opérateurs (ordre de la caisse), puis Espèces, Carte
+        $rank = array_flip(array_merge($providers->pluck('code')->all(), ['cash', 'card']));
         $exclusions = [];
         foreach (DB::table('store_payment_exclusions')->get() as $row) {
             $exclusions[$row->store_id][] = $row->mode;
         }
+        foreach ($exclusions as &$modes) {
+            usort($modes, fn ($a, $b) => ($rank[$a] ?? 999) <=> ($rank[$b] ?? 999) ?: strcmp($a, $b));
+        }
+        unset($modes);
         $memo = [
             'settings' => DB::table('settings')->pluck('value', 'key')->map(fn ($v) => json_decode($v, true))->all(),
-            'providers' => PaymentProvider::orderBy('sort')->orderBy('name')->get(),
+            'providers' => $providers,
             'exclusions' => $exclusions,
         ];
         app()->instance(self::MEMO, $memo);

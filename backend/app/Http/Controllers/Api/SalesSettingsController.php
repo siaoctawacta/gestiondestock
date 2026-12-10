@@ -139,16 +139,11 @@ class SalesSettingsController extends Controller
     /** @return array<string, mixed> */
     public static function payload(): array
     {
-        $exclusions = [];
-        foreach (SalesSettings::exclusions() as $storeId => $modes) {
-            $exclusions[$storeId] = self::ordered($modes);
-        }
-
         return [
             'discount' => ['supervisor_threshold' => SalesSettings::threshold(), 'max' => SalesSettings::max()],
             'methods' => ['cash' => SalesSettings::cashEnabled(), 'card' => SalesSettings::cardEnabled()],
             'providers' => SalesSettings::providers()->map(fn ($p) => self::provider($p))->values()->all(),
-            'exclusions' => (object) $exclusions,
+            'exclusions' => (object) SalesSettings::exclusions(),
         ];
     }
 
@@ -156,15 +151,6 @@ class SalesSettingsController extends Controller
     private static function provider(PaymentProvider $p): array
     {
         return ['code' => $p->code, 'name' => $p->name, 'color' => $p->color, 'is_active' => (bool) $p->is_active, 'sort' => (int) $p->sort];
-    }
-
-    /** Ordre d'affichage : opérateurs (dans l'ordre de la caisse), puis Espèces, Carte. */
-    private static function ordered(array $modes): array
-    {
-        $rank = array_flip(array_merge(SalesSettings::providers()->pluck('code')->all(), ['cash', 'card']));
-        usort($modes, fn ($a, $b) => ($rank[$a] ?? 999) <=> ($rank[$b] ?? 999));
-
-        return $modes;
     }
 
     /** Applique le changement puis vérifie que chaque boutique (ouverte ou fermée) garde un mode de paiement ; sinon tout est annulé. */
