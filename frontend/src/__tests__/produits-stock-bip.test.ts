@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { demoApi, reloadDemoData, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import { DEFAULT_MATRIX, PERMISSION_CATALOG } from '@/lib/permissions'
-import type { Store } from '@/types'
+import type { InventoryItem, Product, Store } from '@/types'
+import { productStock } from '@/lib/analytics'
 
 const ADMIN = 'admin@mmcg.tg'
 const STORE_ADMIN = 'admin.boutique@mmcg.tg'
@@ -83,5 +84,33 @@ describe('Bip des opérations et Repartir à zéro — mode démo', () => {
     reloadDemoData()
     await as(ADMIN)
     expect(await demoApi.listProducts()).toEqual([])
+  })
+})
+
+describe('État du stock d’un produit (écran Produits)', () => {
+  const p = { id: 'p1', min_stock_level: 5 } as Product
+  const row = (store: string, quantity: number): InventoryItem => ({
+    id: store, store_id: store, product_id: 'p1', quantity, min_stock_level: null, updated_at: '',
+  })
+  it('un produit sans ligne de stock dans la boutique n’est pas compté en rupture (comme la carte Ruptures)', () => {
+    const st = productStock(p, [])
+    expect(st.out).toBe(false)
+    expect(st.low).toBe(false)
+    expect(st.quantity).toBe(0)
+  })
+  it('vue réseau : rupture dans une seule boutique sur deux → nombre de boutiques en rupture', () => {
+    const st = productStock(p, [row('A', 50), row('B', 0)])
+    expect(st.out).toBe(true)
+    expect(st.outStores).toBe(1)
+    expect(st.stores).toBe(2)
+    expect(st.quantity).toBe(50)
+  })
+})
+
+describe('Ancienne adresse /inventory', () => {
+  it('n’exige aucun droit propre : elle renvoie vers Produits, qui décide', async () => {
+    const { GUARDED_ROUTES } = await import('@/App')
+    expect(GUARDED_ROUTES.find(([path]) => path === '/inventory')).toBeUndefined()
+    expect(GUARDED_ROUTES.find(([path]) => path === '/products')?.[1]).toBe('products.view')
   })
 })

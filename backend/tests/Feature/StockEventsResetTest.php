@@ -56,6 +56,14 @@ class StockEventsResetTest extends TestCase
         ])->assertCreated();
     }
 
+    /** Les mouvements ne sont annoncés qu'après quelques secondes (transactions validées). */
+    private function poll(string $key, ?array $cursor = null): array
+    {
+        $this->travel(5)->seconds();
+
+        return $this->as($key)->getJson('/api/stock-events'.($cursor ? '?'.http_build_query($cursor) : ''))->assertOk()->json();
+    }
+
     private function sell(Store $s, int $qty): void
     {
         $p = $this->p1->fresh();
@@ -68,7 +76,7 @@ class StockEventsResetTest extends TestCase
     public function test_first_call_returns_cursor_only(): void
     {
         $this->entry($this->agb, 5);
-        $r = $this->as('caisseagb')->getJson('/api/stock-events')->assertOk()->json();
+        $r = $this->poll('caisseagb');
         $this->assertSame([], $r['events']);
         $this->assertNotNull($r['cursor']['id']);
     }
@@ -78,14 +86,14 @@ class StockEventsResetTest extends TestCase
         $cursor = $this->as('admin')->getJson('/api/stock-events')->json('cursor');
         $this->entry($this->agb, 7);
         $this->sell($this->agb, 2);
-        $r = $this->as('admin')->getJson('/api/stock-events?'.http_build_query($cursor))->assertOk()->json();
+        $r = $this->poll('admin', $cursor);
         $this->assertSame(['entry', 'sale'], array_column($r['events'], 'type'));
         $this->assertSame([7, -2], array_column($r['events'], 'quantity'));
         $this->assertSame($this->p1->name, $r['events'][0]['product_name']);
         $this->assertSame($this->agb->name, $r['events'][0]['store_name']);
         $this->assertSame('Admin Test', $r['events'][0]['user_name']);
         $this->assertSame($this->u['admin']->id, $r['events'][0]['user_id']);
-        $again = $this->as('admin')->getJson('/api/stock-events?'.http_build_query($r['cursor']))->json();
+        $again = $this->poll('admin', $r['cursor']);
         $this->assertSame([], $again['events']);
     }
 
@@ -94,7 +102,7 @@ class StockEventsResetTest extends TestCase
         $cursor = $this->as('caisseagb')->getJson('/api/stock-events')->json('cursor');
         $this->entry($this->cac, 3);
         $this->entry($this->agb, 4);
-        $r = $this->as('caisseagb')->getJson('/api/stock-events?'.http_build_query($cursor))->assertOk()->json();
+        $r = $this->poll('caisseagb', $cursor);
         $this->assertSame([4], array_column($r['events'], 'quantity'));
     }
 
@@ -102,14 +110,32 @@ class StockEventsResetTest extends TestCase
     {
         $cursor = $this->as('admin')->getJson('/api/stock-events')->json('cursor');
         $this->entry($this->agb, 1);
-        $first = $this->as('admin')->getJson('/api/stock-events?'.http_build_query($cursor))->json();
+        $first = $this->poll('admin', $cursor);
         $this->entry($this->agb, 2);
-        DB::table('stock_movements')->update(['created_at' => '2026-12-10 10:00:00']);
-        $c = ['since' => '2026-12-10 10:00:00', 'id' => $first['cursor']['id']];
-        $r = $this->as('admin')->getJson('/api/stock-events?'.http_build_query($c))->json();
+        $t = now()->subMinute()->format('Y-m-d H:i:s');
+        DB::table('stock_movements')->update(['created_at' => $t]);
+        $c = ['since' => $t, 'id' => $first['cursor']['id']];
+        $r = $this->poll('admin', $c);
         $ids = DB::table('stock_movements')->orderBy('id')->pluck('id')->all();
         $expected = array_values(array_filter($ids, fn ($id) => strcmp($id, $first['cursor']['id']) > 0));
         $this->assertSame($expected, array_column($r['events'], 'id'));
+    }
+
+    public function test_an_earlier_movement_committed_late_is_not_lost(): void
+    {
+        $cursor = $this->as('admin')->getJson('/api/stock-events')->json('cursor');
+        $this->entry($this->agb, 3);
+        $first = $this->as('admin')->getJson('/api/stock-events?'.http_build_query($cursor))->json();
+        // Une vente commencée avant l'entrée mais validée après : created_at plus ancien, id plus petit.
+        $b = (array) DB::table('stock_movements')->orderByDesc('created_at')->orderByDesc('id')->first();
+        $late = array_merge($b, ['id' => '00000000-0000-7000-8000-000000000001', 'created_at' => now()->subSecond()->format('Y-m-d H:i:s'), 'quantity' => -1, 'type' => 'sale']);
+        DB::table('stock_movements')->insert($late);
+        $this->travel(5)->seconds();
+        $second = $this->as('admin')->getJson('/api/stock-events?'.http_build_query($first['cursor']))->json();
+        $seen = array_merge(array_column($first['events'], 'id'), array_column($second['events'], 'id'));
+        $this->assertContains($late['id'], $seen);
+        $this->assertContains($b['id'], $seen);
+        $this->assertSame(count($seen), count(array_unique($seen)));
     }
 
     public function test_reset_is_reserved_and_guarded(): void

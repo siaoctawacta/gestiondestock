@@ -203,14 +203,16 @@ export function stockStats(inventory: InventoryItem[], products: Map<string, Pro
 
 /**
  * Stock d'un produit sur les lignes données (boutique choisie ou périmètre) : quantité totale,
- * au moins une boutique en rupture (out) ou sous le seuil (low). Sans ligne : rupture.
+ * au moins une boutique en rupture (out, avec leur nombre outStores sur stores) ou sous le seuil (low).
+ * Même règle que la carte « Ruptures » (stockStats) : sans ligne de stock, pas de rupture comptée.
  */
 export function productStock(p: Product, inventory: InventoryItem[]) {
   const rows = inventory.filter((i) => i.product_id === p.id)
   const quantity = rows.reduce((n, i) => n + i.quantity, 0)
-  const out = rows.length === 0 || rows.some((i) => i.quantity <= 0)
+  const outStores = rows.filter((i) => i.quantity <= 0).length
+  const out = outStores > 0
   const low = !out && rows.some((i) => i.quantity <= effectiveMin(i, p))
-  return { quantity, out, low }
+  return { quantity, out, low, outStores, stores: rows.length }
 }
 
 /** Rotation : unités vendues sur la période / stock moyen (approx. stock actuel). */

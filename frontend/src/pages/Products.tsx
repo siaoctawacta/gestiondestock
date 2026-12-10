@@ -289,7 +289,13 @@ function IconAction({ label, danger, onClick, children }: { label: string; dange
 }
 
 function StockState({ st }: { st?: ReturnType<typeof productStock> }) {
-  if (!st || st.out) return <Badge variant="danger" dot>Rupture</Badge>
+  if (!st || st.stores === 0) return <Badge variant="neutral">Non stocké</Badge>
+  if (st.out)
+    return (
+      <Badge variant="danger" dot>
+        {st.stores > 1 && st.outStores < st.stores ? `Rupture (${st.outStores} bout.)` : 'Rupture'}
+      </Badge>
+    )
   if (st.low) return <Badge variant="warning" dot>Faible</Badge>
   return <Badge variant="success" dot>OK</Badge>
 }

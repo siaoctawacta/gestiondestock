@@ -70,16 +70,20 @@ class StockController extends Controller
     public function events(Request $request): JsonResponse
     {
         $scope = Permissions::storeScope($request->user());
-        $base = StockMovement::query()->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope));
+        // Délai de 3 s : un mouvement n'est visible qu'à la validation de sa transaction ; une vente commencée
+        // avant une entrée peut être validée après elle. On attend qu'il soit « posé » pour ne rien perdre.
+        $settled = now()->subSeconds(self::EVENTS_SETTLE_SECONDS)->format('Y-m-d H:i:s');
+        $base = StockMovement::query()->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
+            ->where('created_at', '<=', $settled);
         $since = $request->query('since');
         $after = (string) $request->query('id', '');
-        if (! is_string($since) || $since === '') {
+        if (! is_string($since) || strtotime($since) === false) {
             $last = (clone $base)->orderByDesc('created_at')->orderByDesc('id')->first();
 
             return response()->json(['cursor' => ['since' => self::cursorTime($last?->created_at), 'id' => $last?->id ?? ''], 'events' => []]);
         }
         $rows = (clone $base)
-            ->where(fn ($q) => $q->where('created_at', '>', $since)->orWhere(fn ($w) => $w->where('created_at', $since)->where('id', '>', $after)))
+            ->where(fn ($q) => $q->where('created_at', '>', $since)->when($after !== '', fn ($o) => $o->orWhere(fn ($w) => $w->where('created_at', $since)->where('id', '>', $after))))
             ->orderBy('created_at')->orderBy('id')->limit(50)
             ->with(['product:id,name', 'store:id,name', 'user:id,first_name,last_name'])->get();
         $last = $rows->last();
@@ -100,6 +104,8 @@ class StockController extends Controller
             ])->values(),
         ]);
     }
+
+    private const EVENTS_SETTLE_SECONDS = 3;
 
     private static function cursorTime(mixed $t): string
     {
