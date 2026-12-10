@@ -385,4 +385,121 @@ class CustomersTest extends TestCase
         $net = ($p->selling_price * 2 - 5000) / (1 + $p->vat_rate / 100);
         $this->assertEquals(round($net - $p->purchase_price * 2), $s['total']['margin']);
     }
+
+    /* ------------------------------------------------------------ Task 3 : API Clients */
+
+    /** Deux clients : Kossi achète à AGB (2 fois), Afi seulement à CAC ; Yao est créé à AGB sans achat. */
+    private function threeCustomers(): array
+    {
+        $this->as('caisseagb');
+        $this->sell(['customer' => ['phone' => '90112233', 'name' => 'Kossi', 'contact_consent' => true]])->assertCreated();
+        $this->sell(['customer' => ['phone' => '90112233'], 'q' => 2])->assertCreated();
+        $this->as('caissecac')->sell(['store' => $this->cac, 'customer' => ['phone' => '91000000', 'name' => 'Afi']])->assertCreated();
+        $this->as('storeadmin')->postJson('/api/customers', ['phone' => '92 00 00 00', 'name' => 'Yao'])->assertCreated();
+
+        return [$this->customer('22890112233'), $this->customer('22891000000'), $this->customer('22892000000')];
+    }
+
+    public function test_customer_list_scope_and_aggregates(): void
+    {
+        [$kossi, $afi, $yao] = $this->threeCustomers();
+        $price = $this->product()->selling_price;
+
+        $rows = collect($this->as('respagb')->getJson('/api/customers')->assertOk()->json());
+        $this->assertEqualsCanonicalizing(['Kossi', 'Yao'], $rows->pluck('name')->all());
+        $k = $rows->firstWhere('name', 'Kossi');
+        $this->assertSame('22890112233', $k['phone']);
+        $this->assertSame(2, $k['purchases']);
+        $this->assertEquals($price * 3, $k['total_spent']);
+        $this->assertNotNull($k['last_purchase_at']);
+        $this->assertTrue($k['contact_consent']);
+        $this->assertSame(0, $rows->firstWhere('name', 'Yao')['purchases']);
+
+        $all = collect($this->as('admin')->getJson('/api/customers')->assertOk()->json());
+        $this->assertCount(3, $all);
+        $this->assertSame(['Kossi'], collect($this->getJson('/api/customers?consent=1')->json())->pluck('name')->all());
+        $this->assertSame(['Afi'], collect($this->getJson('/api/customers?store_id='.$this->cac->id)->json())->pluck('name')->all());
+        $this->assertSame(['Kossi'], collect($this->getJson('/api/customers?q=9011')->json())->pluck('name')->all());
+        $this->assertSame(['Afi'], collect($this->getJson('/api/customers?q=af')->json())->pluck('name')->all());
+
+        // Fiche : ventes du périmètre seulement
+        $this->as('respagb')->getJson('/api/customers/'.$afi->id)->assertNotFound();
+        $this->getJson('/api/customers?store_id='.$this->cac->id)->assertForbidden();
+        $fiche = $this->getJson('/api/customers/'.$kossi->id)->assertOk()->json();
+        $this->assertCount(2, $fiche['sales']);
+        $this->assertSame('22890112233', $fiche['sales'][0]['customer']['phone']);
+        $this->assertSame([], $fiche['points_history']);
+    }
+
+    public function test_cashier_only_gets_lookup(): void
+    {
+        [$kossi] = $this->threeCustomers();
+        $this->as('caisseagb');
+        $this->getJson('/api/customers')->assertForbidden();
+        $this->getJson('/api/customers/'.$kossi->id)->assertForbidden();
+        $this->postJson('/api/customers', ['phone' => '93000000'])->assertForbidden();
+        $this->getJson('/api/customers/lookup?phone=90 11 22 33')->assertOk()
+            ->assertExactJson(['found' => true, 'name' => 'Kossi', 'points' => 0, 'contact_consent' => true]);
+        // Client d'une autre boutique : trouvé aussi (la caisse sert tout le réseau)
+        $this->getJson('/api/customers/lookup?phone=91000000')->assertOk()->assertJsonPath('found', true);
+        $this->getJson('/api/customers/lookup?phone=98000000')->assertOk()->assertExactJson(['found' => false]);
+        $this->getJson('/api/customers/lookup?phone=12')->assertStatus(422);
+        $this->as('respagb')->getJson('/api/customers/lookup?phone=90112233')->assertOk();
+    }
+
+    public function test_edit_and_duplicates(): void
+    {
+        [$kossi, $afi] = $this->threeCustomers();
+        $this->as('storeadmin');
+        $this->putJson('/api/customers/'.$kossi->id, ['phone' => '90112233', 'name' => 'Kossi Mensah', 'contact_consent' => false])->assertOk()
+            ->assertJsonPath('name', 'Kossi Mensah')->assertJsonPath('contact_consent', false)->assertJsonPath('consent_at', null);
+        $this->putJson('/api/customers/'.$kossi->id, ['phone' => '92000000', 'name' => 'Kossi', 'contact_consent' => false])
+            ->assertStatus(422)->assertJsonPath('message', 'Ce numéro appartient déjà à un client');
+        $this->postJson('/api/customers', ['phone' => '+228 92 00 00 00'])
+            ->assertStatus(422)->assertJsonPath('message', 'Ce numéro appartient déjà à un client');
+        $this->postJson('/api/customers', ['phone' => '12'])->assertStatus(422)->assertJsonPath('message', 'Numéro de téléphone invalide');
+        $this->putJson('/api/customers/'.$afi->id, ['phone' => '91000000', 'name' => 'X1', 'contact_consent' => true])->assertNotFound();
+        $this->as('respagb')->putJson('/api/customers/'.$kossi->id, ['phone' => '90112233', 'name' => 'Z', 'contact_consent' => true])->assertForbidden();
+        $this->assertTrue(DB::table('audit_logs')->where('entity', 'customers')->where('entity_id', $kossi->id)->exists());
+    }
+
+    public function test_points_adjustment(): void
+    {
+        [$kossi] = $this->threeCustomers();
+        $this->as('storeadmin')->postJson("/api/customers/{$kossi->id}/points", ['delta' => 100, 'note' => 'Geste'])->assertForbidden();
+        $this->as('admin');
+        $this->postJson("/api/customers/{$kossi->id}/points", ['delta' => 100])->assertStatus(422);
+        $this->postJson("/api/customers/{$kossi->id}/points", ['delta' => 100, 'note' => 'Geste commercial'])->assertOk()->assertJsonPath('points', 100);
+        $this->postJson("/api/customers/{$kossi->id}/points", ['delta' => -1000, 'note' => 'Correction'])
+            ->assertStatus(422)->assertJsonPath('message', 'Le solde de points ne peut pas devenir négatif');
+        $fiche = $this->getJson('/api/customers/'.$kossi->id)->assertOk()->json();
+        $this->assertSame(100, $fiche['points']);
+        $this->assertSame(100, $fiche['points_history'][0]['delta']);
+        $this->assertSame('adjust', $fiche['points_history'][0]['reason']);
+        $this->assertSame('Geste commercial', $fiche['points_history'][0]['note']);
+        $this->assertSame('Admin Test', $fiche['points_history'][0]['user_name']);
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'POINTS')->where('entity_id', $kossi->id)->exists());
+    }
+
+    public function test_erase_personal_data(): void
+    {
+        [$kossi] = $this->threeCustomers();
+        $this->as('storeadmin')->postJson("/api/customers/{$kossi->id}/erase")->assertForbidden();
+        $this->as('admin')->postJson("/api/customers/{$kossi->id}/erase")->assertOk();
+        $kossi->refresh();
+        $this->assertNull($kossi->name);
+        $this->assertNotSame('22890112233', $kossi->phone);
+        $this->assertFalse($kossi->contact_consent);
+        $this->assertSame(0, $kossi->points);
+        $this->assertNotNull($kossi->erased_at);
+        $this->assertSame(2, Sale::where('customer_id', $kossi->id)->count());
+        $this->assertCount(2, collect($this->getJson('/api/customers')->json()));
+        $this->postJson("/api/customers/{$kossi->id}/erase")->assertNotFound();
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'ERASE')->where('entity_id', $kossi->id)->exists());
+
+        $this->as('caisseagb')->getJson('/api/customers/lookup?phone=90112233')->assertExactJson(['found' => false]);
+        $sale = $this->sell(['customer' => ['phone' => '90112233']])->assertCreated()->json();
+        $this->assertNotSame($kossi->id, $sale['customer']['id']);
+        $this->assertNull($sale['customer']['name']);
+    }
 }
