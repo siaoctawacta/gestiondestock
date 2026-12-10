@@ -6,6 +6,9 @@ import type {
   Customer,
   CustomerDetail,
   CustomerLookup,
+  CustomerContact,
+  ToCallList,
+  TopCustomer,
   DailyReport,
   InventoryItem,
   Product,
@@ -219,6 +222,10 @@ export const laravelApi: DataApi = {
   saveCustomer: ({ id, ...input }) => request<Customer>(id ? 'PUT' : 'POST', id ? `/customers/${id}` : '/customers', input),
   adjustCustomerPoints: (id, delta, note) => request<Customer>('POST', `/customers/${id}/points`, { delta, note }),
   eraseCustomer: (id) => request<void>('POST', `/customers/${id}/erase`),
+  listTopCustomers: (filter = {}) => request<TopCustomer[]>('GET', `/customers/top${qs({ period: filter.period, store_id: filter.store_id })}`),
+  listCustomersToCall: (filter = {}) => request<ToCallList>('GET', `/customers/to-call${qs({ store_id: filter.store_id })}`),
+  addCustomerContact: (id, input) => request<CustomerContact>('POST', `/customers/${id}/contacts`, input),
+  allowCustomerContact: (id) => request<Customer>('POST', `/customers/${id}/allow-contact`),
 
   /* ---------------- Déclarations ---------------- */
   listDailyReports: () => request<DailyReport[]>('GET', '/daily-reports'),

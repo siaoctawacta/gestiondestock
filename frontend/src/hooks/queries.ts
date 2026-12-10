@@ -5,7 +5,7 @@ import { api } from '@/data'
 import { useAuth } from '@/store/auth'
 import { errorMessage } from '@/lib/utils'
 import { can } from '@/lib/permissions'
-import type { CustomerFilter, ReturnsFilter, SalesFilter } from '@/types'
+import type { CustomerFilter, ReturnsFilter, SalesFilter, TopPeriod } from '@/types'
 
 export const qk = {
   stores: ['stores'] as const,
@@ -25,6 +25,8 @@ export const qk = {
   customers: (f: CustomerFilter = {}) => ['customers', f] as const,
   customer: (id: string) => ['customers', 'detail', id] as const,
   returns: (f: ReturnsFilter = {}) => ['returns', f] as const,
+  topCustomers: (f: { period?: TopPeriod; store_id?: string } = {}) => ['customers', 'top', f] as const,
+  toCall: (f: { store_id?: string } = {}) => ['customers', 'to-call', f] as const,
 }
 
 /** Correspondance table modifiée → requêtes à invalider (temps réel). */
@@ -46,6 +48,7 @@ export const TABLE_KEYS: Record<string, QueryKey[]> = {
   sales_settings: [qk.salesSettings],
   payment_providers: [qk.salesSettings],
   customers: [['customers'], ['sales']],
+  customer_contacts: [['customers']],
   sale_returns: [['returns'], ['sales'], ['customers'], qk.inventory, qk.movements, qk.dailyReports],
 }
 
@@ -69,6 +72,11 @@ export const useCustomers = (f: CustomerFilter = {}, enabled = true) =>
   useQuery({ queryKey: qk.customers(f), queryFn: () => api.listCustomers(f), enabled })
 export const useCustomer = (id: string | null) =>
   useQuery({ queryKey: qk.customer(id ?? ''), queryFn: () => api.getCustomer(id!), enabled: !!id })
+
+export const useTopCustomers = (f: { period?: TopPeriod; store_id?: string } = {}, enabled = true) =>
+  useQuery({ queryKey: qk.topCustomers(f), queryFn: () => api.listTopCustomers(f), enabled })
+export const useCustomersToCall = (f: { store_id?: string } = {}, enabled = true) =>
+  useQuery({ queryKey: qk.toCall(f), queryFn: () => api.listCustomersToCall(f), enabled })
 
 export const useStores = () => useQuery({ queryKey: qk.stores, queryFn: api.listStores })
 export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: api.listCategories })

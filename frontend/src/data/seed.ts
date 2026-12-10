@@ -2,6 +2,7 @@ import type {
   AppNotification,
   AuditLog,
   Category,
+  CustomerContact,
   DailyReport,
   InventoryItem,
   Payment,
@@ -43,7 +44,11 @@ export interface DemoDb {
   customer_points: DemoPointsRow[]
   /** Retours de produits (le client est joint à la lecture). */
   sale_returns: DemoReturn[]
+  /** Appels de relance (le nom de l'appelant est joint à la lecture). */
+  customer_contacts: DemoContact[]
 }
+
+export type DemoContact = Omit<CustomerContact, 'user_name'>
 
 export type DemoReturn = Omit<SaleReturn, 'customer'>
 
@@ -58,6 +63,8 @@ export interface DemoCustomer {
   created_by: string | null
   created_at: string
   erased_at: string | null
+  do_not_call_at: string | null
+  do_not_call_by: string | null
 }
 
 export interface DemoPointsRow {
@@ -73,7 +80,7 @@ export interface DemoPointsRow {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 11
+export const DB_VERSION = 12
 
 function rng(seed: number) {
   return () => {
@@ -372,6 +379,8 @@ export function buildSeed(): DemoDb {
     created_by: cashierOf[S[si]],
     created_at: iso(daysAgo(35 - n, 10)),
     erased_at: null,
+    do_not_call_at: null,
+    do_not_call_by: null,
   }))
   const customer_points: DemoPointsRow[] = []
   const recent = sales.filter((x) => x.created_at >= iso(daysAgo(30))).reverse()
@@ -421,6 +430,55 @@ export function buildSeed(): DemoDb {
         purchase_price: line.purchase_price, vat_rate: line.vat_rate, restock: true, refund_share: calc.shares[0] }],
     })
   }
+
+  /* ---------- Clients qui ne reviennent plus (achats anciens) et un appel de relance ---------- */
+  const goneDefs: [string, string, boolean, number, number[]][] = [
+    ['22890556677', 'Afiwa Ayité', true, 0, [150, 120, 75]],
+    ['22891667788', 'Yawo Dossa', true, 0, [130, 90]],
+    ['22892778899', 'Akossiwa Ahadji', true, 0, [110, 70]],
+    ['22893889900', 'Komlan Toussa', true, 0, [140, 100]],
+    ['22896990011', 'Elom Kudjo', false, 0, [120, 80]],
+    ['22897001122', 'Sélom Amédé', true, 1, [125, 85]],
+  ]
+  const oldProduct = products.find((p) => (qty[key(S[0], p.id)] ?? 0) > 20 && (qty[key(S[1], p.id)] ?? 0) > 20) ?? products[0]
+  goneDefs.forEach(([phone, name, consent, si, days], n) => {
+    const c: DemoCustomer = {
+      id: id('c057', customers.length + 1), phone, name, contact_consent: consent,
+      consent_at: consent ? iso(daysAgo(days[0], 10)) : null, points: 0, created_store_id: S[si], created_by: cashierOf[S[si]],
+      created_at: iso(daysAgo(days[0], 10)), erased_at: null, do_not_call_at: null, do_not_call_by: null,
+    }
+    customers.push(c)
+    days.forEach((d, k) => {
+      const t = computeSaleTotals([{ product_id: oldProduct.id, quantity: 1 + ((n + k) % 2) }], productMap, 0)
+      saleN++
+      const sale: Sale = {
+        id: id('5a1e', saleN), reference: `TK-${stores[si].code.slice(4)}-${String(saleN).padStart(6, '0')}`, store_id: S[si],
+        cashier_id: cashierOf[S[si]], subtotal: t.subtotal, discount_amount: t.discount_amount, tax_amount: t.tax_amount, total: t.total,
+        status: 'completed', created_at: iso(daysAgo(d, 11, 15)), items: t.items,
+        payments: [{ method: 'cash', provider: null, amount: t.total, amount_received: t.total, change_given: 0 }],
+        customer_id: c.id, points_used: 0, points_discount: 0, points_earned: Math.floor(t.total / loyalty.xof_per_point),
+      }
+      sales.push(sale)
+      c.points += sale.points_earned ?? 0
+      customer_points.push({
+        id: customer_points.length + 1, customer_id: c.id, sale_id: sale.id, delta: sale.points_earned ?? 0, balance_after: c.points,
+        reason: 'earn', note: null, user_id: sale.cashier_id, created_at: sale.created_at,
+      })
+      t.items.forEach((it) => {
+        qty[key(S[si], it.product_id)] -= it.quantity
+        movements.push({
+          id: id('70e3', ++mv), product_id: it.product_id, store_id: S[si], user_id: sale.cashier_id, type: 'sale',
+          quantity: -it.quantity, reason: null, lot_number: null, expiry_date: null, reference: sale.reference, created_at: sale.created_at,
+        })
+      })
+    })
+  })
+  sales.sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const komlan = customers.find((c) => c.phone === '22893889900')!
+  const customer_contacts: DemoContact[] = [{
+    id: id('ca11', 1), customer_id: komlan.id, store_id: S[0], user_id: respAgb.id, result: 'no_answer',
+    call_back_on: null, note: 'Messagerie, rappeler en fin de journée', created_at: iso(daysAgo(5, 17, 30)),
+  }]
 
   // Quelques ruptures / stocks faibles réalistes
   const lowSet: [number, number, number][] = [
@@ -621,5 +679,6 @@ export function buildSeed(): DemoDb {
     customers,
     customer_points,
     sale_returns,
+    customer_contacts,
   }
 }

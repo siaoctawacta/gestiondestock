@@ -14,6 +14,7 @@ export const DEFAULT_SALES_SETTINGS: SalesSettings = {
   exclusions: {},
   fields: { customer_phone: 'optional', customer_name: 'optional', mobile_money_reference: 'optional' },
   loyalty: { enabled: false, xof_per_point: 1000, point_value: 10, min_redeem: 100, supervisor_points: 500 },
+  relance: { inactive_days: 60 },
 }
 
 /** Mode Supabase : rien de nouveau à la caisse (champs masqués, fidélité inactive). */
@@ -27,6 +28,7 @@ export function withCustomerDefaults(s: SalesSettings): SalesSettings {
     ...s,
     fields: { ...DEFAULT_SALES_SETTINGS.fields, ...(s.fields ?? {}) },
     loyalty: { ...DEFAULT_SALES_SETTINGS.loyalty, ...(s.loyalty ?? {}) },
+    relance: { ...DEFAULT_SALES_SETTINGS.relance, ...(s.relance ?? {}) },
   }
 }
 

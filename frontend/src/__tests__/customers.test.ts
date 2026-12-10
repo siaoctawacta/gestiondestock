@@ -245,7 +245,7 @@ describe('Clients — mode démo', () => {
     expect((await demoApi.listCustomers({})).some((c) => c.name === 'Seulement Cacaveli')).toBe(true)
     await as(CAISSE_AGB)
     await expect(demoApi.listCustomers({})).rejects.toThrow()
-    expect(await demoApi.lookupCustomer('96000000')).toEqual({ found: true, name: 'Seulement Cacaveli', points: expect.any(Number), contact_consent: false })
+    expect(await demoApi.lookupCustomer('96000000')).toEqual({ found: true, name: 'Seulement Cacaveli', points: expect.any(Number), contact_consent: false, do_not_call: false })
     expect(await demoApi.lookupCustomer('98989898')).toEqual({ found: false })
     await as(RESP_AGB)
     await expect(demoApi.saveCustomer({ phone: '95000000', name: 'X', contact_consent: false })).rejects.toThrow()

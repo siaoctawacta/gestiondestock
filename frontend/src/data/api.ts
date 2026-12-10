@@ -10,6 +10,11 @@ import type {
   CustomerFilter,
   CustomerInput,
   CustomerLookup,
+  ContactInput,
+  CustomerContact,
+  ToCallList,
+  TopCustomer,
+  TopPeriod,
   Category,
   CreateSaleInput,
   CreateTransferInput,
@@ -131,6 +136,14 @@ export interface DataApi {
   adjustCustomerPoints(id: string, delta: number, note: string): Promise<Customer>
   /** Efface les données personnelles du client (Super Admin). */
   eraseCustomer(id: string): Promise<void>
+  /** Meilleurs clients rattachés au périmètre, montant net des retours sur la période (« Clients : consulter »). */
+  listTopCustomers(filter?: { period?: TopPeriod; store_id?: string }): Promise<TopCustomer[]>
+  /** Clients qui ne reviennent plus, à rappeler, et chiffres des appels. */
+  listCustomersToCall(filter?: { store_id?: string }): Promise<ToCallList>
+  /** Note un appel de relance (« Clients : appeler », client rattaché au périmètre). */
+  addCustomerContact(id: string, input: ContactInput): Promise<CustomerContact>
+  /** Lève le refus d'être appelé et redonne l'accord (« Clients : modifier »). */
+  allowCustomerContact(id: string): Promise<Customer>
 
   // Déclarations journalières
   listDailyReports(): Promise<DailyReport[]>

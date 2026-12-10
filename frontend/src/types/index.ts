@@ -177,6 +177,8 @@ export interface SalesSettings {
   exclusions: Record<string, string[]>
   fields: CashierFields
   loyalty: LoyaltySettings
+  /** Relance : un client est à rappeler après ce nombre de jours sans achat (15 à 365). */
+  relance: { inactive_days: number }
 }
 
 export interface SalesSettingsInput {
@@ -186,6 +188,7 @@ export interface SalesSettingsInput {
   card: boolean
   fields?: CashierFields
   loyalty?: LoyaltySettings
+  relance?: { inactive_days: number }
 }
 
 /** Client vu sur une vente : téléphone masqué pour qui n'a pas « Clients : consulter ». */
@@ -203,6 +206,8 @@ export interface Customer {
   phone: string
   contact_consent: boolean
   consent_at: string | null
+  /** Le client a demandé à ne plus être appelé (levé seulement par « Clients : modifier »). */
+  do_not_call_at?: string | null
   points: number
   created_store_id: string | null
   created_at: string
@@ -224,6 +229,75 @@ export interface PointsEntry {
 export interface CustomerDetail extends Customer {
   sales: Sale[]
   points_history: PointsEntry[]
+  /** Appels de relance, du plus récent au plus ancien. */
+  contacts: CustomerContact[]
+  do_not_call_by_name: string | null
+}
+
+export type ContactResult = 'reached' | 'no_answer' | 'call_back' | 'do_not_call'
+
+export const CONTACT_RESULT_LABEL: Record<ContactResult, string> = {
+  reached: 'Joint',
+  no_answer: 'Pas de réponse',
+  call_back: 'À rappeler',
+  do_not_call: 'Ne souhaite plus être appelé',
+}
+
+/** Appel de relance noté par un responsable. */
+export interface CustomerContact {
+  id: string
+  customer_id: string
+  /** Boutique de rattachement du client au moment de l'appel. */
+  store_id: string
+  user_id: string | null
+  user_name: string | null
+  result: ContactResult
+  /** Date de rappel (AAAA-MM-JJ), seulement pour « À rappeler ». */
+  call_back_on: string | null
+  note: string | null
+  created_at: string
+}
+
+export interface ContactInput {
+  result: ContactResult
+  note: string | null
+  call_back_on: string | null
+}
+
+export type TopPeriod = '3m' | '6m' | '12m' | 'all'
+
+/** Meilleur client : achats et montant net des retours sur la période. */
+export interface TopCustomer extends Customer {
+  rank: number
+  /** Boutique de rattachement (dernier achat). */
+  store_id: string
+  period_purchases: number
+  period_amount: number
+  basket: number
+}
+
+/** Client qui ne revient plus, à rappeler. */
+export interface CustomerToCall extends Customer {
+  store_id: string
+  days_since: number
+  /** 1 : à rappeler (date venue), 2 : pas de réponse, 3 : les autres. */
+  group: 1 | 2 | 3
+  last_contact: CustomerContact | null
+}
+
+/** Appels des 30 derniers jours et clients revenus acheter dans les 30 jours suivant l'appel. */
+export interface ToCallStats {
+  calls: number
+  reached: number
+  returned: number
+  returned_amount: number
+  callable: number
+  lost_without_consent: number
+}
+
+export interface ToCallList {
+  customers: CustomerToCall[]
+  stats: ToCallStats
 }
 
 export interface CustomerFilter {
@@ -245,6 +319,8 @@ export interface CustomerLookup {
   name?: string | null
   points?: number
   contact_consent?: boolean
+  /** Le client a demandé à ne plus être appelé : la caisse ne peut pas cocher l'accord. */
+  do_not_call?: boolean
 }
 
 export interface Payment {

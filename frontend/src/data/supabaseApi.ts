@@ -11,11 +11,15 @@ import type {
   PaymentProviderInfo,
   Customer,
   CustomerDetail,
+  CustomerContact,
+  ToCallList,
+  TopCustomer,
   SalesSettings,
 } from '@/types'
 import { DEFAULT_SALES_SETTINGS, HIDDEN_FIELDS } from '@/lib/salesSettings'
 
 const CUSTOMERS_LARAVEL_ONLY = 'Le fichier clients n’est disponible qu’avec l’API Laravel.'
+const RELANCE_LARAVEL_ONLY = 'La relance des clients n’est disponible qu’avec l’API Laravel.'
 const SETTINGS_LARAVEL_ONLY = 'Les paramètres de la caisse ne sont modifiables qu’avec l’API Laravel.'
 const UNSUPPORTED_RIGHTS = 'Le réglage des droits n’est disponible qu’avec l’API Laravel.'
 
@@ -236,6 +240,18 @@ export const supabaseApi: DataApi = {
   },
   async eraseCustomer(): Promise<void> {
     throw new Error(CUSTOMERS_LARAVEL_ONLY)
+  },
+  async listTopCustomers(): Promise<TopCustomer[]> {
+    return []
+  },
+  async listCustomersToCall(): Promise<ToCallList> {
+    return { customers: [], stats: { calls: 0, reached: 0, returned: 0, returned_amount: 0, callable: 0, lost_without_consent: 0 } }
+  },
+  async addCustomerContact(): Promise<CustomerContact> {
+    throw new Error(RELANCE_LARAVEL_ONLY)
+  },
+  async allowCustomerContact(): Promise<Customer> {
+    throw new Error(RELANCE_LARAVEL_ONLY)
   },
   async saveSalesSettings(): Promise<SalesSettings> {
     throw new Error(SETTINGS_LARAVEL_ONLY)
