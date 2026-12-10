@@ -760,6 +760,8 @@ export const demoApi: DataApi = {
     const map = new Map(db.products.map((p) => [p.id, p]))
     const t = computeSaleTotals(input.items, map, input.discount_amount)
     if (!t.items.length) throw new Error('Le panier est vide.')
+    if (input.payments.some((p) => p.method === 'mobile_money' && p.provider && !['mixx', 'moov'].includes(p.provider)))
+      throw new Error('Opérateur Mobile Money non reconnu : Mixx by Yas ou Moov Money.')
     const pct = discountPercent(t.subtotal, t.discount_amount)
     if (pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user, 'discount.approve')) {
       const sup = db.users.find((u) => u.id === input.supervisor_id)

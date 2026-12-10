@@ -78,6 +78,21 @@ class StockProTest extends TestCase
         ]);
     }
 
+    public function test_mobile_money_operators_are_mixx_by_yas_and_moov_money(): void
+    {
+        $p = $this->product(0);
+        $pay = fn (string $provider) => $this->postJson('/api/sales', [
+            'store_id' => $this->agb->id, 'items' => [['product_id' => $p->id, 'quantity' => 1]], 'discount_amount' => 0,
+            'payments' => [['method' => 'mobile_money', 'provider' => $provider, 'amount' => $p->selling_price]],
+        ]);
+        $this->as('caisseagb');
+        $pay('mixx')->assertCreated()->assertJsonPath('payments.0.provider', 'mixx');
+        $pay('moov')->assertCreated()->assertJsonPath('payments.0.provider', 'moov');
+        foreach (['wave', 'orange_money', 'mtn'] as $old) {
+            $pay($old)->assertStatus(422);
+        }
+    }
+
     /* ------------------------------------------------------------ Authentification */
 
     public function test_login_returns_token_and_profile_and_rejects_bad_password(): void

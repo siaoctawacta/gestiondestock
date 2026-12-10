@@ -136,7 +136,8 @@ export interface Transfer {
 }
 
 export type PaymentMethod = 'cash' | 'mobile_money' | 'card'
-export type MobileProvider = 'wave' | 'orange_money' | 'mtn'
+/** Opérateurs Mobile Money du Togo. wave, orange_money et mtn : anciennes ventes uniquement. */
+export type MobileProvider = 'mixx' | 'moov' | 'wave' | 'orange_money' | 'mtn'
 
 export interface Payment {
   method: PaymentMethod

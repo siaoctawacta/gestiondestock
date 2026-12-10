@@ -245,7 +245,7 @@ export function buildSeed(): DemoDb {
   const sales: Sale[] = []
   let saleN = 0
   const methods: Payment['method'][] = ['cash', 'cash', 'cash', 'mobile_money', 'mobile_money', 'card']
-  const providers = ['wave', 'orange_money', 'mtn'] as const
+  const providers = ['mixx', 'moov'] as const
   const popular = products.map((_, i) => (i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1))
   const weighted = products.flatMap((p, i) => Array(popular[i]).fill(p.id) as string[])
 

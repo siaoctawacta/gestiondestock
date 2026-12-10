@@ -29,3 +29,23 @@ describe('WhatsApp en mode démo', () => {
     await expect(demoApi.getWhatsAppStatus()).rejects.toThrow()
   })
 })
+
+describe('Mobile Money (Togo) en mode démo', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetDemoData()
+  })
+
+  it('accepte Mixx by Yas et Moov Money, refuse les anciens opérateurs', async () => {
+    const me = await demoApi.signIn('caisse.agbalepedo@mmcg.tg', DEMO_PASSWORD)
+    const p = (await demoApi.listProducts())[0]
+    const pay = (provider: string) =>
+      demoApi.createSale({
+        store_id: me.store_id!, items: [{ product_id: p.id, quantity: 1 }], discount_amount: 0,
+        payments: [{ method: 'mobile_money', provider: provider as never, amount: p.selling_price, amount_received: null, change_given: null }],
+      })
+    await expect(pay('mixx')).resolves.toBeTruthy()
+    await expect(pay('moov')).resolves.toBeTruthy()
+    await expect(pay('wave')).rejects.toThrow('Opérateur Mobile Money')
+  })
+})

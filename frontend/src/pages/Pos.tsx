@@ -452,9 +452,8 @@ const METHODS: { key: PaymentMethod; label: string; icon: typeof Banknote }[] = 
   { key: 'card', label: 'Carte', icon: CreditCard },
 ]
 const PROVIDERS: { key: MobileProvider; label: string; cls: string }[] = [
-  { key: 'wave', label: 'Wave', cls: 'bg-sky-500' },
-  { key: 'orange_money', label: 'Orange Money', cls: 'bg-orange-500' },
-  { key: 'mtn', label: 'MTN MoMo', cls: 'bg-yellow-400' },
+  { key: 'mixx', label: 'Mixx by Yas', cls: 'bg-yellow-400' },
+  { key: 'moov', label: 'Moov Money', cls: 'bg-blue-600' },
 ]
 
 function PaymentDialog({
@@ -469,7 +468,7 @@ function PaymentDialog({
   onConfirm: (payments: Payment[]) => Promise<void>
 }) {
   const [method, setMethod] = useState<PaymentMethod>('cash')
-  const [provider, setProvider] = useState<MobileProvider>('wave')
+  const [provider, setProvider] = useState<MobileProvider>('mixx')
   const [received, setReceived] = useState('')
   const [txRef, setTxRef] = useState('')
   const [busy, setBusy] = useState(false)
@@ -564,7 +563,7 @@ function PaymentDialog({
           )}
           {method === 'mobile_money' && (
             <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {PROVIDERS.map((p) => (
                   <button
                     key={p.key}
