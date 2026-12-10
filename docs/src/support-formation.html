@@ -319,18 +319,18 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
 <h2>M3 — Catalogue et stocks (45 min)</h2>
 <p><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitres 5 et 6.</p>
 <h3>Objectifs</h3>
-<p>Consulter et créer une fiche produit ; enregistrer une entrée de stock ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
+<p>Consulter une fiche produit (la créer : Super Admin, ou personne à qui il l'a accordé) ; enregistrer une entrée de stock ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Ouvrir une fiche produit : SKU, EAN13, prix, marge, QR code, stock par boutique.</li>
-  <li><b>Nouveau produit</b> : catégorie (elle fixe le SKU et ne change plus), code-barres généré, prix d'achat HT, prix de vente TTC, TVA 18 %, seuil minimum, photo. Montrer qu'un prix de vente inférieur au prix d'achat est refusé.</li>
+  <li><b>Nouveau produit</b> (Super Admin par défaut) : catégorie (elle fixe le SKU et ne change plus), code-barres généré, prix d'achat HT, prix de vente TTC, TVA 18 %, seuil minimum, photo. Montrer qu'un prix de vente inférieur au prix d'achat est refusé.</li>
   <li><b>État des stocks</b> : onglets Tous, Stock faible, Ruptures.</li>
   <li><b>Entrée de stock</b> avec lot et date de péremption, puis <b>Ajustement</b> avec un motif.</li>
   <li>Cliquer sur le seuil souligné d'une ligne pour fixer un seuil propre à la boutique.</li>
   <li>Ouvrir les <b>Mouvements</b> : tout y est, rien ne s'y modifie.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 3.1 — Créer un produit (10 min)</span>
-<span class="small">Gestionnaire Stock, Admins.</span> Créez un nouveau parfum : nom, marque, conditionnement, catégorie Parfum, code-barres généré, prix d'achat 8 000 XOF, prix de vente 15 000 XOF, seuil minimum 5.<br />
+<span class="small">Super Admin (ou personne à qui il a accordé « Catalogue : créer et modifier », voir l'exercice 7.8).</span> Créez un nouveau parfum : nom, marque, conditionnement, catégorie Parfum, code-barres généré, prix d'achat 8 000 XOF, prix de vente 15 000 XOF, seuil minimum 5.<br />
 <b>Résultat attendu :</b> le produit apparaît au catalogue avec un SKU du type <code>COSM-PAR-00xx</code>, un taux de marque calculé et un stock à 0 dans les deux boutiques.
 </div>
 <div class="box exercise"><span class="t">Exercice 3.2 — Réception et perte (15 min)</span>
@@ -450,7 +450,7 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
   <li><b>Caisse et paiements</b> : seuil de validation et remise maximale ; Espèces et Carte pour tout le réseau ; ajouter, ordonner, archiver et réactiver un opérateur Mobile Money ; retirer un mode à une boutique.</li>
   <li><b>Informations saisies à la caisse et fidélité</b> : les niveaux Masqué, Facultatif, Obligatoire et leurs règles de cohérence ; activer le programme et lire l'exemple de calcul.</li>
   <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler et WhatsApp seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles. Onglets <b>Meilleurs clients</b> (période, export) et <b>À rappeler</b> ; <b>Lever le refus</b> d'un client qui ne voulait plus être appelé ; carte <b>Relance des clients</b> de Caisse et paiements (délai avant relance).</li>
-  <li><b>Corriger une erreur de saisie</b> (Guide, chapitre 6) : corriger une entrée depuis Mouvements, modifier un transfert en route, corriger un transfert reçu (jusqu'à 0, autre boutique d'arrivée), « Tout à 0 » puis « Refaire un transfert » pour une mauvaise boutique de départ . Rien n'est effacé : la ligne d'origine reste barrée.</li>
+  <li><b>Corriger une erreur de saisie</b> (Guide, chapitre 6) : corriger une entrée depuis Mouvements, modifier un transfert en route, corriger un transfert reçu (jusqu'à 0, autre boutique d'arrivée), « Tout à 0 » puis « Refaire un transfert » pour une mauvaise boutique de départ. Rien n'est effacé : la ligne d'origine reste barrée.</li>
   <li>Le journal d'audit et son export.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 7.1 — Arrivée et départ d'un employé (15 min)</span>

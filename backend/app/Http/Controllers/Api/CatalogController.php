@@ -97,7 +97,6 @@ class CatalogController extends Controller
         return response()->json(Product::orderBy('name')->get()->map(fn ($p) => Present::product($p, ! isset($history[$p->id]))));
     }
 
-    /** Supprimer un article créé par erreur : seulement s'il n'a encore aucun historique ni stock. */
     /**
      * Supprimer : produit jamais utilisé → supprimé définitivement ; produit avec historique → retiré du catalogue
      * (archivé : plus en caisse, ventes et rapports passés intacts).
