@@ -83,6 +83,7 @@
     <tr><td>Consulter le catalogue</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
     <tr><td>Créer / modifier un produit</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Entrées et ajustements de stock</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    <tr><td>Corriger une entrée ou un transfert déjà saisi, supprimer un produit créé par erreur</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Expédier un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Réceptionner un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Saisir une déclaration</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
@@ -458,7 +459,7 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
     </ol>
   </div>
 </div>
-<p>Pour retirer un produit de la caisse sans perdre son historique, décochez <b>Produit actif</b> dans sa fiche. Les <b>catégories et fournisseurs</b> se gèrent dans la rubrique du même nom (Administration).</p>
+<p>Pour retirer un produit de la caisse sans perdre son historique, décochez <b>Produit actif</b> dans sa fiche. Un produit <b>créé par erreur</b> (doublon, faute dans le nom), qui n'a encore aucune entrée, vente ni transfert, peut être supprimé : bouton <b>Supprimer</b> dans sa fiche, réservé au Super Admin. Dès qu'il a un historique, le bouton disparaît et il faut l'archiver. Les <b>catégories et fournisseurs</b> se gèrent dans la rubrique du même nom (Administration).</p>
 
 <!-- ===================================================== 6 -->
 <span class="chapter-no">Chapitre 6</span>
@@ -504,7 +505,21 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
 
 <h2>Consulter les mouvements</h2>
 <figure><img src="img/19-mouvements.jpg" alt="Mouvements de stock" /><figcaption>Figure 6.4 — Journal des mouvements : entrées (+), ventes, ajustements, transferts, avec lot, péremption et opérateur.</figcaption></figure>
-<p>Les produits rendus par un client et remis en vente y apparaissent avec le libellé <b>Retour client</b> et le numéro du retour (<code>RT-…</code>). Ce journal est <b>en lecture seule</b> : aucun mouvement ne peut être modifié ou supprimé. Il sert à expliquer tout écart de stock. Il s'exporte en PDF et en Excel.</p>
+<p>Les produits rendus par un client et remis en vente y apparaissent avec le libellé <b>Retour client</b> et le numéro du retour (<code>RT-…</code>). Aucun mouvement n'est jamais effacé : une erreur se <b>corrige</b> (ci-dessous) et la correction apparaît à côté de la ligne d'origine. Le journal sert à expliquer tout écart de stock. Il s'exporte en PDF et en Excel.</p>
+
+<h2>Corriger une erreur de saisie</h2>
+<p><span class="pill">Super Admin</span> Une entrée de marchandise ou un transfert mal saisi (mauvaise quantité, mauvais produit, mauvaise boutique) se corrige sans rien effacer. La ligne d'origine reste, barrée, avec la nouvelle valeur à côté ; seul l'<b>écart</b> change le stock, par un mouvement <b>Correction</b> qui porte la raison donnée. Tout est inscrit au journal d'audit (avant → après, raison, auteur).</p>
+<table>
+  <thead><tr><th style="width:26%">Erreur</th><th>Où et comment</th><th style="width:28%">Effet sur le stock</th></tr></thead>
+  <tbody>
+    <tr><td><b>Entrée de marchandise</b> (12 saisis au lieu de 21, mauvais produit, mauvaise boutique, lot ou date)</td><td><b>Mouvements</b> → ligne <b>Entrée</b> → <b>Corriger</b>. Saisissez la valeur juste et la raison, puis <b>Enregistrer la correction</b>. On peut corriger plusieurs fois : chaque correction part de la dernière.</td><td>12 → 21 : +9 dans la boutique. Changement de boutique : retiré de l'une, ajouté à l'autre.</td></tr>
+    <tr><td><b>Transfert en route</b> (pas encore reçu)</td><td><b>Transferts</b> → ouvrir le bon → <b>Modifier</b> : articles, quantités, boutique d'arrivée. La nouvelle boutique d'arrivée est prévenue.</td><td>Aucun : rien n'a encore bougé. Le bon porte le badge <span class="pill">modifié</span>.</td></tr>
+    <tr><td><b>Transfert déjà reçu</b></td><td><b>Transferts</b> → ouvrir le bon → <b>Corriger</b> : quantités (jusqu'à 0) et boutique d'arrivée. Bouton <b>Tout à 0</b> pour l'annuler.</td><td>10 → 8 : +2 au départ, −2 à l'arrivée. Autre arrivée : retiré de l'ancienne, ajouté à la nouvelle. Badge <span class="pill">corrigé</span>.</td></tr>
+    <tr><td><b>Mauvaise boutique de départ</b></td><td>En route : <b>Annuler le transfert</b> et le refaire. Déjà reçu : <b>Corriger</b> → <b>Tout à 0</b>, puis <b>Refaire un transfert</b> : les articles et la note « Remplace TRF-… » sont repris, choisissez la bonne boutique de départ.</td><td>Le premier transfert rend tout ; le nouveau suit le circuit normal.</td></tr>
+  </tbody>
+</table>
+<div class="box warn"><span class="t">Stock déjà vendu</span>Une correction ne peut pas retirer ce qui n'est plus là. Si la boutique a déjà vendu une partie de la marchandise, le refus l'indique : « Stock insuffisant pour corriger « Sérum Éclat » : 6 disponible(s) dans MM Cosmétiques Cacaveli ». Le stock réservé par un transfert en route n'est pas disponible non plus.</div>
+<p>Une correction compte <b>le jour où elle est faite</b> : les bilans des jours passés ne changent pas, et le bilan du jour affiche une ligne à part, « Corrections de stock : N (+X / −Y unités) », qui ne se mélange pas aux arrivages. Le droit <b>« Stock : corriger les entrées et transferts »</b> est réservé au Super Admin par défaut ; il peut l'accorder à une personne de confiance (Rôles et droits), qui ne corrige alors que dans ses boutiques.</p>
 
 <div class="box exercise"><span class="t">Exercice 3 — Réception et perte (15 min)</span>
 Connecté en Gestionnaire Stock : réceptionnez 24 flacons d'un parfum avec un numéro de lot et une date de péremption. Déclarez ensuite 1 flacon cassé. Retrouvez les deux opérations dans <b>Mouvements</b>.
@@ -548,7 +563,7 @@ Connecté en Gestionnaire Stock : réceptionnez 24 flacons d'un parfum avec un n
       <li><b>Comptez les articles reçus</b> et comparez-les au détail affiché.</li>
       <li>Si tout est conforme, cliquez sur <b>Valider la réception</b>.</li>
     </ol>
-    <div class="box warn"><span class="t">Colis non conforme</span>Ne validez pas une réception incomplète : prévenez l'expéditeur. Il peut <b>annuler le transfert</b> tant qu'il est en transit et en émettre un nouveau avec les bonnes quantités.</div>
+    <div class="box warn"><span class="t">Colis non conforme</span>Ne validez pas une réception incomplète : prévenez l'expéditeur. Il peut <b>annuler le transfert</b> tant qu'il est en transit et en émettre un nouveau avec les bonnes quantités, ou le Super Admin peut le <b>modifier</b>. Une erreur découverte après la réception se <b>corrige</b> (chapitre 6, « Corriger une erreur de saisie »).</div>
   </div>
 </div>
 
@@ -646,7 +661,7 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
     <tr><td>Par boutique</td><td>Ventes, articles et ruptures de chaque boutique, et état de sa déclaration de caisse (non saisie, envoyée, validée, écart).</td></tr>
     <tr><td>Meilleures ventes, vendeurs</td><td>Les 5 produits et les 3 vendeurs qui ont le plus vendu.</td></tr>
     <tr><td>À réapprovisionner</td><td>Produits qui seront épuisés dans moins de 7 jours au rythme des 30 derniers jours, avec la quantité conseillée pour tenir 14 jours.</td></tr>
-    <tr><td>Stock</td><td>Ruptures, stocks faibles, valeur du stock, arrivages, transferts reçus ou en transit, sorties par ajustement (casse, vol, péremption…).</td></tr>
+    <tr><td>Stock</td><td>Ruptures, stocks faibles, valeur du stock, arrivages, transferts reçus ou en transit, sorties par ajustement (casse, vol, péremption…) et, s'il y en a eu, <b>corrections de stock</b> du jour (nombre, unités ajoutées et retirées ; pas sur WhatsApp).</td></tr>
   </tbody>
 </table>
 <p>Un retour compte <b>le jour où il est fait</b>, pas le jour de la vente : une vente de lundi rendue mercredi reste dans les ventes de lundi, et le remboursement apparaît dans les retours de mercredi. Les bilans des jours passés ne changent donc jamais. Le chiffre d'affaires et la marge brute du bilan restent ceux des ventes ; les lignes « nettes des retours » donnent les chiffres après remboursement. La marge nette retire la part rendue de chaque produit (hors taxes) ; pour un produit remis en vente, le coût d'achat revient avec lui en stock, alors qu'un produit non revendable reste une perte.</p>
