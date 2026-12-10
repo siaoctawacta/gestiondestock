@@ -29,15 +29,7 @@ class WhatsApp
     /** Numéro au format international en chiffres (ex. 22890123456), ou null s'il est inutilisable. */
     public static function normalize(?string $phone): ?string
     {
-        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
-        if (str_starts_with($digits, '00')) {
-            $digits = substr($digits, 2);
-        }
-        if (strlen($digits) === 8) {
-            $digits = preg_replace('/\D+/', '', (string) config('mm.whatsapp.default_country', '228')).$digits;
-        }
-
-        return strlen($digits) >= 9 && strlen($digits) <= 15 ? $digits : null;
+        return Phone::normalize($phone);
     }
 
     /** Variable de modèle : Meta refuse retours à la ligne, tabulations et longues suites d'espaces. */

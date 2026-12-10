@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Sale;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\DailySummaryService;
 use App\Support\Permissions;
 use App\Support\SalesSettings;
 use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -116,5 +120,269 @@ class CustomersTest extends TestCase
         $this->assertFalse(Permissions::can($this->u['respagb'], 'customers.edit'));
         $this->assertTrue(Permissions::can($this->u['storeadmin'], 'customers.edit'));
         $this->assertFalse(Permissions::can($this->u['caisseagb'], 'customers.view'));
+    }
+
+    /**
+     * Vente d'un article (quantité q) réglée en un paiement.
+     *
+     * @param  array<string, mixed>  $opts  customer, points_used, method, provider, reference, supervisor_id, store, q
+     */
+    private function sell(array $opts = []): TestResponse
+    {
+        $p = $this->product();
+        $q = $opts['q'] ?? 1;
+        $store = $opts['store'] ?? $this->agb;
+        $points = $opts['points_used'] ?? 0;
+        $total = $p->selling_price * $q - $points * SalesSettings::loyalty()['point_value'];
+        $method = $opts['method'] ?? 'cash';
+        $payments = $total > 0 ? [[
+            'method' => $method, 'provider' => $method === 'mobile_money' ? ($opts['provider'] ?? 'mixx') : null,
+            'reference' => $opts['reference'] ?? null, 'amount' => $total,
+        ]] : [];
+
+        return $this->postJson('/api/sales', array_filter([
+            'store_id' => $store->id, 'items' => [['product_id' => $p->id, 'quantity' => $q]],
+            'discount_amount' => 0, 'supervisor_id' => $opts['supervisor_id'] ?? null,
+            'customer' => $opts['customer'] ?? null, 'points_used' => $points ?: null,
+            'payments' => $payments,
+        ], fn ($v) => $v !== null));
+    }
+
+    /** Quantité de l'article pour atteindre au moins un montant. */
+    private function qtyFor(float $amount): int
+    {
+        return (int) ceil($amount / $this->product()->selling_price);
+    }
+
+    private function customer(string $phone): ?Customer
+    {
+        return Customer::where('phone', $phone)->first();
+    }
+
+    private function loyaltyOn(array $extra = []): void
+    {
+        $this->setSettings([], array_merge(['enabled' => true, 'xof_per_point' => 1000, 'point_value' => 10, 'min_redeem' => 100, 'supervisor_points' => 500], $extra));
+    }
+
+    private function setBalance(string $phone, int $points): void
+    {
+        Customer::where('phone', $phone)->update(['points' => $points]);
+    }
+
+    /* ------------------------------------------------------------ Task 2 : la vente */
+
+    public function test_required_fields_enforced(): void
+    {
+        $this->setSettings(['customer_phone' => 'required', 'mobile_money_reference' => 'required']);
+        $this->as('caisseagb');
+        $this->sell()->assertStatus(422)->assertJsonPath('message', 'Téléphone du client obligatoire');
+        $this->sell(['customer' => ['phone' => '90 11']])->assertStatus(422)->assertJsonPath('message', 'Numéro de téléphone invalide');
+        $this->sell(['customer' => ['phone' => '90112233'], 'method' => 'mobile_money'])
+            ->assertStatus(422)->assertJsonPath('message', 'Référence Mobile Money obligatoire');
+        $this->sell(['customer' => ['phone' => '90112233'], 'method' => 'mobile_money', 'reference' => 'x!'])
+            ->assertStatus(422)->assertJsonPath('message', 'Référence Mobile Money invalide : 4 à 40 lettres, chiffres, tirets ou points');
+        $this->sell(['customer' => ['phone' => '90112233']])->assertCreated();
+
+        $this->setSettings(['customer_name' => 'required']);
+        $this->sell(['customer' => ['phone' => '91000000']])->assertStatus(422)->assertJsonPath('message', 'Nom du client obligatoire');
+        $this->sell(['customer' => ['phone' => '91000000', 'name' => 'Afi']])->assertCreated();
+        // Client déjà nommé : le nom n'est pas redemandé
+        $this->sell(['customer' => ['phone' => '91000000']])->assertCreated();
+
+        // Téléphone masqué : ce qui est envoyé est ignoré
+        $this->setSettings(['customer_name' => 'hidden', 'customer_phone' => 'hidden', 'mobile_money_reference' => 'hidden']);
+        $sale = $this->sell(['customer' => ['phone' => '92000000'], 'method' => 'mobile_money', 'reference' => 'ABCD'])->assertCreated()->json();
+        $this->assertNull($sale['customer']);
+        $this->assertNull($sale['payments'][0]['reference']);
+        $this->assertNull($this->customer('22892000000'));
+    }
+
+    public function test_customer_created_then_found_without_overwrite(): void
+    {
+        $this->as('caisseagb');
+        $sale = $this->sell(['customer' => ['phone' => '90 11 22 33', 'name' => ' Kossi  Mensah ']])->assertCreated()->json();
+        $c = $this->customer('22890112233');
+        $this->assertNotNull($c);
+        $this->assertSame('Kossi Mensah', $c->name);
+        $this->assertFalse($c->contact_consent);
+        $this->assertSame($this->agb->id, $c->created_store_id);
+        $this->assertSame($this->u['caisseagb']->id, $c->created_by);
+        $this->assertSame($c->id, $sale['customer']['id']);
+
+        $this->sell(['customer' => ['phone' => '+228 90112233', 'name' => 'Autre', 'contact_consent' => false]])->assertCreated();
+        $c->refresh();
+        $this->assertSame('Kossi Mensah', $c->name);
+        $this->assertFalse($c->contact_consent);
+        $this->assertSame(1, Customer::count());
+
+        $this->sell(['customer' => ['phone' => '0022890112233', 'contact_consent' => true]])->assertCreated();
+        $c->refresh();
+        $this->assertTrue($c->contact_consent);
+        $this->assertNotNull($c->consent_at);
+        $this->assertSame(3, $c->sales()->count());
+
+        // Le nom tapé complète un nom vide
+        $this->sell(['customer' => ['phone' => '93000000']])->assertCreated();
+        $this->sell(['customer' => ['phone' => '93000000', 'name' => 'Ama']])->assertCreated();
+        $this->assertSame('Ama', $this->customer('22893000000')->name);
+    }
+
+    public function test_reference_saved_and_duplicates_refused(): void
+    {
+        $this->as('caisseagb');
+        $sale = $this->sell(['method' => 'mobile_money', 'provider' => 'mixx', 'reference' => ' mp 2611-ab '])->assertCreated()->json();
+        $this->assertSame('MP2611-AB', $sale['payments'][0]['reference']);
+        $this->as('caissecac')->sell(['store' => $this->cac, 'method' => 'mobile_money', 'provider' => 'mixx', 'reference' => 'MP2611-ab'])
+            ->assertStatus(422)->assertJsonPath('message', 'Référence déjà utilisée sur le ticket '.$sale['reference']);
+        $this->sell(['store' => $this->cac, 'method' => 'mobile_money', 'provider' => 'moov', 'reference' => 'MP2611-AB'])->assertCreated();
+        // Référence ignorée pour un paiement en espèces
+        $cash = $this->sell(['store' => $this->cac, 'reference' => 'MP2611-AB'])->assertCreated()->json();
+        $this->assertNull($cash['payments'][0]['reference']);
+    }
+
+    public function test_points_earned_and_redeemed(): void
+    {
+        $this->loyaltyOn();
+        $this->as('caisseagb');
+        $price = $this->product()->selling_price;
+        $q = $this->qtyFor(15500);
+        $sale = $this->sell(['q' => $q, 'customer' => ['phone' => '90112233']])->assertCreated()->json();
+        $earned = (int) floor($price * $q / 1000);
+        $this->assertSame($earned, $sale['points_earned']);
+        $this->assertSame($earned, $this->customer('22890112233')->points);
+
+        $this->setBalance('22890112233', 300);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 50])
+            ->assertStatus(422)->assertJsonPath('message', 'Minimum 100 points pour les utiliser');
+        $sale = $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 200])->assertCreated()->json();
+        $this->assertSame(200, $sale['points_used']);
+        $this->assertEquals(2000, $sale['points_discount']);
+        $this->assertEquals(0, $sale['discount_amount']);
+        $this->assertEquals($price * $q - 2000, $sale['total']);
+        $gain = (int) floor(($price * $q - 2000) / 1000);
+        $this->assertSame($gain, $sale['points_earned']);
+        $this->assertSame(300 - 200 + $gain, $this->customer('22890112233')->points);
+        $this->assertSame(300 - 200 + $gain, $sale['customer']['points']);
+
+        $ledger = DB::table('customer_points')->where('sale_id', $sale['id'])->orderBy('id')->get();
+        $this->assertSame(['redeem', 'earn'], $ledger->pluck('reason')->all());
+        $this->assertSame([-200, $gain], $ledger->pluck('delta')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(300 - 200 + $gain, (int) $ledger->last()->balance_after);
+
+        // Sans client : pas de points
+        $this->assertSame(0, $this->sell(['q' => $q])->assertCreated()->json('points_earned'));
+        // Points sans client : refus
+        $this->sell(['points_used' => 100])->assertStatus(422)->assertJsonPath('message', 'Téléphone du client obligatoire pour utiliser des points');
+    }
+
+    public function test_points_supervisor_threshold(): void
+    {
+        $this->loyaltyOn();
+        $this->as('caisseagb');
+        $q = $this->qtyFor(10000);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233']])->assertCreated();
+        $this->setBalance('22890112233', 1000);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 600])
+            ->assertStatus(422)->assertJsonPath('message', "Plus de 500 points : validation d'un responsable requise");
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 600, 'supervisor_id' => $this->u['caissecac']->id])
+            ->assertStatus(422);
+        $sale = $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 600, 'supervisor_id' => $this->u['respagb']->id])
+            ->assertCreated()->json();
+        $this->assertSame($this->u['respagb']->id, Sale::find($sale['id'])->supervisor_id);
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'POINTS')->where('entity_id', $sale['id'])->exists());
+        // 500 pile : pas de validation
+        $this->setBalance('22890112233', 1000);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 500])->assertCreated();
+        // Le responsable lui-même n'en a pas besoin
+        $this->setBalance('22890112233', 1000);
+        $this->as('respagb')->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 600])->assertCreated();
+        // 0 = toujours
+        $this->loyaltyOn(['supervisor_points' => 0]);
+        $this->setBalance('22890112233', 1000);
+        $this->as('caisseagb')->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 100])
+            ->assertStatus(422)->assertJsonPath('message', "Plus de 0 points : validation d'un responsable requise");
+        // null = jamais
+        $this->loyaltyOn(['supervisor_points' => null]);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 900])->assertCreated();
+    }
+
+    public function test_points_cover_whole_total(): void
+    {
+        $this->loyaltyOn(['point_value' => 1]);
+        $this->as('caisseagb');
+        $price = (int) $this->product()->selling_price;
+        $this->sell(['customer' => ['phone' => '90112233']])->assertCreated();
+        $this->setBalance('22890112233', $price + 50);
+        $this->loyaltyOn(['point_value' => 1, 'min_redeem' => 0, 'supervisor_points' => null]);
+        $sale = $this->sell(['customer' => ['phone' => '90112233'], 'points_used' => $price])->assertCreated()->json();
+        $this->assertEquals(0, $sale['total']);
+        $this->assertEquals(0, $sale['tax_amount']);
+        $this->assertSame([], $sale['payments']);
+        $this->assertSame(0, $sale['points_earned']);
+        $this->setBalance('22890112233', $price + 50);
+        $this->sell(['customer' => ['phone' => '90112233'], 'points_used' => $price + 1])
+            ->assertStatus(422)->assertJsonPath('message', 'La réduction par points dépasse le montant à payer');
+        // Total positif sans paiement : refus
+        $p = $this->product();
+        $this->postJson('/api/sales', ['store_id' => $this->agb->id, 'items' => [['product_id' => $p->id, 'quantity' => 1]], 'payments' => []])
+            ->assertStatus(422);
+    }
+
+    public function test_points_disabled_or_insufficient(): void
+    {
+        $this->as('caisseagb');
+        $q = $this->qtyFor(5000);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233']])->assertCreated();
+        $this->assertSame(0, $this->customer('22890112233')->points);
+        $this->setBalance('22890112233', 400);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 100])
+            ->assertStatus(422)->assertJsonPath('message', 'Programme de fidélité inactif');
+        $this->loyaltyOn();
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 450])
+            ->assertStatus(422)->assertJsonPath('message', 'Solde de points insuffisant');
+        $this->sell(['q' => $q, 'customer' => ['phone' => '99999999'], 'points_used' => 100])
+            ->assertStatus(422)->assertJsonPath('message', 'Solde de points insuffisant');
+        $this->assertNull($this->customer('22899999999'));
+    }
+
+    public function test_cashier_sees_masked_phone(): void
+    {
+        $this->as('caisseagb');
+        $sale = $this->sell(['customer' => ['phone' => '90112233', 'name' => 'Kossi']])->assertCreated()->json();
+        $this->assertSame('90 •• •• 33', $sale['customer']['phone']);
+        $this->assertSame('Kossi', $sale['customer']['name']);
+        $this->assertSame('90 •• •• 33', $this->getJson('/api/sales')->assertOk()->json('0.customer.phone'));
+        $this->as('respagb')->getJson('/api/sales')->assertOk()->assertJsonPath('0.customer.phone', '22890112233');
+    }
+
+    public function test_concurrent_redeem_never_negative(): void
+    {
+        $this->loyaltyOn(['supervisor_points' => null]);
+        $this->as('caisseagb');
+        $q = $this->qtyFor(5000);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233']])->assertCreated();
+        $this->setBalance('22890112233', 300);
+        $this->sell(['q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 300])->assertCreated();
+        $left = $this->customer('22890112233')->points;
+        $this->as('caissecac')->sell(['store' => $this->cac, 'q' => $q, 'customer' => ['phone' => '90112233'], 'points_used' => 300])
+            ->assertStatus(422)->assertJsonPath('message', 'Solde de points insuffisant');
+        $this->assertGreaterThanOrEqual(0, $this->customer('22890112233')->points);
+        $this->assertSame($left, $this->customer('22890112233')->points);
+    }
+
+    public function test_daily_summary_counts_points_apart(): void
+    {
+        $this->loyaltyOn(['supervisor_points' => null]);
+        $this->as('caisseagb');
+        $p = $this->product();
+        $this->sell(['customer' => ['phone' => '90112233']])->assertCreated();
+        $this->setBalance('22890112233', 500);
+        $this->sell(['customer' => ['phone' => '90112233'], 'points_used' => 500])->assertCreated();
+        $s = app(DailySummaryService::class)->build(now());
+        $this->assertEquals(round($p->selling_price * 2 - 5000), $s['total']['revenue']);
+        $this->assertEquals(0, $s['total']['discounts']);
+        $this->assertEquals(5000, $s['total']['points_discounts']);
+        $net = ($p->selling_price * 2 - 5000) / (1 + $p->vat_rate / 100);
+        $this->assertEquals(round($net - $p->purchase_price * 2), $s['total']['margin']);
     }
 }
