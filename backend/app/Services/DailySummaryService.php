@@ -152,7 +152,7 @@ class DailySummaryService
     private function sales(Carbon $day, array $storeIds): Collection
     {
         return Sale::query()->with('items', 'payments')
-            ->whereIn('store_id', $storeIds)->where('status', 'completed')
+            ->whereIn('store_id', $storeIds)->whereIn('status', Sale::COUNTED)
             ->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
             ->get();
     }
@@ -248,7 +248,7 @@ class DailySummaryService
     private function reorder(Carbon $day, array $storeIds, Collection $rows): array
     {
         $sold = DB::table('sale_items as si')->join('sales as sa', 'sa.id', '=', 'si.sale_id')
-            ->whereIn('sa.store_id', $storeIds)->where('sa.status', 'completed')
+            ->whereIn('sa.store_id', $storeIds)->whereIn('sa.status', Sale::COUNTED)
             ->whereBetween('sa.created_at', [$day->copy()->subDays(self::PACE_DAYS - 1)->startOfDay(), $day->copy()->endOfDay()])
             ->groupBy('sa.store_id', 'si.product_id')
             ->select('sa.store_id', 'si.product_id', DB::raw('SUM(si.quantity) as qty'))

@@ -37,7 +37,7 @@ class CustomerController extends Controller
             Permissions::requireStore($user, $f['store_id']);
         }
         $scope = Permissions::storeScope($user);
-        $salesIn = fn ($q) => $q->where('status', 'completed')->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope));
+        $salesIn = fn ($q) => $q->whereIn('status', Sale::COUNTED)->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope));
 
         $rows = $this->visible($user)
             ->when($f['q'] ?? null, function (Builder $q, string $v) {
@@ -79,8 +79,8 @@ class CustomerController extends Controller
             ->get(['cp.delta', 'cp.balance_after', 'cp.reason', 'cp.note', 'cp.created_at', 's.reference as sale_reference', 'u.first_name', 'u.last_name']);
 
         return response()->json(self::present($c, [
-            'purchases' => $sales->where('status', 'completed')->count(),
-            'total_spent' => (float) $sales->where('status', 'completed')->sum('total'),
+            'purchases' => $sales->whereIn('status', Sale::COUNTED)->count(),
+            'total_spent' => (float) $sales->whereIn('status', Sale::COUNTED)->sum('total'),
             'last_purchase_at' => $sales->first() ? Present::dt($sales->first()->created_at) : null,
             'sales' => $sales->map(fn ($s) => Present::sale($s))->values()->all(),
             'points_history' => $history->map(fn ($h) => [

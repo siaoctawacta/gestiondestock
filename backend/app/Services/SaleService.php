@@ -314,7 +314,7 @@ class SaleService
     public static function dayTotal(string $storeId, string $date): float
     {
         return (float) Sale::where('store_id', $storeId)
-            ->where('status', 'completed')
+            ->whereIn('status', Sale::COUNTED)
             ->whereBetween('created_at', [$date.' 00:00:00', $date.' 23:59:59'])
             ->sum('total');
     }

@@ -14,7 +14,7 @@ class DailyReport extends Model
 
     protected $fillable = [
         'store_id', 'user_id', 'report_date', 'theoretical_amount', 'declared_amount', 'expenses_total', 'variance',
-        'variance_pct', 'status', 'notes', 'rejection_reason', 'validated_by', 'validated_at',
+        'variance_pct', 'status', 'notes', 'rejection_reason', 'validated_by', 'validated_at', 'submitted_at',
     ];
 
     protected function casts(): array
@@ -27,6 +27,7 @@ class DailyReport extends Model
             'variance' => 'float',
             'variance_pct' => 'float',
             'validated_at' => 'datetime',
+            'submitted_at' => 'datetime',
         ];
     }
 
