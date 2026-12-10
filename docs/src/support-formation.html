@@ -401,7 +401,7 @@ Oublier les dépenses, ce qui gonfle l'écart ; envoyer sans commentaire une dé
 <h2>M6 — Tableaux de bord et rapports (45 min)</h2>
 <p><span class="pill">Responsable Boutique</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Guide, chapitre 9.</p>
 <h3>Objectifs</h3>
-<p>Lire le tableau de bord de son rôle ; utiliser le centre de reporting ; repérer les produits à réapprovisionner ; exporter un rapport.</p>
+<p>Lire le tableau de bord de son rôle ; utiliser le centre de reporting ; repérer les produits à réapprovisionner ; exporter un rapport. Pour les responsables et les admins : appeler les clients qui ne reviennent plus et noter le résultat (Guide, chapitre 4, « Rappeler les clients »).</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Comparer le tableau de bord d'un Responsable (journée en cours, affluence par heure, ventes de l'équipe) et celui d'un Admin (7, 30 ou 60 jours, palmarès des boutiques).</li>
@@ -409,6 +409,7 @@ Oublier les dépenses, ce qui gonfle l'écart ; envoyer sans commentaire une dé
   <li>Onglet Stock : la couverture en jours, en rouge sous 7 jours.</li>
   <li><b>Exporter → PDF</b> et <b>Exporter → Excel</b>.</li>
   <li>Admins : la notification « Bilan du … » reçue chaque soir à 21 h (et par email), puis <b>Pilotage → Bilan du jour</b> : comparaison avec la veille, boutiques, meilleures ventes, produits à réapprovisionner.</li>
+  <li>La carte <b>N clients à rappeler</b> du tableau de bord ouvre <b>Ventes → Clients</b>, onglet <b>À rappeler</b> : qui y figure (au moins 2 achats, plus rien depuis 60 jours, accord donné), l'ordre de la liste, le bandeau de chiffres, le bouton <b>Noter l’appel</b>. Montrer l'onglet <b>Meilleurs clients</b>.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 6.1 — Analyser un mois (15 min)</span>
 Connecté en Admin Boutique : ouvrez les rapports sur 30 jours. Relevez le chiffre d'affaires de chaque boutique, la catégorie la plus vendue et un produit dont la couverture est inférieure à 7 jours. Exportez le rapport des ventes en PDF et le rapport de stock en Excel.<br />
@@ -417,6 +418,21 @@ Connecté en Admin Boutique : ouvrez les rapports sur 30 jours. Relevez le chiff
 <div class="box exercise"><span class="t">Exercice 6.2 — Le point du matin (10 min)</span>
 Connecté en Responsable Boutique : à partir du seul tableau de bord et des notifications, préparez en trois phrases le point d'équipe du matin (ventes de la veille, produits en alerte, transferts attendus).<br />
 <b>Résultat attendu :</b> les chiffres cités correspondent à l'écran.
+</div>
+<div class="box exercise"><span class="t">Exercice 6.3 — Rappeler les clients qui ne reviennent plus (15 min)</span>
+<span class="small">Responsables et Admins Boutique.</span> Connecté en Responsable (<code>resp.agbalepedo@mmcg.tg</code>), sur un poste réinitialisé :<br />
+1. Sur le tableau de bord, notez le nombre N de la carte <b>N clients à rappeler</b>, puis touchez la carte. Relevez les chiffres du bandeau (<b>À rappeler</b>, <b>Appels (30 j)</b>, <b>Clients joints</b>, <b>Sans accord</b>) et le client en tête de liste.<br />
+2. « Appelez » Afiwa Ayité (<code>90 55 66 77</code>) : <b>Noter l’appel</b> → <b>Joint</b>, note « passera samedi ». Appelez Yawo Dossa (<code>91 66 77 88</code>) : <b>À rappeler</b>, <b>Rappeler le</b> dans trois jours. Essayez aussi la date d'aujourd'hui.<br />
+3. Revenez sur le tableau de bord, puis sur l'onglet. Ouvrez la fiche d'Afiwa Ayité.<br />
+4. Akossiwa Ahadji (<code>92 77 88 99</code>) dit ne plus vouloir être appelée : notez <b>Ne souhaite plus être appelé</b>. Ouvrez sa fiche. Puis, en caisse, saisissez son numéro.<br />
+<b>Résultat attendu :</b> 1. Komlan Toussa est en tête (dernier appel « Pas de réponse », noté il y a 5 jours) ; Elom Kudjo n'est pas dans la liste, il est compté dans « Sans accord ». 2. « Appel enregistré » deux fois ; la date d'aujourd'hui est refusée (« Choisissez une date à partir de demain »). 3. La carte et l'onglet affichent N − 2 ; <b>Appels (30 j)</b> a augmenté de 2 et <b>Clients joints</b> de 1 ; la fiche d'Afiwa Ayité montre la section <b>Appels</b> avec « Joint », la date, l'auteur, la boutique et la note. 4. Elle quitte la liste (N − 3) ; sa fiche affiche « Ne souhaite plus être appelé depuis le … (noté par …) », sans Appeler ni WhatsApp, et sans bouton <b>Lever le refus</b> pour le responsable ; la caisse affiche « Ce client a demandé à ne plus être appelé » à la place de la case d'accord.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+<ul style="margin-bottom:0">
+  <li>Appeler un client sans accord trouvé dans l'onglet <b>Tous</b> : on n'appelle que les clients de l'onglet <b>À rappeler</b>.</li>
+  <li>Oublier de noter l'appel : le client reste en tête de liste et un collègue le rappellera.</li>
+  <li>Noter « Ne souhaite plus être appelé » pour un client qui a simplement raccroché : le refus est définitif, seul un administrateur peut le lever.</li>
+</ul>
 </div>
 
 <!-- M7 -->
@@ -433,7 +449,7 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
   <li><b>Rôles et droits</b> : le tableau par rôle, les cadenas, le lien « Défaut » ; dans la fiche d'une personne, les droits individuels et « Ajouter les droits d'un rôle… ».</li>
   <li><b>Caisse et paiements</b> : seuil de validation et remise maximale ; Espèces et Carte pour tout le réseau ; ajouter, ordonner, archiver et réactiver un opérateur Mobile Money ; retirer un mode à une boutique.</li>
   <li><b>Informations saisies à la caisse et fidélité</b> : les niveaux Masqué, Facultatif, Obligatoire et leurs règles de cohérence ; activer le programme et lire l'exemple de calcul.</li>
-  <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler et WhatsApp seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles.</li>
+  <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler et WhatsApp seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles. Onglets <b>Meilleurs clients</b> (période, export) et <b>À rappeler</b> ; <b>Lever le refus</b> d'un client qui ne voulait plus être appelé ; carte <b>Relance des clients</b> de Caisse et paiements (délai avant relance).</li>
   <li>Le journal d'audit et son export.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 7.1 — Arrivée et départ d'un employé (15 min)</span>
@@ -458,6 +474,13 @@ Connecté en Super Admin, menu <b>Caisse et paiements</b>, carte <b>Informations
 2. Connectez-vous avec <code>caisse.agbalepedo@mmcg.tg</code> : tentez une vente sans téléphone, puis une vente d'au moins 1 500 XOF pour Kodjo Amouzou (<code>91 23 45 67</code>) avec 150 points.<br />
 3. Revenez en Super Admin, <b>Ventes → Clients</b> : ouvrez Kodjo Amouzou, puis Essi Agbo. Sur la fiche de Kodjo Amouzou, <b>Ajuster</b> : +50 points, motif « geste commercial ».<br />
 <b>Résultat attendu :</b> 1. « Le nom du client ne peut être obligatoire que si le téléphone l’est aussi » ; enregistrement refusé. 2. « Téléphone du client obligatoire » ; pour 150 points, la validation d'un responsable est demandée (<code>resp.agbalepedo@mmcg.tg</code>). 3. Appeler et WhatsApp visibles pour Kodjo Amouzou, absents pour Essi Agbo (pas d'accord) ; solde augmenté de 50 ; l'ajustement et l'utilisation des 150 points figurent au journal d'audit. Remettez ensuite les valeurs de départ (tout Facultatif, 500 points).
+</div>
+<div class="box exercise"><span class="t">Exercice 7.6 — Meilleurs clients et relance (15 min)</span>
+Connecté en Super Admin :<br />
+1. <b>Ventes → Clients</b> → <b>Meilleurs clients</b> : choisissez <b>3 derniers mois</b>, relevez les trois premiers clients et leur montant net ; passez sur <b>12 derniers mois</b> ; exportez en Excel.<br />
+2. Onglet <b>À rappeler</b> : notez le nombre N. Sur Sélom Amédé (<code>97 00 11 22</code>, Cacaveli), <b>Noter l’appel</b> → <b>Ne souhaite plus être appelé</b>. Ouvrez sa fiche → <b>Lever le refus</b> → confirmez.<br />
+3. <b>Caisse et paiements</b>, carte <b>Relance des clients</b> : saisissez 10 dans <b>Délai avant relance (jours)</b>, puis 30, <b>Enregistrer le délai</b>. Revenez sur l'onglet <b>À rappeler</b>. Ouvrez le journal d'audit.<br />
+<b>Résultat attendu :</b> 1. Le classement change avec la période ; le montant est net des retours ; le fichier Excel contient tout le classement avec le rang, le panier moyen et la boutique. 2. Après le refus, Sélom Amédé quitte la liste (N − 1) ; après la levée, la fiche affiche à nouveau Appeler et WhatsApp, et Sélom Amédé revient dans la liste (N). 3. Avec 10, le message « Délai avant relance : entre 15 et 365 jours » s'affiche en rouge et le bouton reste inactif ; avec 30 jours, la liste compte au moins autant de clients qu'avec 60. Le journal d'audit montre CUSTOMER_DO_NOT_CALL, CUSTOMER_CONTACT, CUSTOMER_ALLOW_CONTACT et « Relance des clients : à rappeler après 30 jours sans achat ». Remettez ensuite 60 jours.
 </div>
 <div class="box warn"><span class="t">Points de vigilance</span>
 Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.
@@ -715,6 +738,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
       <tr><td><b>Erreur de caisse</b></td><td>Je retrouve la vente dans l'historique et je régularise selon la procédure de la boutique.</td></tr>
       <tr><td><b>Client qui rapporte un produit</b></td><td>Historique des ventes → le ticket → <b>Retour de produits</b> : quantités, <b>Remis en vente</b> ou <b>Non revendable</b>, motif. Je rends en <b>espèces</b> et je fais <b>signer</b> le ticket de retour. Échange : retour, puis nouvelle vente.</td></tr>
       <tr><td><b>Écart de stock</b></td><td>Mouvements du produit pour comprendre ; ajustement « correction d'inventaire » après comptage.</td></tr>
+      <tr><td><b>Clients à rappeler</b></td><td>Carte <b>N clients à rappeler</b> du tableau de bord : j'appelle en partant du haut de la liste et je note chaque appel (<b>Noter l’appel</b>). « Ne souhaite plus être appelé » seulement si le client le demande : c'est définitif.</td></tr>
     </tbody>
   </table>
   <h3>Le soir</h3>

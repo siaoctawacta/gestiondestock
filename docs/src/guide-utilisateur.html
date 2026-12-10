@@ -25,7 +25,7 @@
     <li><span class="n">1</span>Présentation et rôles<span class="d">qui fait quoi</span></li>
     <li><span class="n">2</span>Premiers pas<span class="d">connexion, écran principal, notifications</span></li>
     <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable</span></li>
-    <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients</span></li>
+    <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients, meilleurs clients, relance</span></li>
     <li><span class="n">5</span>Catalogue produits<span class="d">consultation, création</span></li>
     <li><span class="n">6</span>Gérer les stocks<span class="d">entrées, ajustements, seuils, mouvements</span></li>
     <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
@@ -79,6 +79,7 @@
     <tr><td>Faire un retour de produits</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td></tr>
     <tr><td>Clients : consulter la liste et les fiches</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Clients : ajouter, modifier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>Clients : appeler (noter un appel de relance)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Consulter le catalogue</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
     <tr><td>Créer / modifier un produit</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Entrées et ajustements de stock</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
@@ -184,7 +185,7 @@ Si la page est fermée ou rechargée par erreur, le panier en cours est retrouv�
 <ol class="steps">
   <li>Tapez le numéro dans <b>Téléphone du client</b> (8 chiffres suffisent, par exemple <code>90 11 22 33</code>). Un numéro incomplet affiche « Numéro incomplet ou invalide ».</li>
   <li>L'application cherche le client pendant la saisie. S'il est connu, son <b>nom</b> et son <b>solde de points</b> s'affichent. Sinon, « Nouveau client » s'affiche, avec le champ <b>Nom du client</b> si le Super Admin l'a prévu. La fiche sera créée avec la vente.</li>
-  <li>Demandez au client s'il accepte d'être recontacté par la boutique (offres, nouveautés). <b>Seulement s'il dit oui</b>, cochez <b>Accepte d’être recontacté</b>. Si le client a déjà donné son accord, la mention s'affiche en vert à la place de la case.</li>
+  <li>Demandez au client s'il accepte d'être recontacté par la boutique (offres, nouveautés). <b>Seulement s'il dit oui</b>, cochez <b>Accepte d’être recontacté</b>. Si le client a déjà donné son accord, la mention s'affiche en vert à la place de la case. Si le client a demandé à ne plus être appelé, la case est remplacée par le message « Ce client a demandé à ne plus être appelé » : la caisse ne peut pas redonner son accord.</li>
 </ol>
 <div class="box info"><span class="t">Ce que le caissier voit du client</span>
 À la caisse, vous ne voyez que le nom, le solde de points et l'accord du numéro saisi. Un nom tapé à la caisse complète une fiche sans nom ; il ne remplace jamais un nom existant. Une erreur sur une fiche se signale au responsable. Si la recherche ne répond pas (réseau lent), vous pouvez encaisser quand même : le client est retrouvé ou créé à l'enregistrement de la vente.
@@ -318,6 +319,7 @@ Le retour est accepté et compté sur le jour même. Le message de confirmation 
 <h2>Les clients</h2>
 <p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> Menu <b>Ventes → Clients</b>. Le caissier n'a pas accès à cette page.</p>
 <p>Un client est enregistré dès qu'un numéro est saisi à la caisse. La page liste les clients qui ont acheté dans vos boutiques, ou qui y ont été enregistrés ; ses tickets se limitent à vos boutiques.</p>
+<p>La page a trois onglets : <b>Tous</b> (la liste décrite ci-dessous), <b>Meilleurs clients</b> et <b>À rappeler (N)</b>, N étant le nombre de clients à appeler. Ces deux derniers onglets sont décrits plus bas.</p>
 <h3>La liste</h3>
 <ul>
   <li>Colonnes : <b>Client</b> (nom et téléphone), <b>Accord</b> (Oui ou Non), <b>Achats</b>, <b>Total dépensé</b>, <b>Dernier achat</b>, <b>Points</b>. Les clients qui ont acheté le plus récemment sont en haut.</li>
@@ -334,11 +336,93 @@ Les boutons <b>Appeler</b> et <b>WhatsApp</b> n'apparaissent que si le client a 
   <thead><tr><th style="width:30%">Action</th><th>Effet</th><th style="width:22%">Qui</th></tr></thead>
   <tbody>
     <tr><td><b>Nouveau client</b> (en haut de la liste)</td><td>Enregistre un client sans vente : téléphone, nom (facultatif), case <b>Accepte d’être recontacté</b>. Un numéro déjà enregistré est refusé : « Ce numéro appartient déjà à un client ».</td><td>Super Admin, Admin Boutique</td></tr>
-    <tr><td><b>Modifier</b> (fiche)</td><td>Corrige le nom ou le téléphone ; donne ou retire l'accord. C'est ici, et non à la caisse, qu'on retire un accord.</td><td>Super Admin, Admin Boutique</td></tr>
+    <tr><td><b>Modifier</b> (fiche)</td><td>Corrige le nom ou le téléphone ; donne ou retire l'accord. C'est ici, et non à la caisse, qu'on retire un accord. L'accord d'un client qui a demandé à ne plus être appelé ne peut pas être recoché : il faut d'abord <b>Lever le refus</b> (plus bas).</td><td>Super Admin, Admin Boutique</td></tr>
     <tr><td><b>Ajuster</b> (historique des points)</td><td>Ajoute ou retire des points (ex. <code>50</code> ou <code>-20</code>) avec un <b>motif obligatoire</b> (geste commercial, correction…). Le solde ne peut pas devenir négatif. L'ajustement est inscrit au journal d'audit.</td><td>Super Admin</td></tr>
-    <tr><td><b>Effacer les données personnelles</b> (bas de la fiche)</td><td>À la demande du client : le nom et le numéro sont supprimés, l'accord est retiré et le solde de points remis à 0. Les ventes restent, sans nom. L'action est <b>définitive</b> et inscrite au journal d'audit.</td><td>Super Admin</td></tr>
+    <tr><td><b>Effacer les données personnelles</b> (bas de la fiche)</td><td>À la demande du client : le nom et le numéro sont supprimés, l'accord est retiré et le solde de points remis à 0. Les ventes restent, sans nom. Les notes de ses appels de relance sont aussi effacées. L'action est <b>définitive</b> et inscrite au journal d'audit.</td><td>Super Admin</td></tr>
   </tbody>
 </table>
+
+<h2>Meilleurs clients</h2>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> <b>Ventes → Clients</b> → onglet <b>Meilleurs clients</b>.</p>
+<p>Le classement range les clients par <b>montant dépensé</b> sur une période, <b>net des retours</b> de produits.</p>
+<ul>
+  <li><b>Période</b> : <b>3 derniers mois</b>, <b>6 derniers mois</b>, <b>12 derniers mois</b> (choix par défaut) ou <b>Depuis le début</b>.</li>
+  <li>Colonnes : <b>rang</b>, <b>Client</b> (nom et téléphone), <b>Achats</b> sur la période, <b>Montant net</b>, <b>Panier moyen</b>, <b>Dernier achat</b>.</li>
+  <li>L'écran montre les <b>100 premiers</b>. <b>Excel</b> exporte le classement entier (avec la boutique de chaque client).</li>
+  <li>Cliquez sur un client pour ouvrir sa fiche.</li>
+</ul>
+<div class="box info"><span class="t">La boutique de rattachement</span>
+Chaque client est rattaché à la boutique de son <b>dernier achat</b>, toutes boutiques confondues. Vous voyez dans les onglets <b>Meilleurs clients</b> et <b>À rappeler</b> les clients rattachés à vos boutiques. Si vous avez plusieurs boutiques, le filtre <b>Toutes boutiques</b> permet d'en choisir une. Un client sans achat n'apparaît dans aucun des deux onglets ; un client dont les données ont été effacées non plus.
+</div>
+
+<h2>Rappeler les clients</h2>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> <b>Ventes → Clients</b> → onglet <b>À rappeler (N)</b>. On y arrive aussi en touchant la carte <b>N clients à rappeler</b> du tableau de bord.</p>
+<p>L'onglet liste les clients qui <b>ne reviennent plus</b>, pour que la boutique les appelle. Chaque responsable appelle les clients rattachés à <b>sa</b> boutique : un client n'est jamais dans la liste de deux boutiques.</p>
+<h3>Qui apparaît dans la liste</h3>
+<p>Un client est à rappeler quand tout ceci est vrai :</p>
+<ul>
+  <li>il a fait <b>au moins 2 achats</b> ;</li>
+  <li>son dernier achat date de plus de <b>60 jours</b> (délai réglé par le Super Admin, voir chapitre 10, « Caisse et paiements ») ;</li>
+  <li>il a <b>accepté d'être recontacté</b> et n'a pas demandé à ne plus être appelé ;</li>
+  <li>il n'est pas <b>en pause</b> après un appel (voir plus bas).</li>
+</ul>
+<p>Chaque ligne montre le client et son téléphone (touchez le numéro pour appeler depuis un téléphone), le <b>Dernier achat</b> (« il y a N jours »), le <b>Total dépensé</b>, le <b>Dernier appel</b> (résultat, date, auteur) et le bouton <b>Noter l’appel</b>. <b>Excel</b> exporte la liste.</p>
+<p>L'ordre de la liste dit qui appeler d'abord :</p>
+<ol>
+  <li>les clients notés <b>À rappeler</b> dont la date de rappel est arrivée, ou sans date ;</li>
+  <li>les clients notés <b>Pas de réponse</b> ;</li>
+  <li>tous les autres : jamais appelés, ou joints il y a plus de 30 jours sans être revenus.</li>
+</ol>
+<p>Dans chaque groupe, les clients qui ont le plus dépensé viennent en premier.</p>
+
+<h3>Noter l'appel</h3>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Il faut le droit <b>Clients : appeler</b>. Le Chef de Pôle voit les onglets mais ne note pas d'appel ; le caissier n'a pas accès à la page.</p>
+<ol class="steps">
+  <li>Appelez le client.</li>
+  <li>Cliquez sur <b>Noter l’appel</b>, dans la liste ou dans la fiche du client.</li>
+  <li>Choisissez le <b>Résultat de l’appel</b> (tableau ci-dessous).</li>
+  <li>Pour <b>À rappeler</b>, vous pouvez indiquer une date dans <b>Rappeler le (facultatif)</b>, à partir de demain.</li>
+  <li>Ajoutez si besoin une <b>Note (facultatif)</b>, 255 caractères au plus (ex. « passera samedi »), puis validez. Le message « Appel enregistré » s'affiche.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:30%">Résultat</th><th>Effet sur la liste</th></tr></thead>
+  <tbody>
+    <tr><td><b>Joint</b></td><td>Le client sort de la liste pendant <b>30 jours</b>. S'il n'a rien acheté au bout de 30 jours, il revient dans la liste.</td></tr>
+    <tr><td><b>Pas de réponse</b></td><td>Le client reste dans la liste, en tête, juste après les « À rappeler ».</td></tr>
+    <tr><td><b>À rappeler</b></td><td>Sans date : le client reste en tête de liste. Avec une date : il sort de la liste jusqu'à ce jour-là, puis revient en tête.</td></tr>
+    <tr><td><b>Ne souhaite plus être appelé</b></td><td>Le client sort de la liste <b>définitivement</b> et son accord pour être recontacté est retiré (voir ci-dessous).</td></tr>
+  </tbody>
+</table>
+<p>Un <b>nouvel achat</b> du client annule tout : il n'est plus à rappeler puisqu'il est revenu, et le délai repart de ce nouvel achat.</p>
+<p>La fiche du client a une section <b>Appels</b> : chaque appel avec son résultat, la date de rappel éventuelle, la date et l'heure, l'auteur, la boutique et la note.</p>
+<div class="box info"><span class="t">Deux personnes, un même client</span>
+L'Admin Boutique et le Responsable d'une même boutique peuvent tous deux noter un appel. Regardez la colonne <b>Dernier appel</b> avant d'appeler : un client joint disparaît de la liste, il ne sera donc pas rappelé par erreur.
+</div>
+
+<h3>Le client qui ne veut plus être appelé</h3>
+<p>Si le client le demande pendant l'appel, notez <b>Ne souhaite plus être appelé</b>. Ce refus est <b>définitif</b> dans l'application :</p>
+<ul>
+  <li>le client quitte la liste et n'y revient plus ;</li>
+  <li>à la caisse, son numéro affiche « Ce client a demandé à ne plus être appelé » à la place de la case d'accord ;</li>
+  <li>sa fiche affiche « Ne souhaite plus être appelé depuis le … (noté par …) », sans boutons Appeler ni WhatsApp.</li>
+</ul>
+<p>Seul un utilisateur avec le droit <b>Clients : modifier</b> (Super Admin, Admin Boutique) peut lever ce refus, <b>et seulement à la demande du client</b> : fiche du client → <b>Lever le refus</b> → confirmer. L'accord pour être recontacté est alors rétabli et le client peut revenir dans la liste.</p>
+
+<h3>Les chiffres en haut de l'onglet</h3>
+<table>
+  <thead><tr><th style="width:30%">Chiffre</th><th>Ce qu'il compte</th></tr></thead>
+  <tbody>
+    <tr><td><b>À rappeler</b></td><td>Clients de la liste (le même nombre que sur l'onglet).</td></tr>
+    <tr><td><b>Appels (30 j)</b></td><td>Appels notés ces 30 derniers jours.</td></tr>
+    <tr><td><b>Clients joints</b></td><td>Clients différents notés <b>Joint</b> parmi ces appels.</td></tr>
+    <tr><td><b>Revenus acheter</b></td><td>Clients qui ont acheté dans les 30 jours suivant un appel <b>Joint</b> ou <b>À rappeler</b>.</td></tr>
+    <tr><td><b>Achats des clients revenus</b></td><td>Montant de ces achats, net des retours.</td></tr>
+    <tr><td><b>Sans accord (non appelables)</b></td><td>Clients qui ne reviennent plus mais n'ont pas donné leur accord, ou l'ont retiré : on ne les appelle pas. Ce chiffre mesure la perte.</td></tr>
+  </tbody>
+</table>
+<div class="box warn"><span class="t">Jamais sans accord</span>
+N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donné son accord ou a demandé à ne plus être appelé. L'application n'envoie aucun SMS ni message WhatsApp aux clients : c'est vous qui appelez.
+</div>
 
 <!-- ===================================================== 5 -->
 <span class="chapter-no">Chapitre 5</span>
@@ -550,6 +634,7 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
   </tbody>
 </table>
 <p>Quand il y a eu des retours, une carte <b>Retours</b> s'ajoute (« Retours du jour » pour le responsable, « Retours des N derniers jours » pour les administrateurs et le Chef de Pôle) : nombre et montant rendu, <b>Pertes (non revendable)</b>, <b>CA net des retours</b> et <b>Marge nette des retours (HT)</b>. Le chiffre d'affaires et la marge brute affichés au-dessus restent ceux des ventes.</p>
+<p>Pour les personnes qui ont le droit <b>Clients : consulter</b> (Super Admin, Admin Boutique, Responsable, Chef de Pôle), la carte <b>N clients à rappeler</b> rappelle combien de clients ne reviennent plus, et combien sont revenus acheter après un appel ces 30 derniers jours. Touchez-la pour ouvrir l'onglet <b>À rappeler</b> de la page Clients (chapitre 4).</p>
 
 <h2>Le bilan du jour</h2>
 <p>Chaque soir à 21 h, le Super Admin reçoit le bilan de tout le réseau, et chaque Admin Boutique celui de ses boutiques : une notification « Bilan du … » et le même bilan par email, avec le <b>fichier Excel du bilan</b> en pièce jointe. Les personnes dont la case « Recevoir sur WhatsApp » est cochée le reçoivent aussi <b>sur WhatsApp</b> (résumé et fichier Excel), ainsi que chaque rupture de stock de leurs boutiques. Le menu <b>Pilotage → Bilan du jour</b> l'affiche pour n'importe quelle date (flèches ou calendrier) et l'exporte en PDF ou Excel.</p>
@@ -644,6 +729,7 @@ Le Super Admin a toujours tous les droits. Gérer les comptes, modifier les bout
     <tr><td><b>Remises et modes de paiement</b></td><td><b>Validation superviseur au-delà de</b> : le pourcentage à partir duquel un responsable doit autoriser la remise (15 % à l'origine). <b>Remise maximale</b> : la remise que personne ne peut dépasser, Super Admin compris (100 % = pas de plafond). Le seuil ne peut pas dépasser la remise maximale. Les cases <b>Espèces</b> et <b>Carte bancaire</b> retirent un mode de tout le réseau. Bouton <b>Enregistrer les remises et modes</b>.</td></tr>
     <tr><td><b>Informations saisies à la caisse et fidélité</b></td><td>Pour <b>Téléphone du client</b>, <b>Nom du client</b> et <b>Référence Mobile Money</b>, choisissez <b>Masqué</b> (pas demandé), <b>Facultatif</b> ou <b>Obligatoire</b> (la vente est refusée sans lui) ; à l'origine, les trois sont facultatifs. Le nom n'est demandé que pour un nouveau client, la référence que pour un paiement Mobile Money. Section <b>Fidélité</b> : la case <b>Programme de fidélité actif</b> et les règles des points (tableau ci-dessous). Bouton <b>Enregistrer les informations et la fidélité</b>.</td></tr>
     <tr><td><b>Opérateurs Mobile Money</b></td><td><b>Ajouter un opérateur</b> : un nom (ex. Flooz) et une couleur de bouton ; son code est tiré du nom et ne change plus. Les flèches fixent l'ordre en caisse, le crayon renomme ou change la couleur, <b>Archiver</b> retire l'opérateur de la caisse. Un opérateur n'est jamais supprimé : les anciennes ventes gardent son nom. Les archivés (Wave, Orange Money, MTN MoMo à l'origine) se <b>réactivent</b> d'un clic ; si vous tapez le nom d'un opérateur archivé, l'application propose de le réactiver.</td></tr>
+    <tr><td><b>Relance des clients</b></td><td><b>Délai avant relance (jours)</b> : un client qui a acheté au moins 2 fois et n'a rien acheté depuis ce délai apparaît dans l'onglet <b>À rappeler</b> de la page Clients. 60 jours à l'origine, entre 15 et 365. Bouton <b>Enregistrer le délai</b>. En dehors de ces bornes : « Délai avant relance : entre 15 et 365 jours ».</td></tr>
     <tr><td><b>Par boutique</b></td><td>Une ligne par boutique, une case par mode. Décochez pour retirer un mode à une seule boutique (ex. pas de carte à Agbalépédo faute de terminal). La pastille indique combien de modes sont retirés.</td></tr>
   </tbody>
 </table>
@@ -674,7 +760,7 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
 </div>
 
 <h2>Le journal d'audit</h2>
-<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, utilisations de points au-delà du seuil, fiches clients (création, modification, ajustement de points, effacement des données), retours de produits (ticket, montant rendu, points), validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
+<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, utilisations de points au-delà du seuil, fiches clients (création, modification, ajustement de points, effacement des données), appels de relance, refus d'être appelé et levée de ce refus, retours de produits (ticket, montant rendu, points), validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
 
 <!-- ===================================================== 11 -->
 <span class="chapter-no">Chapitre 11</span>
@@ -714,7 +800,9 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
     <tr><td>Le paiement Mobile Money n'est pas arrivé.</td><td>Ne validez pas la vente : attendez la confirmation de l'opérateur, ou proposez un autre mode de paiement.</td></tr>
     <tr><td>« Référence déjà utilisée sur le ticket TK-… »</td><td>Cette référence Mobile Money a déjà servi pour une autre vente. Relisez-la avec le client ; en cas de doute, n'encaissez pas et prévenez votre responsable, qui peut retrouver le ticket cité dans l'historique.</td></tr>
     <tr><td>Le bouton « Utiliser des points » n'apparaît pas.</td><td>Le client n'est pas encore connu, n'a pas assez de points (100 à l'origine), ou le programme de fidélité n'est pas actif.</td></tr>
-    <tr><td>Un client ne veut plus être recontacté.</td><td>Prévenez un administrateur : il retire l'accord dans la fiche du client (<b>Ventes → Clients</b> → <b>Modifier</b>). La caisse peut donner l'accord, pas le retirer.</td></tr>
+    <tr><td>Un client ne veut plus être recontacté.</td><td>Pendant un appel de relance : notez <b>Ne souhaite plus être appelé</b> (chapitre 4). Sinon, prévenez un administrateur : il retire l'accord dans la fiche du client (<b>Ventes → Clients</b> → <b>Modifier</b>). La caisse peut donner l'accord, pas le retirer.</td></tr>
+    <tr><td>Un client que je dois appeler n'est pas dans « À rappeler ».</td><td>Il est rattaché à une autre boutique (celle de son dernier achat), il n'a pas donné son accord, il a moins de 2 achats, son dernier achat est trop récent, ou il est en pause après un appel (« Joint » il y a moins de 30 jours, « À rappeler » avec une date à venir).</td></tr>
+    <tr><td>« Ce client n’est pas rattaché à vos boutiques »</td><td>Son dernier achat a été fait dans une autre boutique : c'est elle qui l'appelle.</td></tr>
     <tr><td>Le stock affiché ne correspond pas au rayon.</td><td>Consultez les <b>Mouvements</b> du produit pour comprendre l'écart, puis faites un <b>ajustement</b> avec le motif « Correction d'inventaire ».</td></tr>
     <tr><td>Je ne vois pas un menu présent chez un collègue.</td><td>Les menus dépendent du rôle. Consultez <b>Paramètres → Mes habilitations</b> ; une modification de rôle se demande au Super Admin.</td></tr>
     <tr><td>Ma déclaration a été rejetée.</td><td>Ouvrez-la : le motif est affiché. Cliquez sur <b>Modifier</b>, corrigez, puis <b>Envoyer</b> à nouveau.</td></tr>
@@ -734,6 +822,7 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
     <tr><td><b>Panier moyen</b></td><td>Chiffre d'affaires divisé par le nombre de tickets.</td></tr>
     <tr><td><b>Écart de caisse</b></td><td>Différence entre l'argent compté (plus les dépenses) et les ventes enregistrées.</td></tr>
     <tr><td><b>Retour</b></td><td>Produits rendus par un client sur un ticket, remboursés en espèces ; numéroté <code>RT-…</code>. « Remis en vente » : le produit revient en stock ; « Non revendable » : il est compté en perte.</td></tr>
+    <tr><td><b>Client à rappeler</b></td><td>Client qui a acheté au moins 2 fois, ne revient plus depuis le délai fixé (60 jours à l'origine) et a accepté d'être recontacté ; il est appelé par la boutique de son dernier achat.</td></tr>
     <tr><td><b>Points de fidélité</b></td><td>Points gagnés par un client à chaque achat et utilisables comme réduction ; règles fixées par le Super Admin.</td></tr>
     <tr><td><b>XOF</b></td><td>Code du franc CFA (BCEAO), devise utilisée dans l'application.</td></tr>
   </tbody>
