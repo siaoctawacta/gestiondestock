@@ -8,7 +8,7 @@ Le client (MM Cosmétiques) veut savoir **qui sont ses meilleurs clients** et **
 
 Qui fait quoi (décidé par le client) :
 - **Les responsables appellent**, chacun les clients de **sa boutique**.
-- Le Super Admin et l'Admin boutique voient l'ensemble.
+- Le Super Admin voit l'ensemble ; l'Admin boutique voit ses boutiques (son périmètre actuel).
 - Un client est rattaché à **la boutique de son dernier achat** (toutes boutiques confondues) : un seul responsable l'appelle, jamais deux.
 
 Ce qu'on veut voir réussir : chaque responsable ouvre sa liste, appelle, note le résultat en un clic ; on ne rappelle pas deux fois la même personne par erreur ; on voit combien de clients appelés sont revenus acheter.
@@ -50,7 +50,7 @@ La boutique de la **dernière vente comptée** du client (statut `completed` ou 
 - Montant = somme des totaux de ses ventes comptées **dans la période**, **moins** les retours remboursés sur ces ventes (même règle que « Total dépensé » aujourd'hui).
 - Période : par défaut **les 12 derniers mois** ; choix 3 mois / 6 mois / 12 mois / tout.
 - Pour chaque client : rang, nom, téléphone (selon le droit), nombre d'achats sur la période, montant, panier moyen, dernier achat, boutique de rattachement, points.
-- Périmètre : Super Admin / Admin boutique → toutes les boutiques de leur périmètre (filtre boutique possible) ; Responsable / Chef de pôle → les clients **rattachés** à leurs boutiques. Le montant compte toutes les ventes du client dans le périmètre de l'utilisateur.
+- Périmètre : pour tous les rôles, les clients **rattachés** à une boutique du périmètre de l'utilisateur (Super Admin : toutes). Le filtre boutique (si l'utilisateur a plusieurs boutiques) garde les clients **rattachés** à cette boutique (choix du concepteur, cohérent avec « À rappeler »). Le montant compte toutes les ventes du client dans le périmètre de l'utilisateur.
 - On affiche les 100 premiers ; l'export contient le classement entier.
 - Clients effacés (données personnelles effacées) exclus.
 
@@ -63,7 +63,12 @@ Un client est **à rappeler** si toutes ces conditions sont vraies :
 
 Les clients qui remplissent 1 et 2 **sans accord** ne sont pas listés : ils sont seulement **comptés** (« dont N sans accord, non appelables ») pour mesurer la perte.
 
-Ordre de la liste : d'abord « À rappeler » (résultat du dernier appel), puis « Pas de réponse », puis jamais appelés ; à l'intérieur, par montant dépensé décroissant (on appelle d'abord les clients qui comptent le plus).
+Ordre de la liste (choix du concepteur) :
+1. « À rappeler » dont la date « rappeler le » est atteinte ou absente ;
+2. « Pas de réponse » ;
+3. tous les autres : jamais appelés, et clients dont la pause de 30 jours après « Joint » est finie sans nouvel achat.
+
+À l'intérieur de chaque groupe, par montant dépensé décroissant (on appelle d'abord les clients qui comptent le plus).
 
 ## Noter un appel
 
@@ -81,15 +86,21 @@ Un nouvel achat du client **efface la pause** : il n'est plus « à rappeler » 
 
 Droit : nouveau droit **`customers.contact` — « Clients : appeler »**, par défaut Super Admin, Admin boutique, Responsable. Le Chef de pôle voit les deux onglets sans pouvoir noter d'appel. Le Super Admin peut l'ajuster dans Rôles et droits. Noter un appel exige aussi que le client soit rattaché à une boutique du périmètre de l'utilisateur.
 
-Voir le téléphone : avec « Clients : consulter » (déjà en place, sinon masqué). Un utilisateur qui a « Clients : appeler » voit forcément le téléphone (le droit d'appeler implique de voir le numéro).
+Accès (choix du concepteur) : la page Clients, ses onglets, la fiche et la carte du tableau de bord exigent **« Clients : consulter »**, comme aujourd'hui ; « Clients : appeler » s'ajoute pour noter un appel. Un utilisateur qui n'aurait que « Clients : appeler » ne voit pas la page (l'écran Rôles et droits le signale par un libellé « nécessite Clients : consulter »). Le téléphone est affiché en entier dans la page Clients, comme aujourd'hui.
+
+Deux appelants pour un même client (choix du concepteur) : un Admin boutique et le Responsable d'une même boutique peuvent tous deux noter un appel. On ne l'interdit pas : la liste montre le dernier appel (résultat, date, auteur) et un client joint passe en pause, donc il ne sera pas rappelé par erreur. La règle « un seul responsable » est tenue par le rattachement à une seule boutique.
 
 Audit : chaque appel est inscrit au journal (`CUSTOMER_CONTACT`), le retrait d'accord aussi.
 
 ## Mesurer l'effet des appels
 
-Un client est **« revenu après appel »** s'il a un achat compté dans les **30 jours** suivant un appel « Joint » ou « À rappeler ». En haut de l'onglet « À rappeler », pour la boutique de l'utilisateur (ou toutes, pour l'admin), sur les 30 derniers jours :
-- appels passés, clients joints, **clients revenus** et le montant de leurs achats depuis l'appel ;
-- clients à rappeler (appelables) et clients perdus sans accord.
+Définitions exactes (choix du concepteur) :
+- On regarde les **appels passés dans les 30 derniers jours**, dont la **boutique enregistrée sur l'appel** est dans le périmètre de l'utilisateur (filtre boutique possible).
+- **Appels passés** : leur nombre. **Clients joints** : clients distincts avec au moins un appel « Joint » parmi eux.
+- **Clients revenus** : clients distincts ayant un achat compté (toutes boutiques) **après** un de ces appels « Joint » ou « À rappeler » et **au plus 30 jours après** lui.
+- **Montant** : total net des retours de ces achats, du premier appel concerné jusqu'à 30 jours après lui.
+
+En haut de l'onglet « À rappeler » : appels passés, clients joints, clients revenus et leur montant ; clients à rappeler (appelables) et clients perdus sans accord.
 
 ## Écrans
 
