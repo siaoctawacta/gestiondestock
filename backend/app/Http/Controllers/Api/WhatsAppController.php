@@ -9,7 +9,7 @@ use App\Support\WhatsApp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** WhatsApp : état de la configuration et message de test (Super Admin). */
+/** WhatsApp : état de la configuration et message de test (droit Utilisateurs : créer, modifier, supprimer). */
 class WhatsAppController extends Controller
 {
     public function status(Request $request, WhatsApp $wa): JsonResponse
@@ -19,7 +19,7 @@ class WhatsAppController extends Controller
         return response()->json(['enabled' => $wa->enabled()]);
     }
 
-    /** Envoie le modèle de test au téléphone du Super Admin connecté. */
+    /** Envoie le modèle de test au téléphone de la personne connectée. */
     public function test(Request $request, WhatsApp $wa): JsonResponse
     {
         $me = $request->user();

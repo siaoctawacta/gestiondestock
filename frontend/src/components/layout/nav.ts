@@ -20,13 +20,15 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
-import type { Permission } from '@/lib/permissions'
+import { can, type Permission } from '@/lib/permissions'
+import type { Role } from '@/types'
 
 export interface NavItem {
   to: string
   label: string
   icon: LucideIcon
-  permission: Permission
+  /** Droit requis ; absent = toujours visible (pages personnelles). */
+  permission?: Permission
   /** Masqué pour ce mode de données (page réservée à l'API Laravel et à la démo). */
   hiddenIn?: 'supabase'
 }
@@ -72,8 +74,22 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: 'Compte',
     items: [
-      { to: '/notifications', label: 'Notifications', icon: Bell, permission: 'dashboard' },
-      { to: '/settings', label: 'Paramètres', icon: Settings, permission: 'dashboard' },
+      { to: '/notifications', label: 'Notifications', icon: Bell },
+      { to: '/settings', label: 'Paramètres', icon: Settings },
     ],
   },
 ]
+
+/**
+ * Page d'accueil : le tableau de bord s'il est permis, sinon la première page permise
+ * dans l'ordre du menu (hors pages personnelles), sinon null (aucune page ouverte).
+ */
+export function homePath(user: { role: Role; permissions?: Permission[] }, mode: string): string | null {
+  if (can(user, 'dashboard')) return '/'
+  for (const group of NAV) {
+    if (group.title === 'Compte') continue
+    const item = group.items.find((i) => i.to !== '/' && i.permission && can(user, i.permission) && i.hiddenIn !== mode)
+    if (item) return item.to
+  }
+  return null
+}

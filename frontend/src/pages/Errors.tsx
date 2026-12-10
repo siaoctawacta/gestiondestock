@@ -13,7 +13,7 @@ function ErrorView({ icon: Icon, code, title, text }: { icon: typeof ShieldX; co
         <h1 className="mt-1 text-2xl font-semibold">{title}</h1>
         <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">{text}</p>
         <Button asChild className="mt-6">
-          <Link to="/">Retour au tableau de bord</Link>
+          <Link to="/">Retour à l’accueil</Link>
         </Button>
       </div>
     </div>

@@ -83,11 +83,11 @@ final class Permissions
         'settings.manage' => ['Paramètres de la caisse', 'Administration'],
     ];
 
-    /** Droits réservés au Super Admin : jamais accordés à un autre rôle ni à une personne. */
-    public const RESERVED = ['users.manage', 'stores.edit', 'audit', 'roles.manage', 'settings.manage'];
+    /** Droit réservé au Super Admin (Rôles et droits) : jamais accordé à un autre rôle ni à une personne. */
+    public const RESERVED = ['roles.manage'];
 
-    /** Droits accordés à tous les rôles, non décochables. */
-    public const ALWAYS = ['dashboard', 'products.view'];
+    /** Droits accordés à tous les rôles, non décochables : aucun, le Super Admin peut tout retirer. */
+    public const ALWAYS = [];
 
     public static function can(?User $user, string $permission): bool
     {

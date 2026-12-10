@@ -23,8 +23,8 @@ describe('droits effectifs', () => {
   it('le catalogue couvre tous les droits, roles.manage réservé au Super Admin', () => {
     expect(PERMISSION_CATALOG.map((p) => p.key).sort()).toEqual(Object.keys(DEFAULT_MATRIX).sort())
     expect(DEFAULT_MATRIX['roles.manage']).toEqual(['super_admin'])
-    expect(RESERVED).toEqual(['users.manage', 'stores.edit', 'audit', 'roles.manage', 'settings.manage'])
-    expect(ALWAYS).toEqual(['dashboard', 'products.view'])
+    expect(RESERVED).toEqual(['roles.manage'])
+    expect(ALWAYS).toEqual([])
   })
 
   it('can() utilise les droits fournis par l’API, sinon la matrice par défaut', () => {
@@ -35,17 +35,18 @@ describe('droits effectifs', () => {
     expect(can(null, 'dashboard')).toBe(false)
   })
 
-  it('Super Admin a tout ; ajouts et retraits ; réservés jamais accordés', () => {
+  it('Super Admin a tout ; ajouts et retraits ; Rôles et droits jamais accordé', () => {
     expect(effectivePermissions('super_admin', matrix).length).toBe(PERMISSION_CATALOG.length)
-    const eff = effectivePermissions('cashier', matrix, { 'inventory.view': true, pos: false, audit: true })
+    const eff = effectivePermissions('cashier', matrix, { 'inventory.view': true, pos: false, audit: true, dashboard: false, 'roles.manage': true })
     expect(eff).toContain('inventory.view')
     expect(eff).not.toContain('pos')
-    expect(eff).not.toContain('audit')
-    expect(eff).toContain('dashboard')
+    expect(eff).toContain('audit')
+    expect(eff).not.toContain('dashboard')
+    expect(eff).not.toContain('roles.manage')
   })
 
   it('normalizeOverrides ne garde que les différences avec le rôle', () => {
-    expect(normalizeOverrides('cashier', matrix, { pos: true, 'inventory.view': true, 'sales.view': false, 'transfers.view': false, audit: true }))
+    expect(normalizeOverrides('cashier', matrix, { pos: true, 'inventory.view': true, 'sales.view': false, 'transfers.view': false, 'roles.manage': true }))
       .toEqual({ 'inventory.view': true, 'sales.view': false })
     expect(normalizeOverrides('super_admin' as Role, matrix, { pos: false })).toEqual({})
   })
@@ -102,14 +103,21 @@ describe('droits configurables en mode démo', () => {
     await expect(demoApi.listMovements()).rejects.toThrow(/non autorisée/)
   })
 
-  it('réservés, Super Admin et non Super Admin refusés', async () => {
+  it('seul Rôles et droits reste réservé ; tableau de bord et catalogue se retirent', async () => {
+    expect(RESERVED).toEqual(['roles.manage'])
+    expect(ALWAYS).toEqual([])
     await login('admin@mmcg.tg')
     const m = await demoApi.getPermissions()
-    await expect(demoApi.saveRolePermissions('cashier', [...m.matrix.cashier, 'audit'])).rejects.toThrow(/réservé/)
-    await expect(demoApi.saveRolePermissions('cashier', m.matrix.cashier.filter((p) => p !== 'dashboard'))).rejects.toThrow(/tous/)
+    await expect(demoApi.saveRolePermissions('cashier', [...m.matrix.cashier, 'roles.manage'])).rejects.toThrow(/réservé/)
     await expect(demoApi.saveRolePermissions('super_admin', ['dashboard'])).rejects.toThrow(/Super Admin/)
+    await demoApi.saveRolePermissions('cashier', [...m.matrix.cashier.filter((p) => p !== 'dashboard'), 'audit'])
     const id = await userId('caisse.agbalepedo@mmcg.tg')
-    await expect(demoApi.saveUserPermissions(id, { 'users.manage': true })).rejects.toThrow(/réservé/)
+    const u = await demoApi.saveUserPermissions(id, { 'users.manage': true, 'products.view': false })
+    expect(u.permissions).toContain('users.manage')
+    expect(u.permissions).toContain('audit')
+    expect(u.permissions).not.toContain('products.view')
+    expect(u.permissions).not.toContain('dashboard')
+    await expect(demoApi.saveUserPermissions(id, { 'roles.manage': true })).rejects.toThrow(/réservé/)
     await login('resp.agbalepedo@mmcg.tg')
     await expect(demoApi.getPermissions()).rejects.toThrow(/non autorisée/)
   })

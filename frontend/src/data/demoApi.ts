@@ -8,6 +8,7 @@ import {
   defaultRoleMatrix,
   effectivePermissions,
   inScope,
+  delegateMayTouch,
   normalizeOverrides,
   PERMISSION_CATALOG,
   PERMISSION_LABEL,
@@ -223,6 +224,14 @@ function guard(user: Profile, perm: Parameters<typeof can>[1]) {
 
 function activeSuperAdmins(db: DemoDb) {
   return db.users.filter((u) => !u.deleted_at && u.is_active && u.role === 'super_admin').length
+}
+
+/** Délégué (non Super Admin) : jamais un compte Super Admin, seulement les comptes et boutiques de son périmètre. */
+function assertDelegateMayTouch(user: Profile, target: DemoDb['users'][number], newStoreId?: string | null) {
+  const v = delegateMayTouch(user, strip(target))
+  if (v === 'super_admin') throw new Error('Seul le Super Admin modifie un compte Super Admin')
+  if (v === 'scope' || (newStoreId && !inScope(user, newStoreId))) throw new Error('Cet utilisateur est hors de votre périmètre')
+  if (v === 'rights') throw new Error('Ce compte a des droits que vous n’avez pas : seul le Super Admin peut le modifier')
 }
 
 function requireStore(user: Profile, storeId: string) {
@@ -665,7 +674,7 @@ export const demoApi: DataApi = {
   },
   async listUsers() {
     const user = me()
-    guard(user, 'users.view')
+    if (!can(user, 'users.manage')) guard(user, 'users.view')
     const scope = storeScope(user)
     // Les comptes supprimés restent renvoyés (noms dans l'historique) ; l'écran Utilisateurs les masque.
     const list = load().users.filter(
@@ -676,6 +685,7 @@ export const demoApi: DataApi = {
   async saveUser(input) {
     const user = me()
     guard(user, 'users.manage')
+    if (!input.id && user.role !== 'super_admin') throw new Error('Seul le Super Admin crée des comptes')
     const db = load()
     const email = input.email?.trim().toLowerCase()
     if (email && db.users.some((u) => !u.deleted_at && u.email === email && u.id !== input.id)) throw new Error('Cet email est déjà utilisé.')
@@ -686,6 +696,11 @@ export const demoApi: DataApi = {
     if (input.id) {
       const u = db.users.find((x) => x.id === input.id && !x.deleted_at)
       if (!u) throw new Error('Utilisateur introuvable ou supprimé.')
+      assertDelegateMayTouch(user, u, rest.store_id)
+      if (user.role !== 'super_admin') {
+        if (rest.role && rest.role !== u.role) throw new Error('Seul le Super Admin attribue les rôles')
+        delete rest.store_ids // le délégué ne règle pas les boutiques supplémentaires
+      }
       if (u.role === 'super_admin' && rest.role && rest.role !== 'super_admin' && activeSuperAdmins(db) <= 1)
         throw new Error('Impossible de retirer le rôle du dernier Super Admin.')
       const oldRole = u.role
@@ -718,6 +733,7 @@ export const demoApi: DataApi = {
     if (id === user.id) throw new Error('Vous ne pouvez pas désactiver votre propre compte.')
     const u = load().users.find((x) => x.id === id && !x.deleted_at)
     if (!u) throw new Error('Utilisateur introuvable ou supprimé.')
+    assertDelegateMayTouch(user, u)
     u.is_active = active
     audit(active ? 'ENABLE' : 'DISABLE', 'users', id, `${active ? 'Réactivation' : 'Désactivation'} de ${u.email}`)
     commit('users', 'audit_logs')
@@ -729,6 +745,7 @@ export const demoApi: DataApi = {
     const db = load()
     const u = db.users.find((x) => x.id === id && !x.deleted_at)
     if (!u) throw new Error('Utilisateur introuvable ou déjà supprimé.')
+    assertDelegateMayTouch(user, u)
     if (u.role === 'super_admin' && u.is_active && activeSuperAdmins(db) <= 1)
       throw new Error('Impossible de supprimer le dernier Super Admin.')
     const email = u.email

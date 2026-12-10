@@ -57,8 +57,8 @@ export default function Roles() {
         : [...new Set([...d[r], p.key, ...(view ? [view] : [])])]
       return { ...d, [r]: next }
     })
-  const locked = (r: Role, p: PermissionInfo) => r === 'super_admin' || p.reserved || p.always
-  const checked = (r: Role, p: PermissionInfo) => r === 'super_admin' || (!p.reserved && (p.always || !!draft?.[r].includes(p.key)))
+  const locked = (r: Role, p: PermissionInfo) => r === 'super_admin' || p.reserved
+  const checked = (r: Role, p: PermissionInfo) => r === 'super_admin' || (!p.reserved && !!draft?.[r].includes(p.key))
   const isDefault = (r: Role) => !!q.data && !!draft && same(draft[r], q.data.defaults[r])
 
   const Box = ({ r, p }: { r: Role; p: PermissionInfo }) => (
@@ -87,9 +87,10 @@ export default function Roles() {
         <CardContent className="flex items-start gap-2 p-4 text-sm text-muted-foreground">
           <Lock className="mt-0.5 size-4 shrink-0" />
           <p>
-            Le Super Admin a toujours tous les droits. Les droits marqués d’un cadenas sont réservés au Super Admin (comptes,
-            boutiques, journal d’audit, rôles et droits) ou accordés à tous (tableau de bord, catalogue en lecture). Chaque
-            modification est inscrite au journal d’audit et s’applique immédiatement.
+            Le Super Admin a toujours tous les droits. Seul « Rôles et droits » lui est réservé (cadenas). Tous les autres droits se
+            donnent ou se retirent, par rôle ou par personne. Qui reçoit « Utilisateurs : créer, modifier, supprimer » modifie les
+            comptes de son périmètre sans en créer ni changer les rôles. Chaque modification est inscrite au journal d’audit et
+            s’applique immédiatement.
           </p>
         </CardContent>
       </Card>
@@ -134,7 +135,7 @@ export default function Roles() {
                         <td className="px-4 py-2.5">
                           <span className="inline-flex items-center gap-1.5">
                             {p.label}
-                            {(p.reserved || p.always) && <Lock className="size-3 text-muted-foreground" />}
+                            {p.reserved && <Lock className="size-3 text-muted-foreground" />}
                           </span>
                         </td>
                         {ROLES.map((r) => (
@@ -178,7 +179,7 @@ export default function Roles() {
                     <label key={p.key} className="flex items-center justify-between gap-3 border-b py-2 text-sm last:border-0">
                       <span className="inline-flex min-w-0 items-center gap-1.5">
                         {p.label}
-                        {(p.reserved || p.always) && <Lock className="size-3 shrink-0 text-muted-foreground" />}
+                        {p.reserved && <Lock className="size-3 shrink-0 text-muted-foreground" />}
                       </span>
                       <Box r={mobileRole} p={p} />
                     </label>

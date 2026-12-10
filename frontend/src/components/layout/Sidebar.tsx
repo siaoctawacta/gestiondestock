@@ -29,7 +29,7 @@ export function SidebarNav({ compact, onNavigate }: { compact?: boolean; onNavig
   return (
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 scrollbar-thin">
       {NAV.map((group) => {
-        const items = group.items.filter((i) => can(user, i.permission) && i.hiddenIn !== api.mode)
+        const items = group.items.filter((i) => (!i.permission || can(user, i.permission)) && i.hiddenIn !== api.mode)
         if (!items.length) return null
         return (
           <div key={group.title}>
