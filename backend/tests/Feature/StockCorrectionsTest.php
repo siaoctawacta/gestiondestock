@@ -8,9 +8,13 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\User;
+use App\Notifications\DailySummaryMail;
+use App\Services\DailySummaryExcel;
+use App\Services\DailySummaryService;
 use App\Support\Permissions;
 use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -349,5 +353,38 @@ class StockCorrectionsTest extends TestCase
         $this->as('admin')->deleteJson("/api/products/{$this->p1->id}")->assertStatus(422)
             ->assertJsonPath('message', 'Ce produit a déjà un historique : archivez-le');
         $this->as('respagb')->deleteJson("/api/products/{$this->p2->id}")->assertForbidden();
+    }
+
+    public function test_daily_summary_counts_corrections(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->zero($this->agb, $this->p2);
+        $this->zero($this->cac, $this->p2);
+        $m = $this->entry($this->agb, $this->p1, 12);
+        $this->correct($m, ['quantity' => 21])->assertOk();
+        $this->entry($this->agb, $this->p2, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p2, 10]]);
+        $this->receive($id);
+        $svc = app(DailySummaryService::class);
+        $before = $svc->build(Carbon::today());
+        $this->correctTransfer($id, $this->cac, [[$this->p2, 8]])->assertOk();
+
+        $s = $svc->build(Carbon::today());
+        $this->assertSame(['count' => 2, 'plus' => 11, 'minus' => 2], $s['corrections']);
+        $this->assertSame($before['arrivals'], $s['arrivals']);
+        $this->assertSame(22, $s['arrivals']['units']);
+        $this->assertSame(['count' => 1, 'plus' => 0, 'minus' => 2], $svc->build(Carbon::today(), [$this->cac->id])['corrections']);
+        $wa = $svc->whatsappParams($s, '/x');
+        $this->assertCount(count($svc->whatsappParams($before, '/x')), $wa);
+        $this->assertStringNotContainsString('orrection', implode(' ', $wa));
+
+        $html = (string) (new DailySummaryMail($s, '/daily-summary'))->toMail($this->u['admin'])->render();
+        $this->assertStringContainsString('Corrections de stock : <b>2</b> (+11 / −2 unités)', $html);
+        $zip = new \ZipArchive;
+        $zip->open(DailySummaryExcel::make($s));
+        $strings = $zip->getFromName('xl/sharedStrings.xml').$zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertStringContainsString('Corrections de stock', $strings);
+        $this->assertStringContainsString('2 (+11 / −2 unités)', $strings);
     }
 }

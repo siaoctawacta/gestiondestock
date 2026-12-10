@@ -101,6 +101,12 @@ class DailySummaryService
                     ->where(fn ($q) => $q->whereIn('dest_store_id', $ids)->orWhereIn('source_store_id', $ids))->count(),
             ],
             'adjustments' => (int) abs((clone $movements)->where('type', 'adjustment')->where('quantity', '<', 0)->sum('quantity')),
+            // Corrections d'erreurs de saisie faites ce jour-là, à part des arrivages et des ventes
+            'corrections' => [
+                'count' => (clone $movements)->where('type', 'correction')->distinct()->count('correction_id'),
+                'plus' => (int) (clone $movements)->where('type', 'correction')->where('quantity', '>', 0)->sum('quantity'),
+                'minus' => (int) abs((clone $movements)->where('type', 'correction')->where('quantity', '<', 0)->sum('quantity')),
+            ],
         ];
     }
 

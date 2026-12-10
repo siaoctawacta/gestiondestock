@@ -48,6 +48,8 @@ final class DailySummaryExcel
                 ['Valeur du stock au prix d\'achat (FCFA)', (int) $s['stock']['value']],
                 ['Ruptures', (int) $s['stock']['out_count']],
                 ['Stocks faibles', (int) $s['stock']['low_count']],
+                ...(($s['corrections']['count'] ?? 0) > 0 ? [['Corrections de stock',
+                    "{$s['corrections']['count']} (+{$s['corrections']['plus']} / −{$s['corrections']['minus']} unités)"]] : []),
             ],
             'Par boutique' => [
                 ['Boutique', 'CA TTC', 'Ventes', 'Articles', 'Marge HT', 'Ruptures', 'Stocks faibles'],

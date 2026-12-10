@@ -116,6 +116,9 @@
       Arrivages du jour : <b>{{ $s['arrivals']['units'] }}</b> unité(s) en {{ $s['arrivals']['lines'] }} réception(s)
       · transferts reçus : <b>{{ $s['transfers']['received'] }}</b> · en transit : <b>{{ $s['transfers']['in_transit'] }}</b>
       @if ($s['adjustments'] > 0) · sorties par ajustement (casse, perte…) : <b>{{ $s['adjustments'] }}</b> @endif
+      @if (($s['corrections']['count'] ?? 0) > 0)
+        <br>Corrections de stock : <b>{{ $s['corrections']['count'] }}</b> (+{{ $s['corrections']['plus'] }} / −{{ $s['corrections']['minus'] }} unités)
+      @endif
     </p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
