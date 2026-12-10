@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { useAction, useLookups, useStores, useUsers } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
-import { assignableRoles, can, ROLE_LABELS, storeScope, type Overrides } from '@/lib/permissions'
+import { assignableRoles, can, delegateMayTouch, ROLE_LABELS, storeScope, type Overrides } from '@/lib/permissions'
 import { UserPermissions } from '@/components/users/UserPermissions'
 import { formatDateTime, timeAgo } from '@/lib/utils'
 import type { Profile, UserInput } from '@/types'
@@ -120,7 +120,7 @@ export default function Users() {
               key: 'actions',
               header: '',
               cell: (u) =>
-                manage && (isSuper || u.role !== 'super_admin') ? (
+                manage && delegateMayTouch(me, u) === 'ok' ? (
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" onClick={() => setEditing(u)} aria-label="Modifier" title="Modifier">
                       <Pencil />

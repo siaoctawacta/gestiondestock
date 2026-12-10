@@ -160,4 +160,23 @@ class DelegatedUsersTest extends TestCase
         $this->as('admin')->putJson("/api/users/{$this->u['pole']->id}", ['role' => 'pole_chief', 'store_id' => $this->agb->id, 'store_ids' => [$this->agb->id]])->assertOk();
         $this->assertSame([$this->agb->id], $this->u['pole']->fresh()->extraStores()->pluck('stores.id')->all());
     }
+
+    public function test_delegate_cannot_touch_account_with_wider_scope(): void
+    {
+        $wide = User::create(['first_name' => 'Large', 'last_name' => 'Test', 'email' => 'large@test.tg', 'password' => 'motdepasse',
+            'role_id' => 'store_admin', 'store_id' => $this->agb->id]);
+        $wide->extraStores()->sync([$this->agb->id, $this->ext->id]);
+        $msg = 'Cet utilisateur est hors de votre périmètre';
+        $this->as('storeadmin')->putJson("/api/users/{$wide->id}", ['password' => 'nouveaumotdepasse'])->assertForbidden()->assertJsonPath('message', $msg);
+        $this->as('storeadmin')->patchJson("/api/users/{$wide->id}/active", ['is_active' => false])->assertForbidden()->assertJsonPath('message', $msg);
+        $this->as('storeadmin')->deleteJson("/api/users/{$wide->id}")->assertForbidden()->assertJsonPath('message', $msg);
+        // même périmètre ou plus petit : autorisé
+        $this->as('storeadmin')->putJson("/api/users/{$this->u['pole']->id}", ['phone' => '+228 91'])->assertOk();
+    }
+
+    public function test_delegated_stock_manager_lists_users(): void
+    {
+        $this->grant('stock_manager');
+        $this->as('stock')->getJson('/api/users')->assertOk();
+    }
 }

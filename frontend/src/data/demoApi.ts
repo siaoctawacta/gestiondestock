@@ -8,6 +8,7 @@ import {
   defaultRoleMatrix,
   effectivePermissions,
   inScope,
+  delegateMayTouch,
   normalizeOverrides,
   PERMISSION_CATALOG,
   PERMISSION_LABEL,
@@ -226,11 +227,10 @@ function activeSuperAdmins(db: DemoDb) {
 }
 
 /** Délégué (non Super Admin) : jamais un compte Super Admin, seulement les comptes et boutiques de son périmètre. */
-function assertDelegateMayTouch(user: Profile, target: { role: Role; store_id: string | null }, newStoreId?: string | null) {
-  if (user.role === 'super_admin') return
-  if (target.role === 'super_admin') throw new Error('Seul le Super Admin modifie un compte Super Admin')
-  if (!target.store_id || !inScope(user, target.store_id) || (newStoreId && !inScope(user, newStoreId)))
-    throw new Error('Cet utilisateur est hors de votre périmètre')
+function assertDelegateMayTouch(user: Profile, target: Pick<Profile, 'role' | 'store_id' | 'store_ids'>, newStoreId?: string | null) {
+  const v = delegateMayTouch(user, target)
+  if (v === 'super_admin') throw new Error('Seul le Super Admin modifie un compte Super Admin')
+  if (v === 'scope' || (newStoreId && !inScope(user, newStoreId))) throw new Error('Cet utilisateur est hors de votre périmètre')
 }
 
 function requireStore(user: Profile, storeId: string) {
@@ -673,7 +673,7 @@ export const demoApi: DataApi = {
   },
   async listUsers() {
     const user = me()
-    guard(user, 'users.view')
+    if (!can(user, 'users.manage')) guard(user, 'users.view')
     const scope = storeScope(user)
     // Les comptes supprimés restent renvoyés (noms dans l'historique) ; l'écran Utilisateurs les masque.
     const list = load().users.filter(

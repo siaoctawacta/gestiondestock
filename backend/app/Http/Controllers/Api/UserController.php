@@ -25,7 +25,9 @@ class UserController extends Controller
     public function index(Request $request): JsonResponse
     {
         $me = $request->user();
-        Permissions::require($me, 'users.view');
+        if (! Permissions::can($me, 'users.manage')) {
+            Permissions::require($me, 'users.view');
+        }
         $scope = Permissions::storeScope($me);
         $users = User::with('extraStores')
             ->when($scope !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('store_id', $scope)->orWhere('id', $me->id)))
@@ -223,8 +225,8 @@ class UserController extends Controller
     }
 
     /**
-     * Délégué (non Super Admin) : jamais un compte Super Admin, seulement les comptes de son périmètre,
-     * et seulement vers une boutique de son périmètre.
+     * Délégué (non Super Admin) : jamais un compte Super Admin, seulement les comptes dont tout le périmètre
+     * (boutique principale et boutiques supplémentaires) tient dans le sien, et seulement vers une boutique de son périmètre.
      *
      * @throws AuthorizationException
      */
@@ -236,7 +238,11 @@ class UserController extends Controller
         if ($target->role_id === 'super_admin') {
             throw new AuthorizationException('Seul le Super Admin modifie un compte Super Admin');
         }
-        if (! Permissions::inScope($me, $target->store_id) || ($newStoreId !== null && ! Permissions::inScope($me, $newStoreId))) {
+        $mine = Permissions::storeScope($me);
+        $theirs = Permissions::storeScope($target);
+        // Tout le périmètre du compte (boutique principale et supplémentaires) doit tenir dans le sien.
+        $wider = $mine !== null && ($theirs === null || array_diff($theirs, $mine) !== [] || ! Permissions::inScope($me, $target->store_id));
+        if ($wider || ($newStoreId !== null && ! Permissions::inScope($me, $newStoreId))) {
             throw new AuthorizationException('Cet utilisateur est hors de votre périmètre');
         }
     }

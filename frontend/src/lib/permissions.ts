@@ -210,6 +210,20 @@ export function inScope(user: Profile | null, storeId: string | null | undefined
   return !!storeId && scope.includes(storeId)
 }
 
+/**
+ * Un délégué (non Super Admin) peut-il gérer ce compte ? Jamais un Super Admin ; le périmètre entier du compte
+ * (boutique principale et supplémentaires) doit tenir dans le sien. Même règle que UserController côté API.
+ */
+export function delegateMayTouch(me: Profile, target: Pick<Profile, 'role' | 'store_id' | 'store_ids'>): 'ok' | 'super_admin' | 'scope' {
+  if (me.role === 'super_admin') return 'ok'
+  if (target.role === 'super_admin') return 'super_admin'
+  const mine = storeScope(me)
+  if (mine === null) return 'ok'
+  const theirs = storeScope(target as Profile)
+  if (theirs === null || !target.store_id || theirs.some((id) => !mine.includes(id))) return 'scope'
+  return 'ok'
+}
+
 /** Droit de consultation sans lequel une action reste inaccessible (sa page est fermée). */
 export const REQUIRED_VIEW: Partial<Record<Permission, Permission>> = {
   'inventory.move': 'inventory.view',
@@ -218,6 +232,8 @@ export const REQUIRED_VIEW: Partial<Record<Permission, Permission>> = {
   'transfers.receive': 'transfers.view',
   'reports.daily.edit': 'reports.daily.view',
   'reports.daily.validate': 'reports.daily.view',
+  'users.manage': 'users.view',
+  'stores.edit': 'stores.view',
 }
 
 /**

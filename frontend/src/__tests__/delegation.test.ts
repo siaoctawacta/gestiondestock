@@ -4,6 +4,7 @@ import { demoApi, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import { homePath, NAV } from '@/components/layout/nav'
 import type { Profile } from '@/types'
+import { defaultRoleMatrix, withRequiredViews } from '@/lib/permissions'
 
 const login = (email: string) => demoApi.signIn(email, DEMO_PASSWORD)
 const byEmail = async (email: string) => (await demoApi.listUsers()).find((u) => u.email === email)!
@@ -71,6 +72,22 @@ describe('gestion des comptes déléguée (démo)', { timeout: 20000 }, () => {
     await expect(demoApi.saveUser({ ...caisseAgb, store_id: caisseCac.store_id })).rejects.toThrow(msg)
   })
 
+  it('compte au périmètre plus large refusé', async () => {
+    await login('resp.agbalepedo@mmcg.tg')
+    const wide = (await demoApi.listUsers()).find((u) => u.email === 'admin.boutique@mmcg.tg')!
+    await expect(demoApi.saveUser({ ...wide, password: 'nouveaumotdepasse' })).rejects.toThrow('Cet utilisateur est hors de votre périmètre')
+    await expect(demoApi.setUserActive(wide.id, false)).rejects.toThrow('Cet utilisateur est hors de votre périmètre')
+  })
+
+  it('Gestionnaire Stock délégué : tout le réseau, liste comprise', async () => {
+    await demoApi.saveUserPermissions(stock.id, { 'users.manage': true })
+    await login('stock@mmcg.tg')
+    expect((await demoApi.listUsers()).length).toBeGreaterThan(1)
+    const out = await demoApi.saveUser({ ...stock, first_name: 'Réseau' })
+    expect(out.first_name).toBe('Réseau')
+    await demoApi.saveUser({ ...caisseCac, phone: '+228 92' })
+  })
+
   it('le délégué active, désactive et supprime dans son périmètre', async () => {
     await login('admin.boutique@mmcg.tg')
     await demoApi.setUserActive(caisseCac.id, false)
@@ -81,6 +98,12 @@ describe('gestion des comptes déléguée (démo)', { timeout: 20000 }, () => {
 })
 
 describe('accueil et menu', () => {
+  it('gérer les comptes ou les boutiques entraîne leur consultation', () => {
+    const m = defaultRoleMatrix()
+    expect(withRequiredViews('stock_manager', m, { 'users.manage': true })).toEqual({ 'users.manage': true, 'users.view': true })
+    expect(withRequiredViews('cashier', m, { 'stores.edit': true })).toEqual({ 'stores.edit': true, 'stores.view': true })
+  })
+
   it('homePath : tableau de bord, sinon première page permise, sinon null', () => {
     expect(homePath({ role: 'cashier', permissions: ['dashboard', 'pos'] }, 'demo')).toBe('/')
     expect(homePath({ role: 'cashier', permissions: ['sales.view'] }, 'demo')).toBe('/sales')
