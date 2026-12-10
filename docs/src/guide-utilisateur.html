@@ -717,12 +717,22 @@ Vous ne pouvez ni désactiver ni supprimer votre propre compte, et l'application
   <li>Pour chaque droit : <b>Rôle</b> (comme son rôle), <b>Ajouté</b> ou <b>Retiré</b>. Le menu <b>Ajouter les droits d'un rôle…</b> donne en un clic tous les droits d'un autre rôle : par exemple un Caissier qui fait aussi Gestionnaire Stock.</li>
   <li><b>Enregistrer les droits</b>. La liste des utilisateurs signale ces comptes par la pastille <b>droits personnalisés</b>.</li>
 </ol>
-<div class="box info"><span class="t">Ce qui ne change pas</span>
-Le Super Admin a toujours tous les droits. Gérer les comptes, modifier les boutiques, lire le journal d'audit et régler les droits restent réservés au Super Admin ; le tableau de bord et le catalogue en lecture restent ouverts à tous. Une personne reste limitée aux boutiques de sa fiche, même avec des droits ajoutés. Si vous changez son rôle, ses droits individuels sont effacés, sauf si vous cochez <b>Conserver les droits individuels</b>.
+<div class="box info"><span class="t">Ce qui est ouvert, ce qui ne l'est pas</span>
+Le Super Admin a toujours tous les droits. Seul <b>Rôles et droits</b> lui reste réservé (la seule case avec un cadenas) : lui seul attribue les rôles et les droits. Tous les autres droits se donnent ou se retirent, à un rôle ou à une personne : gérer les comptes, modifier les boutiques, lire le journal d'audit, régler la caisse, mais aussi retirer le tableau de bord ou le catalogue. Une personne reste limitée aux boutiques de sa fiche, même avec des droits ajoutés. Si vous changez son rôle, ses droits individuels sont effacés, sauf si vous cochez <b>Conserver les droits individuels</b>.
 </div>
+<h3>Confier la gestion des comptes</h3>
+<p>Le droit <b>Utilisateurs : créer, modifier, supprimer</b> donné à un autre rôle que Super Admin permet de tenir à jour les comptes <b>existants</b> de ses boutiques : nom, prénom, email, téléphone, mot de passe, boutique principale, alertes WhatsApp ; activer, désactiver, supprimer. La personne ne peut pas :</p>
+<ul>
+  <li>créer un compte : « Seul le Super Admin crée des comptes » (le bouton <b>Nouvel utilisateur</b> n'apparaît pas) ;</li>
+  <li>changer un rôle : « Seul le Super Admin attribue les rôles » (le champ Rôle est grisé) ;</li>
+  <li>toucher un compte Super Admin : « Seul le Super Admin modifie un compte Super Admin » ;</li>
+  <li>agir hors de ses boutiques : « Cet utilisateur est hors de votre périmètre ». Les boutiques supplémentaires d'un compte restent réglées par le Super Admin.</li>
+</ul>
+<h3>Retirer le tableau de bord</h3>
+<p>Sans le droit <b>Tableau de bord</b>, la personne arrive sur la première page du menu qui lui est ouverte (la caisse pour un caissier). <b>Notifications</b> et <b>Paramètres</b> (profil, mot de passe) restent toujours visibles. Sans aucune page, elle voit « Aucune page ne vous est ouverte : contactez le Super Admin ». Retirer <b>Catalogue : consulter</b> masque seulement la page Catalogue : la caisse, les stocks et les transferts affichent toujours les produits.</p>
 
 <h2>Caisse et paiements</h2>
-<p>Menu <b>Administration → Caisse et paiements</b>, réservé au Super Admin. Les réglages valent pour toutes les caisses dès l'enregistrement, et sont inscrits au journal d'audit.</p>
+<p>Menu <b>Administration → Caisse et paiements</b>, réservé au Super Admin sauf s'il donne le droit <b>Paramètres de la caisse</b>. Les réglages valent pour toutes les caisses dès l'enregistrement, et sont inscrits au journal d'audit.</p>
 <table>
   <thead><tr><th style="width:26%">Section</th><th>Ce qu'on y règle</th></tr></thead>
   <tbody>

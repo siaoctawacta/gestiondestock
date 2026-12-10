@@ -255,7 +255,7 @@ backend-supabase/              variante Supabase (migrations, RLS, Edge Function
 | # | Module | Écran |
 |---|---|---|
 | 1 | Authentification, sessions, mot de passe oublié, garde de routes | `/login`, `/forgot-password`, `/reset-password` |
-| 2 | Gestion des utilisateurs (création, rôles, désactivation, suppression, dernière connexion), droits réglables par rôle et par personne — **Super Admin uniquement** | `/users`, `/roles` |
+| 2 | Gestion des utilisateurs (création, rôles, désactivation, suppression, dernière connexion), droits réglables par rôle et par personne — seul « Rôles et droits » (`roles.manage`) est réservé au **Super Admin** ; tous les autres droits se donnent ou se retirent (dont tableau de bord et catalogue). Un non Super Admin qui reçoit `users.manage` modifie, active, désactive et supprime les comptes existants de son périmètre, sans créer de compte, sans changer de rôle, sans toucher un Super Admin. Sans tableau de bord, l'accueil est la première page permise. Aucune migration | `/users`, `/roles` |
 | 3 | Réseau de boutiques (ajout, modification, suppression) — **Super Admin uniquement** | `/stores` |
 | 4 | Catalogue (SKU auto, EAN13, QR code, marge, images) | `/products`, `/catalog-settings` |
 | 5 | Stocks, lots & péremption, ajustements, transferts en 2 étapes, journal | `/inventory`, `/transfers`, `/movements` |
