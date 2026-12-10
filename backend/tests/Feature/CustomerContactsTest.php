@@ -136,4 +136,215 @@ class CustomerContactsTest extends TestCase
         $this->assertNotNull(Customer::find($c->id)->consent_at);
         $this->assertTrue(DB::table('audit_logs')->where('action', 'CUSTOMER_ALLOW_CONTACT')->where('entity_id', $c->id)->exists());
     }
+
+    /* ------------------------------------------------------------ Task 2 : classement, liste à rappeler, appels */
+
+    /** Achat de q articles il y a $days jours (client avec accord par défaut). */
+    private function buy(string $phone, int $days, ?Store $store = null, int $q = 1, bool $consent = true, ?string $name = null): array
+    {
+        $base = now();
+        $this->travelTo($base->copy()->subDays($days));
+        $sale = $this->sell(['phone' => $phone, 'name' => $name ?? "Client {$phone}", 'contact_consent' => $consent], $store, $q)->json();
+        $this->travelTo($base);
+
+        return $sale;
+    }
+
+    private function price(): float
+    {
+        return (float) $this->product()->selling_price;
+    }
+
+    private function cid(string $phone): string
+    {
+        return Customer::where('phone', '228'.$phone)->value('id');
+    }
+
+    /** @return array<string, array<string, mixed>> liste « à rappeler » indexée par nom */
+    private function toCall(string $as, string $query = ''): array
+    {
+        $r = $this->as($as)->getJson('/api/customers/to-call'.$query)->assertOk()->json();
+
+        return collect($r['customers'])->keyBy('name')->all() + ['_stats' => $r['stats']];
+    }
+
+    private function phone(string $as, string $phone, string $result, ?string $on = null, int $daysAgo = 0): TestResponse
+    {
+        $base = now();
+        $this->travelTo($base->copy()->subDays($daysAgo));
+        $r = $this->as($as)->postJson('/api/customers/'.$this->cid($phone).'/contacts', array_filter(['result' => $result, 'call_back_on' => $on, 'note' => 'Note'], fn ($v) => $v !== null));
+        $this->travelTo($base);
+
+        return $r;
+    }
+
+    public function test_top_customers_by_net_amount_and_period(): void
+    {
+        $p = $this->price();
+        foreach ([10, 20, 30] as $d) {
+            $this->buy('90000001', $d, name: 'Kossi');
+        }
+        $ama = $this->buy('90000002', 5, q: 5, name: 'Ama');
+        $this->buy('90000003', 150, q: 2, name: 'Yao');
+        $this->buy('90000004', 2, q: 10, name: 'Efi');
+        $this->as('respagb')->postJson("/api/sales/{$ama['id']}/returns", ['items' => [['product_id' => $this->product()->id, 'quantity' => 1, 'restock' => true]], 'reason' => 'defective'])->assertCreated();
+        $this->as('admin')->postJson('/api/customers/'.$this->cid('90000004').'/erase')->assertOk();
+
+        $top = $this->as('admin')->getJson('/api/customers/top?period=12m')->assertOk()->json();
+        $this->assertSame(['Ama', 'Kossi', 'Yao'], array_column($top, 'name'));
+        $this->assertSame([1, 2, 3], array_column($top, 'rank'));
+        $this->assertEquals([4 * $p, 3 * $p, 2 * $p], array_column($top, 'period_amount'));
+        $this->assertSame(1, $top[0]['period_purchases']);
+        $this->assertEquals(4 * $p, $top[0]['basket']);
+        $this->assertSame($this->agb->id, $top[0]['store_id']);
+        $this->assertSame(['Ama', 'Kossi'], array_column($this->getJson('/api/customers/top?period=3m')->json(), 'name'));
+        $this->assertSame(['Ama', 'Kossi', 'Yao'], array_column($this->as('respagb')->getJson('/api/customers/top')->json(), 'name'));
+        $this->assertSame([], $this->as('respcac')->getJson('/api/customers/top')->json());
+        $this->as('caisseagb')->getJson('/api/customers/top')->assertForbidden();
+    }
+
+    public function test_to_call_rules(): void
+    {
+        $this->buy('90000001', 90, name: 'Un achat');
+        foreach ([100, 61] as $d) {
+            $this->buy('90000002', $d, name: 'Inactif');
+        }
+        foreach ([100, 59] as $d) {
+            $this->buy('90000003', $d, name: 'Récent');
+        }
+        foreach ([100, 70] as $d) {
+            $this->buy('90000004', $d, consent: false, name: 'Sans accord');
+        }
+        $list = $this->toCall('respagb');
+        $stats = $list['_stats'];
+        unset($list['_stats']);
+        $this->assertSame(['Inactif'], array_keys($list));
+        $this->assertSame(61, $list['Inactif']['days_since']);
+        $this->assertSame(3, $list['Inactif']['group']);
+        $this->assertSame(2, $list['Inactif']['purchases']);
+        $this->assertNull($list['Inactif']['last_contact']);
+        $this->assertSame(1, $stats['callable']);
+        $this->assertSame(1, $stats['lost_without_consent']);
+
+        SalesSettings::set('customers.inactive_days', 90);
+        $this->assertArrayNotHasKey('Inactif', $this->toCall('respagb'));
+    }
+
+    public function test_attached_store_follows_last_purchase(): void
+    {
+        $this->buy('90000001', 100, name: 'Mobile');
+        $this->buy('90000001', 80);
+        $this->assertArrayHasKey('Mobile', $this->toCall('respagb'));
+        $this->assertArrayNotHasKey('Mobile', $this->toCall('respcac'));
+        $this->buy('90000001', 70, $this->cac);
+        $this->assertArrayNotHasKey('Mobile', $this->toCall('respagb'));
+        $this->assertArrayHasKey('Mobile', $this->toCall('respcac'));
+        $this->assertSame($this->cac->id, $this->toCall('admin')['Mobile']['store_id']);
+        $this->assertArrayHasKey('Mobile', $this->toCall('admin', '?store_id='.$this->cac->id));
+        $this->assertArrayNotHasKey('Mobile', $this->toCall('admin', '?store_id='.$this->agb->id));
+        $this->phone('respagb', '90000001', 'reached')->assertStatus(422)->assertJsonPath('message', 'Ce client n’est pas rattaché à vos boutiques');
+    }
+
+    public function test_refunded_sale_still_counts(): void
+    {
+        $this->buy('90000001', 100, name: 'Rendu');
+        $last = $this->buy('90000001', 70);
+        $this->as('respagb')->postJson("/api/sales/{$last['id']}/returns", ['items' => [['product_id' => $this->product()->id, 'quantity' => 1, 'restock' => true]], 'reason' => 'defective'])->assertCreated();
+        $row = $this->toCall('respagb')['Rendu'];
+        $this->assertSame(2, $row['purchases']);
+        $this->assertSame(70, $row['days_since']);
+        $this->assertEquals($this->price(), $row['total_spent']);
+    }
+
+    public function test_contact_results_and_pause(): void
+    {
+        foreach (['Gag' => '90000001', 'Hah' => '90000002', 'Iai' => '90000003', 'Jaj' => '90000004', 'Kak' => '90000005'] as $name => $phone) {
+            $this->buy($phone, 100, name: $name);
+            $this->buy($phone, 70);
+        }
+        $this->phone('respagb', '90000001', 'reached')->assertCreated();
+        $this->phone('respagb', '90000002', 'call_back', now()->addDays(5)->format('Y-m-d'))->assertCreated();
+        $this->phone('respagb', '90000003', 'no_answer')->assertCreated();
+        $this->phone('respagb', '90000004', 'call_back')->assertCreated();
+        $k = $this->phone('respagb', '90000005', 'do_not_call')->assertCreated()->json();
+        $this->assertSame('do_not_call', $k['result']);
+
+        $list = $this->toCall('respagb');
+        $this->assertSame(['Jaj', 'Iai'], array_values(array_filter(array_keys($list), fn ($n) => $n !== '_stats')));
+        $this->assertSame([1, 2], [$list['Jaj']['group'], $list['Iai']['group']]);
+        $this->assertSame('no_answer', $list['Iai']['last_contact']['result']);
+        $this->assertSame('Respagb Test', $list['Iai']['last_contact']['user_name']);
+        $this->assertSame(1, $list['_stats']['lost_without_consent']);
+        $kc = Customer::find($this->cid('90000005'));
+        $this->assertFalse($kc->contact_consent);
+        $this->assertNotNull($kc->do_not_call_at);
+        $this->assertSame($this->u['respagb']->id, $kc->do_not_call_by);
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'CUSTOMER_DO_NOT_CALL')->where('entity_id', $kc->id)->exists());
+
+        $this->travel(6)->days();
+        $list = $this->toCall('respagb');
+        $this->assertSame(1, $list['Hah']['group']);
+        $this->assertArrayNotHasKey('Gag', $list);
+        $this->travel(25)->days();
+        $this->assertSame(3, $this->toCall('respagb')['Gag']['group']);
+    }
+
+    public function test_purchase_after_call_cancels_pause(): void
+    {
+        $this->buy('90000001', 200, name: 'Revenu');
+        $this->buy('90000001', 150);
+        $this->phone('respagb', '90000001', 'reached', daysAgo: 140)->assertCreated();
+        $this->buy('90000001', 130);
+        $row = $this->toCall('respagb')['Revenu'];
+        $this->assertSame(3, $row['group']);
+        $this->assertSame(3, $row['purchases']);
+    }
+
+    public function test_contact_permissions_and_scope(): void
+    {
+        $this->buy('90000001', 100, name: 'Mam');
+        $this->buy('90000001', 70);
+        $this->phone('pole', '90000001', 'reached')->assertForbidden();
+        $this->phone('caisseagb', '90000001', 'reached')->assertForbidden();
+        $this->phone('respcac', '90000001', 'reached')->assertStatus(422)->assertJsonPath('message', 'Ce client n’est pas rattaché à vos boutiques');
+        $this->phone('respagb', '90000001', 'foo')->assertStatus(422)->assertJsonPath('message', 'Résultat de l’appel obligatoire');
+        $this->phone('respagb', '90000001', 'call_back', now()->subDay()->format('Y-m-d'))->assertStatus(422)->assertJsonPath('message', 'Date de rappel invalide');
+        $this->phone('respagb', '90000001', 'call_back', now()->format('Y-m-d'))->assertStatus(422)->assertJsonPath('message', 'Date de rappel invalide');
+        $this->phone('respagb', '90000001', 'no_answer', now()->addDay()->format('Y-m-d'))->assertStatus(422)->assertJsonPath('message', 'Date de rappel invalide');
+        $r = $this->phone('respagb', '90000001', 'reached')->assertCreated()->json();
+        $this->assertSame([$this->agb->id, 'Respagb Test', 'Note'], [$r['store_id'], $r['user_name'], $r['note']]);
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'CUSTOMER_CONTACT')->where('entity_id', $this->cid('90000001'))->exists());
+        $this->as('pole')->getJson('/api/customers/to-call')->assertOk();
+    }
+
+    public function test_returned_after_call_stats(): void
+    {
+        foreach (['Nan' => '90000001', 'Oao' => '90000002', 'Rar' => '90000003'] as $name => $phone) {
+            $this->buy($phone, 100, name: $name);
+            $this->buy($phone, 70);
+        }
+        $this->phone('respagb', '90000001', 'reached', daysAgo: 20)->assertCreated();
+        $this->buy('90000001', 10, q: 2);
+        $this->phone('respagb', '90000002', 'call_back', daysAgo: 25)->assertCreated();
+        $this->phone('respagb', '90000003', 'reached', daysAgo: 45)->assertCreated();
+        $this->buy('90000003', 5);
+        $stats = $this->toCall('respagb')['_stats'];
+        $this->assertSame(2, $stats['calls']);
+        $this->assertSame(1, $stats['reached']);
+        $this->assertSame(1, $stats['returned']);
+        $this->assertEquals(2 * $this->price(), $stats['returned_amount']);
+        $this->assertSame(0, $this->toCall('respcac')['_stats']['calls']);
+    }
+
+    public function test_show_lists_contacts(): void
+    {
+        $this->buy('90000001', 100, name: 'Sas');
+        $this->buy('90000001', 70);
+        $this->phone('respagb', '90000001', 'no_answer', daysAgo: 2)->assertCreated();
+        $this->phone('respagb', '90000001', 'do_not_call')->assertCreated();
+        $c = $this->as('admin')->getJson('/api/customers/'.$this->cid('90000001'))->assertOk()->json();
+        $this->assertSame(['do_not_call', 'no_answer'], array_column($c['contacts'], 'result'));
+        $this->assertSame('Respagb Test', $c['do_not_call_by_name']);
+        $this->assertNotNull($c['do_not_call_at']);
+    }
 }

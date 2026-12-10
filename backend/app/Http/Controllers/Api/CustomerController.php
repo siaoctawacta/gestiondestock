@@ -7,7 +7,9 @@ use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\BusinessException;
+use App\Services\CustomerInsights;
 use App\Support\Audit;
+use App\Support\CustomerPresenter;
 use App\Support\Permissions;
 use App\Support\Phone;
 use App\Support\Present;
@@ -88,6 +90,8 @@ class CustomerController extends Controller
             'total_spent' => (float) $sales->whereIn('status', Sale::COUNTED)->sum(fn ($s) => $s->total - $s->returns->sum('refund_amount')),
             'last_purchase_at' => $sales->first() ? Present::dt($sales->first()->created_at) : null,
             'sales' => $sales->map(fn ($s) => Present::sale($s))->values()->all(),
+            'contacts' => $c->contacts()->with('user')->limit(200)->get()->map(fn ($k) => CustomerPresenter::contact($k))->values()->all(),
+            'do_not_call_by_name' => $c->do_not_call_by ? User::whereKey($c->do_not_call_by)->get()->map(fn ($u) => trim($u->first_name.' '.$u->last_name))->first() : null,
             'points_history' => $history->map(fn ($h) => [
                 'delta' => (int) $h->delta,
                 'balance_after' => (int) $h->balance_after,
@@ -98,6 +102,45 @@ class CustomerController extends Controller
                 'created_at' => Present::dt(Carbon::parse($h->created_at)),
             ])->values()->all(),
         ]));
+    }
+
+    /** Meilleurs clients : montant net des retours sur la période, clients rattachés au périmètre. */
+    public function top(Request $request, CustomerInsights $insights): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'customers.view');
+        $f = $request->validate(['period' => 'nullable|in:3m,6m,12m,all', 'store_id' => 'nullable|uuid']);
+        if (! empty($f['store_id'])) {
+            Permissions::requireStore($user, $f['store_id']);
+        }
+
+        return response()->json($insights->top($user, $f['period'] ?? '12m', $f['store_id'] ?? null));
+    }
+
+    /** Clients qui ne reviennent plus, à rappeler, et chiffres des appels. */
+    public function toCall(Request $request, CustomerInsights $insights): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'customers.view');
+        $f = $request->validate(['store_id' => 'nullable|uuid']);
+        if (! empty($f['store_id'])) {
+            Permissions::requireStore($user, $f['store_id']);
+        }
+
+        return response()->json($insights->toCall($user, $f['store_id'] ?? null));
+    }
+
+    /** Note un appel de relance. */
+    public function addContact(Request $request, string $id, CustomerInsights $insights): JsonResponse
+    {
+        $f = $request->validate([
+            'result' => 'nullable|string|max:20',
+            'call_back_on' => 'nullable|date_format:Y-m-d',
+            'note' => 'nullable|string|max:255',
+        ]);
+        $k = $insights->addContact($request->user(), $id, $f['result'] ?? null, $f['call_back_on'] ?? null, $f['note'] ?? null);
+
+        return response()->json(CustomerPresenter::contact($k), 201);
     }
 
     /** Recherche de la caisse : nom, solde et accord du numéro saisi, rien de plus. */
@@ -244,17 +287,6 @@ class CustomerController extends Controller
      */
     private static function present(Customer $c, array $extra = []): array
     {
-        return [
-            'id' => $c->id,
-            'name' => $c->name,
-            'phone' => $c->phone,
-            'contact_consent' => (bool) $c->contact_consent,
-            'consent_at' => $c->consent_at ? Present::dt($c->consent_at) : null,
-            'do_not_call_at' => $c->do_not_call_at ? Present::dt($c->do_not_call_at) : null,
-            'points' => (int) $c->points,
-            'created_store_id' => $c->created_store_id,
-            'created_at' => Present::dt($c->created_at),
-            ...$extra,
-        ];
+        return CustomerPresenter::present($c, $extra);
     }
 }
