@@ -66,7 +66,7 @@
     <tr><td><b>Responsable Boutique</b></td><td>Sa boutique</td><td>Encaisse, gère le stock local, réceptionne les transferts, autorise les remises importantes.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>Ses boutiques</td><td>Saisit les déclarations de fin de journée, suit les dépenses, consulte les rapports.</td></tr>
     <tr><td><b>Caissier</b></td><td>Sa caisse</td><td>Encaisse les clients, imprime les tickets, consulte ses propres ventes.</td></tr>
-    <tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau (stock)</td><td>Réceptionne la marchandise, prépare les transferts, gère les catégories, fournisseurs et alertes de rupture.</td></tr>
+    <tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau (stock)</td><td>Réceptionne la marchandise, prépare les transferts, suit les alertes de rupture.</td></tr>
   </tbody>
 </table>
 
@@ -83,6 +83,7 @@
     <tr><td>Consulter le catalogue</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
     <tr><td>Créer / modifier un produit</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
     <tr><td>Supprimer un produit ou le retirer du catalogue</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
+    <tr><td>Créer, modifier, supprimer les catégories et fournisseurs</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
     <tr><td>Entrées et ajustements de stock</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Corriger une entrée ou un transfert déjà saisi</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Expédier un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
@@ -466,7 +467,7 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
   <li>produit <b>jamais utilisé</b> (doublon, faute dans le nom : aucune entrée, vente ni transfert) → <b>Supprimer définitivement</b> : il est effacé ;</li>
   <li>produit <b>qui a déjà servi</b> → <b>Retirer du catalogue</b> : il disparaît de la caisse et des listes d'achat, mais ses ventes, mouvements, tickets et rapports passés restent justes. Il apparaît « Archivé » dans le catalogue ; pour le remettre en vente : <b>Modifier</b> → cocher <b>Produit actif</b>.</li>
 </ul>
-<p>Pour retirer un produit de la caisse sans passer par Supprimer, on peut aussi décocher <b>Produit actif</b> dans sa fiche. Les <b>catégories et fournisseurs</b> se gèrent dans la rubrique du même nom (Administration).</p>
+<p>Pour retirer un produit de la caisse sans passer par Supprimer, on peut aussi décocher <b>Produit actif</b> dans sa fiche. Les <b>catégories et fournisseurs</b> se gèrent dans <b>Administration → Catégories &amp; fournisseurs</b> : par défaut le Super Admin seul les crée, les modifie et les supprime ; il peut accorder ce droit à une personne (<b>Droits individuels</b>, case « Catégories et fournisseurs : créer, modifier, supprimer »). Une catégorie ou un fournisseur encore utilisé par des produits ne se supprime pas.</p>
 
 <!-- ===================================================== 6 -->
 <span class="chapter-no">Chapitre 6</span>
