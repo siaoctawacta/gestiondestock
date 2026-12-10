@@ -67,7 +67,8 @@ class UserController extends Controller
             throw new BusinessException('Impossible de retirer le rôle du dernier Super Admin.');
         }
 
-        DB::transaction(function () use ($user, $data) {
+        $oldRole = $user->role_id;
+        DB::transaction(function () use ($user, $data, $oldRole) {
             $fields = array_intersect_key($data, array_flip(['first_name', 'last_name', 'phone']));
             if (isset($data['email'])) {
                 $fields['email'] = mb_strtolower(trim($data['email']));
@@ -82,6 +83,9 @@ class UserController extends Controller
             }
             $user->update($fields);
             Audit::log('UPDATE', 'users', $user->id, "Modification du compte {$user->email}");
+            if ($user->role_id !== $oldRole) {
+                $this->afterRoleChange($user, (bool) ($data['keep_permissions'] ?? false));
+            }
         });
 
         return response()->json(Present::user($user->fresh('extraStores')));
@@ -153,6 +157,7 @@ class UserController extends Controller
             'store_ids.*' => ['uuid', Rule::exists('stores', 'id')->whereNull('deleted_at')],
             'password' => [$creating ? 'required' : 'nullable', 'string', PasswordRule::min(8)],
             'is_active' => ['sometimes', 'boolean'],
+            'keep_permissions' => ['sometimes', 'boolean'],
         ], [
             'email.unique' => 'Cet email est déjà utilisé.',
             'password.min' => 'Mot de passe : 8 caractères minimum.',
@@ -176,6 +181,20 @@ class UserController extends Controller
     private function extraStores(array $data): array
     {
         return in_array($data['role'] ?? null, ['store_admin', 'pole_chief'], true) ? array_values($data['store_ids'] ?? []) : [];
+    }
+
+    /** Droits individuels après un changement de rôle : effacés, sauf demande de les conserver. */
+    private function afterRoleChange(User $user, bool $keep): void
+    {
+        Permissions::flush();
+        $before = Permissions::overrides($user);
+        if (! $before) {
+            return;
+        }
+        $after = $keep && $user->role_id !== 'super_admin' ? Permissions::normalize($user->role_id, $before) : [];
+        PermissionController::storeOverrides($user, $after);
+        Audit::log('UPDATE', 'user_permissions', $user->id,
+            "Droits de {$user->first_name} {$user->last_name} après changement de rôle : ".($after ? 'conservés ('.PermissionController::describe([], $after).')' : 'effacés'));
     }
 
     private function otherSuperAdmins(User $user): int

@@ -157,6 +157,32 @@ final class Permissions
             ->map(fn ($g) => (bool) $g)->all();
     }
 
+    /**
+     * Ne garde que les différences avec le rôle : ajout d'un droit que le rôle n'a pas,
+     * retrait d'un droit qu'il a. Les droits réservés ou toujours accordés sont ignorés.
+     *
+     * @param  array<string, bool>  $overrides
+     * @return array<string, bool>
+     */
+    public static function normalize(string $role, array $overrides): array
+    {
+        if ($role === 'super_admin') {
+            return [];
+        }
+        $rolePerms = self::roleMatrix()[$role] ?? [];
+        $out = [];
+        foreach ($overrides as $perm => $granted) {
+            if (! isset(self::DEFAULTS[$perm]) || in_array($perm, self::RESERVED, true) || in_array($perm, self::ALWAYS, true)) {
+                continue;
+            }
+            if ($granted !== in_array($perm, $rolePerms, true)) {
+                $out[$perm] = $granted;
+            }
+        }
+
+        return $out;
+    }
+
     /** À appeler après toute modification des droits. */
     public static function flush(): void
     {
