@@ -63,6 +63,49 @@ class StockController extends Controller
         return response()->json($rows->map(fn ($m) => Present::movement($m, $last[$m->id] ?? null)));
     }
 
+    /**
+     * Bip des opérations : mouvements de stock arrivés après le curseur (created_at + id), dans le périmètre de la personne.
+     * Sans curseur : renvoie seulement le curseur actuel (pas de bip pour l'historique). Accessible à tous les rôles.
+     */
+    public function events(Request $request): JsonResponse
+    {
+        $scope = Permissions::storeScope($request->user());
+        $base = StockMovement::query()->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope));
+        $since = $request->query('since');
+        $after = (string) $request->query('id', '');
+        if (! is_string($since) || $since === '') {
+            $last = (clone $base)->orderByDesc('created_at')->orderByDesc('id')->first();
+
+            return response()->json(['cursor' => ['since' => self::cursorTime($last?->created_at), 'id' => $last?->id ?? ''], 'events' => []]);
+        }
+        $rows = (clone $base)
+            ->where(fn ($q) => $q->where('created_at', '>', $since)->orWhere(fn ($w) => $w->where('created_at', $since)->where('id', '>', $after)))
+            ->orderBy('created_at')->orderBy('id')->limit(50)
+            ->with(['product:id,name', 'store:id,name', 'user:id,first_name,last_name'])->get();
+        $last = $rows->last();
+
+        return response()->json([
+            'cursor' => $last ? ['since' => self::cursorTime($last->created_at), 'id' => $last->id] : ['since' => $since, 'id' => $after],
+            'events' => $rows->map(fn (StockMovement $m) => [
+                'id' => $m->id,
+                'type' => $m->type,
+                'quantity' => (int) $m->quantity,
+                'product_name' => $m->product?->name ?? '',
+                'store_id' => $m->store_id,
+                'store_name' => $m->store?->name ?? '',
+                'user_id' => $m->user_id,
+                'user_name' => $m->user ? trim("{$m->user->first_name} {$m->user->last_name}") : '',
+                'reference' => $m->reference,
+                'created_at' => $m->created_at?->toIso8601String(),
+            ])->values(),
+        ]);
+    }
+
+    private static function cursorTime(mixed $t): string
+    {
+        return $t ? $t->format('Y-m-d H:i:s') : '1970-01-01 00:00:00';
+    }
+
     public function entry(Request $request): JsonResponse
     {
         $user = $request->user();

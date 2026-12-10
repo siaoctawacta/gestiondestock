@@ -50,6 +50,7 @@ final class Permissions
         'customers.contact' => ['super_admin', 'store_admin', 'store_manager'],
         'returns.create' => ['super_admin', 'store_admin', 'store_manager'],
         'roles.manage' => ['super_admin'],
+        'system.reset' => ['super_admin'],
         'settings.manage' => ['super_admin'],
     ];
 
@@ -84,11 +85,12 @@ final class Permissions
         'users.manage' => ['Utilisateurs : créer, modifier, supprimer', 'Administration'],
         'audit' => ['Journal d’audit', 'Administration'],
         'roles.manage' => ['Rôles et droits', 'Administration'],
+        'system.reset' => ['Système : repartir à zéro', 'Administration'],
         'settings.manage' => ['Paramètres de la caisse', 'Administration'],
     ];
 
     /** Droit réservé au Super Admin (Rôles et droits) : jamais accordé à un autre rôle ni à une personne. */
-    public const RESERVED = ['roles.manage'];
+    public const RESERVED = ['roles.manage', 'system.reset'];
 
     /** Droits accordés à tous les rôles, non décochables : aucun, le Super Admin peut tout retirer. */
     public const ALWAYS = [];
