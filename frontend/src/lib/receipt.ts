@@ -1,4 +1,4 @@
-import type { Profile, Sale, SalesSettings, Store } from '@/types'
+import { RETURN_REASON_LABEL, type Profile, type Sale, type SaleReturn, type SalesSettings, type Store } from '@/types'
 import { formatMoney, formatDateTime } from './utils'
 import { PAYMENT_LABELS } from '@/components/common/badges'
 import { maskPhone, providerLabel } from '@/lib/salesSettings'
@@ -97,6 +97,85 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
   if (open) {
     const w = window.open(url, '_blank')
     if (!w) doc.save(`${sale.reference}.pdf`)
+  }
+  return url
+}
+
+/** Ticket de retour (80 mm) : produits rendus, état, montant rendu en espèces et points. */
+export async function generateReturnReceiptPdf(ret: SaleReturn, store: Store | undefined, open = true) {
+  const { jsPDF } = await import('jspdf')
+  const width = 80
+  const lineH = 4.2
+  const points = ret.points_credited > 0 || ret.points_debited > 0
+  const height = 118 + ret.items.length * 13 + (ret.customer ? 9 : 0) + (points ? 14 : 0) + (ret.reason_note ? 5 : 0)
+  const doc = new jsPDF({ unit: 'mm', format: [width, height] })
+  const m = 5
+  let y = 8
+  const center = (text: string, size = 8, bold = false) => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size)
+    doc.text(text, width / 2, y, { align: 'center' })
+    y += lineH * (size / 8)
+  }
+  const row = (left: string, right: string, size = 8, bold = false) => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size)
+    doc.text(left, m, y)
+    doc.text(right, width - m, y, { align: 'right' })
+    y += lineH * (size / 8)
+  }
+  const sep = () => {
+    doc.setLineDashPattern([0.6, 0.6], 0).setDrawColor(150).line(m, y - 1.5, width - m, y - 1.5)
+    y += 2
+  }
+  try {
+    const logo = await loadImage('/logo.png')
+    const w = 46
+    const h = w / logo.ratio
+    doc.addImage(logo.data, 'PNG', (width - w) / 2, y - 4, w, h)
+    y += h + 2
+  } catch {
+    center('MM COSMÉTIQUES', 11, true)
+  }
+  center(store?.name ?? '', 8, true)
+  if (store?.phone) center(`Tél. ${store.phone}`, 7)
+  y += 2
+  center('RETOUR DE PRODUITS', 9, true)
+  sep()
+  row('Retour', ret.reference, 7.5, true)
+  row('Ticket d’origine', ret.sale_reference ?? '—', 7.5)
+  row('Date', formatDateTime(ret.created_at), 7.5)
+  row('Fait par', ret.user_name ?? '—', 7.5)
+  if (ret.customer) {
+    row('Client', ret.customer.name || '—', 7.5)
+    row('Téléphone', maskPhone(ret.customer.phone), 7.5)
+  }
+  row('Motif', RETURN_REASON_LABEL[ret.reason], 7.5)
+  if (ret.reason_note) row('', doc.splitTextToSize(ret.reason_note, width - 2 * m)[0], 7)
+  sep()
+  ret.items.forEach((i) => {
+    doc.setFont('helvetica', 'normal').setFontSize(7.5)
+    doc.text(doc.splitTextToSize(i.product_name, width - 2 * m)[0], m, y)
+    y += lineH
+    row(`  ${i.quantity} x ${formatMoney(i.unit_price)}`, formatMoney(i.refund_share), 7.5)
+    row(`  ${i.restock ? 'Remis en vente' : 'Non revendable'}`, '', 7)
+  })
+  sep()
+  row('RENDU EN ESPÈCES', formatMoney(ret.refund_amount), 10, true)
+  if (points) {
+    sep()
+    row('Points rendus', String(ret.points_credited), 7.5)
+    row('Points repris', String(ret.points_debited), 7.5)
+    if (ret.points_not_debited > 0) center(`${ret.points_not_debited} points non repris, déjà utilisés`, 6.5)
+  }
+  sep()
+  y += 2
+  center('Signature du client', 7)
+  y += 8
+  doc.setLineDashPattern([], 0).setDrawColor(150).line(m + 10, y, width - m - 10, y)
+
+  const url = URL.createObjectURL(doc.output('blob'))
+  if (open) {
+    const w = window.open(url, '_blank')
+    if (!w) doc.save(`${ret.reference}.pdf`)
   }
   return url
 }

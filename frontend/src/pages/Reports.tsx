@@ -10,7 +10,8 @@ import { StatCard } from '@/components/common/StatCard'
 import { ExportMenu } from '@/components/common/ExportMenu'
 import { BarList, RevenueAreaChart, SimpleBarChart } from '@/components/common/charts'
 import { Avatar } from '@/components/common/Avatar'
-import { useCategories, useInventory, useLookups, useSales } from '@/hooks/queries'
+import { useCategories, useInventory, useLookups, useReturns, useSales } from '@/hooks/queries'
+import { ReturnsSummary, returnsFigures } from '@/components/sales/ReturnsSummary'
 import { useAuth } from '@/store/auth'
 import { storeScope } from '@/lib/permissions'
 import {
@@ -42,6 +43,8 @@ export default function Reports() {
   const [tab, setTab] = useState('sales')
   const q = useSales({ from, to, store_id: activeStoreId ?? undefined })
   const inventoryQ = useInventory()
+  const returnsQ = useReturns({ from, to, store_id: activeStoreId ?? undefined })
+  const periodReturns = returnsQ.data ?? []
   const categories = useCategories().data ?? []
   const L = useLookups()
   const sales = useMemo(() => (q.data ?? []).filter(isCounted), [q.data])
@@ -51,6 +54,7 @@ export default function Reports() {
   const stores = [...L.store.values()].filter((s) => (scope === null || scope.includes(s.id)) && (!activeStoreId || s.id === activeStoreId))
 
   const k = summarize(sales)
+  const rf = returnsFigures(periodReturns, k.revenue, k.margin)
   const series = dailySeries(sales, days, parseISO(to))
   const cats = byCategory(sales, L.product, categories)
   const ranking = storeRanking(sales, stores)
@@ -74,6 +78,14 @@ export default function Reports() {
         ['CA HT', pdfMoney(k.revenueHT)],
         ['Transactions', formatNumber(k.count)],
         ['Panier moyen', pdfMoney(k.basket)],
+        ...(rf.count
+          ? ([
+              ['Retours', `${rf.count} · ${pdfMoney(rf.refunded)}`],
+              ['Pertes (non revendable)', pdfMoney(rf.losses)],
+              ['CA net des retours', pdfMoney(rf.netRevenue)],
+              ['Marge nette des retours (HT)', pdfMoney(rf.netMargin)],
+            ] as [string, string][])
+          : []),
       ],
       sheets: [
         {
@@ -225,6 +237,7 @@ export default function Reports() {
             <StatCard label="Transactions" value={formatNumber(k.count)} icon={Receipt} hint={`${formatNumber(k.units)} articles`} loading={q.isLoading} />
             <StatCard label="Panier moyen" value={formatMoney(k.basket)} icon={Wallet} loading={q.isLoading} tone="success" />
           </div>
+          <ReturnsSummary returns={periodReturns} revenue={k.revenue} margin={k.margin} />
           <Card>
             <CardHeader>
               <CardTitle>Chiffre d’affaires journalier</CardTitle>

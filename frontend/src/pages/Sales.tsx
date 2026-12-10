@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { format, subDays } from 'date-fns'
-import { Printer, Receipt, ShoppingBag, Wallet } from 'lucide-react'
+import { Printer, Receipt, ShoppingBag, Undo2, Wallet } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
@@ -13,11 +13,12 @@ import { ExportMenu } from '@/components/common/ExportMenu'
 import { PAYMENT_LABELS } from '@/components/common/badges'
 import { formatPhone, maskPhone, providerLabel } from '@/lib/salesSettings'
 import { can } from '@/lib/permissions'
-import { useLookups, useSales, useSalesSettings } from '@/hooks/queries'
+import { useLookups, useReturns, useSales, useSalesSettings } from '@/hooks/queries'
+import { ReturnDialog } from '@/components/sales/ReturnDialog'
 import { useAuth } from '@/store/auth'
 import { summarize } from '@/lib/analytics'
 import { exportExcel, exportPdf, pdfMoney } from '@/lib/export'
-import { generateReceiptPdf } from '@/lib/receipt'
+import { generateReceiptPdf, generateReturnReceiptPdf } from '@/lib/receipt'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/utils'
 import type { Sale } from '@/types'
 
@@ -27,14 +28,19 @@ export default function Sales() {
   const [from, setFrom] = useState(format(subDays(new Date(), 6), 'yyyy-MM-dd'))
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'))
   const [method, setMethod] = useState('')
-  const [selected, setSelected] = useState<Sale | null>(null)
+  const [withReturns, setWithReturns] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [returning, setReturning] = useState(false)
   const L = useLookups()
   const { data: settings } = useSalesSettings()
   const q = useSales({ from, to, store_id: activeStoreId ?? undefined })
   const sales = useMemo(
-    () => (q.data ?? []).filter((s) => !method || s.payments.some((p) => p.method === method)),
-    [q.data, method],
+    () => (q.data ?? []).filter((s) => (!method || s.payments.some((p) => p.method === method)) && (!withReturns || (s.returns?.length ?? 0) > 0)),
+    [q.data, method, withReturns],
   )
+  const selected = (q.data ?? []).find((s) => s.id === selectedId) ?? null
+  const ticketReturns = useReturns({ sale_id: selectedId ?? undefined }, !!selected?.returns?.length).data ?? []
+  const returnedTotal = sales.reduce((a, s) => a + (s.returned_amount ?? 0), 0)
   const k = summarize(sales)
   const seesCustomers = can(user, 'customers.view')
   const clientLabel = (s: Sale) => (s.customer ? s.customer.name || (seesCustomers ? formatPhone(s.customer.phone) : maskPhone(s.customer.phone)) : '')
@@ -56,6 +62,7 @@ export default function Sales() {
     { header: 'Remise', value: (s: Sale) => pdfMoney(s.discount_amount), numeric: true },
     { header: 'Points', value: (s: Sale) => pdfMoney(s.points_discount ?? 0), numeric: true },
     { header: 'Total TTC', value: (s: Sale) => pdfMoney(s.total), numeric: true },
+    { header: 'Montant rendu', value: (s: Sale) => pdfMoney(s.returned_amount ?? 0), numeric: true },
   ]
 
   return (
@@ -74,6 +81,7 @@ export default function Sales() {
                   ['Panier moyen', pdfMoney(k.basket)],
                   ['Remises', pdfMoney(k.discounts)],
                   ['Réductions par points', pdfMoney(k.pointsDiscounts)],
+                  ['Rendu par les retours', pdfMoney(returnedTotal)],
                 ],
               })
             }
@@ -88,7 +96,9 @@ export default function Sales() {
                         ? { ...c, value: (s: Sale) => s.discount_amount }
                         : c.header === 'Points'
                           ? { ...c, value: (s: Sale) => s.points_discount ?? 0 }
-                          : c,
+                          : c.header === 'Montant rendu'
+                            ? { ...c, value: (s: Sale) => s.returned_amount ?? 0 }
+                            : c,
                   ),
                   rows: sales,
                 },
@@ -100,6 +110,7 @@ export default function Sales() {
                     { header: 'Qté', value: (r) => r.i.quantity },
                     { header: 'PU TTC', value: (r) => r.i.unit_price },
                     { header: 'Total', value: (r) => r.i.line_total },
+                    { header: 'Qté rendue', value: (r) => r.i.returned_quantity ?? 0 },
                   ],
                   rows: sales.flatMap((s) => s.items.map((i) => ({ s, i }))),
                 },
@@ -109,7 +120,13 @@ export default function Sales() {
         }
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="CA TTC de la période" value={formatMoney(k.revenue)} icon={Wallet} loading={q.isLoading} />
+        <StatCard
+          label="CA TTC de la période"
+          value={formatMoney(k.revenue)}
+          icon={Wallet}
+          hint={returnedTotal ? `dont ${formatMoney(returnedTotal)} rendus par des retours` : undefined}
+          loading={q.isLoading}
+        />
         <StatCard label="Transactions" value={formatNumber(k.count)} icon={Receipt} hint={`${formatNumber(k.units)} articles`} loading={q.isLoading} tone="success" />
         <StatCard label="Panier moyen" value={formatMoney(k.basket)} icon={ShoppingBag} loading={q.isLoading} />
       </div>
@@ -118,7 +135,7 @@ export default function Sales() {
           data={sales}
           loading={q.isLoading}
           rowKey={(s) => s.id}
-          onRowClick={setSelected}
+          onRowClick={(s) => setSelectedId(s.id)}
           search={(s) =>
             `${s.reference} ${s.items.map((i) => i.product_name).join(' ')} ${cashierName(s.cashier_id)} ${s.customer?.name ?? ''} ${refs(s)} ${refs(s).toLowerCase()}${
               seesCustomers && s.customer ? ` ${s.customer.phone} ${s.customer.phone.slice(-8)}` : ''
@@ -138,6 +155,10 @@ export default function Sales() {
                   </option>
                 ))}
               </Select>
+              <Select value={withReturns ? 'returns' : ''} onChange={(e) => setWithReturns(e.target.value === 'returns')} className="w-40" aria-label="Retours">
+                <option value="">Tous les tickets</option>
+                <option value="returns">Avec retour</option>
+              </Select>
             </>
           }
           columns={[
@@ -148,6 +169,11 @@ export default function Sales() {
                 <div>
                   <p className="font-medium tabular">{s.reference}</p>
                   <p className="text-[11px] text-muted-foreground">{formatDateTime(s.created_at)}</p>
+                  {s.status === 'refunded' ? (
+                    <Badge variant="danger">Remboursée</Badge>
+                  ) : (s.returns?.length ?? 0) > 0 ? (
+                    <Badge variant="warning">Retour partiel</Badge>
+                  ) : null}
                 </div>
               ),
               sort: (s) => s.created_at,
@@ -179,6 +205,7 @@ export default function Sales() {
                   <p className="font-semibold tabular">{formatMoney(s.total)}</p>
                   {s.discount_amount > 0 && <p className="text-[11px] text-primary tabular">−{formatMoney(s.discount_amount)}</p>}
                   {(s.points_discount ?? 0) > 0 && <p className="text-[11px] text-primary tabular">−{formatMoney(s.points_discount ?? 0)} points</p>}
+                  {(s.returned_amount ?? 0) > 0 && <p className="text-[11px] text-amber-700 tabular">rendu {formatMoney(s.returned_amount ?? 0)}</p>}
                 </div>
               ),
               sort: (s) => s.total,
@@ -189,7 +216,7 @@ export default function Sales() {
         />
       </Card>
 
-      <Dialog open={!!selected} onOpenChange={(v) => !v && setSelected(null)}>
+      <Dialog open={!!selected && !returning} onOpenChange={(v) => !v && setSelectedId(null)}>
         {selected && (
           <DialogContent title={`Ticket ${selected.reference}`} description={`${formatDateTime(selected.created_at)} · ${L.store.get(selected.store_id)?.name}`}>
             {selected.customer && (
@@ -204,6 +231,7 @@ export default function Sales() {
                 <div key={i.product_id} className="flex justify-between gap-3">
                   <span>
                     <span className="text-muted-foreground tabular">{i.quantity} ×</span> {i.product_name}
+                    {(i.returned_quantity ?? 0) > 0 && <span className="text-xs text-amber-700"> · {i.returned_quantity} rendu{(i.returned_quantity ?? 0) > 1 ? 's' : ''}</span>}
                   </span>
                   <span className="tabular">{formatMoney(i.line_total)}</span>
                 </div>
@@ -247,9 +275,45 @@ export default function Sales() {
                 </div>
               ))}
             </dl>
+            {(selected.returns?.length ?? 0) > 0 && (
+              <div className="mt-4 space-y-2 border-t pt-4 text-sm">
+                <p className="font-medium">Retours</p>
+                {selected.returns!.map((r) => {
+                  const full = ticketReturns.find((x) => x.id === r.id)
+                  return (
+                    <div key={r.id} className="flex items-center justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="font-medium tabular">{r.reference}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {formatDateTime(r.created_at)}
+                          {r.user_name && ` · ${r.user_name}`}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="tabular text-amber-700">−{formatMoney(r.refund_amount)}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Réimprimer ${r.reference}`}
+                          disabled={!full}
+                          onClick={() => full && void generateReturnReceiptPdf(full, L.store.get(full.store_id))}
+                        >
+                          <Printer />
+                        </Button>
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            {can(user, 'returns.create') && selected.status !== 'refunded' && (
+              <Button variant="outline" className="mt-5 w-full" onClick={() => setReturning(true)}>
+                <Undo2 /> Retour de produits
+              </Button>
+            )}
             <Button
               variant="outline"
-              className="mt-5 w-full"
+              className="mt-2 w-full"
               onClick={() => {
                 const u = L.user.get(selected.cashier_id) ?? (selected.cashier_id === user.id ? user : undefined)
                 void generateReceiptPdf(selected, L.store.get(selected.store_id), u, true, settings)
@@ -260,6 +324,18 @@ export default function Sales() {
           </DialogContent>
         )}
       </Dialog>
+      {selected && returning && (
+        <ReturnDialog
+          sale={selected}
+          open
+          onOpenChange={(v) => {
+            if (!v) {
+              setReturning(false)
+              setSelectedId(null)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

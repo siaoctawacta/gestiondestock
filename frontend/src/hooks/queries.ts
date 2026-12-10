@@ -5,7 +5,7 @@ import { api } from '@/data'
 import { useAuth } from '@/store/auth'
 import { errorMessage } from '@/lib/utils'
 import { can } from '@/lib/permissions'
-import type { CustomerFilter, SalesFilter } from '@/types'
+import type { CustomerFilter, ReturnsFilter, SalesFilter } from '@/types'
 
 export const qk = {
   stores: ['stores'] as const,
@@ -24,6 +24,7 @@ export const qk = {
   salesSettings: ['sales_settings'] as const,
   customers: (f: CustomerFilter = {}) => ['customers', f] as const,
   customer: (id: string) => ['customers', 'detail', id] as const,
+  returns: (f: ReturnsFilter = {}) => ['returns', f] as const,
 }
 
 /** Correspondance table modifiée → requêtes à invalider (temps réel). */
@@ -45,6 +46,7 @@ export const TABLE_KEYS: Record<string, QueryKey[]> = {
   sales_settings: [qk.salesSettings],
   payment_providers: [qk.salesSettings],
   customers: [['customers'], ['sales']],
+  sale_returns: [['returns'], ['sales'], ['customers'], qk.inventory, qk.movements, qk.dailyReports],
 }
 
 const useUserId = () => useAuth((s) => s.user?.id)
@@ -117,6 +119,11 @@ export function useTransfers() {
 export function useSales(filter: SalesFilter = {}, enabled = true) {
   const id = useUserId()
   return useQuery({ queryKey: [...qk.sales(filter), id], queryFn: () => api.listSales(filter), enabled })
+}
+/** Retours de produits (lecture : « Ventes : consulter »). */
+export function useReturns(filter: ReturnsFilter = {}, enabled = true) {
+  const user = useAuth((s) => s.user)
+  return useQuery({ queryKey: [...qk.returns(filter), user?.id], queryFn: () => api.listReturns(filter), enabled: enabled && can(user, 'sales.view') })
 }
 export function useDailyReports() {
   const user = useAuth((s) => s.user)
