@@ -227,10 +227,11 @@ function activeSuperAdmins(db: DemoDb) {
 }
 
 /** Délégué (non Super Admin) : jamais un compte Super Admin, seulement les comptes et boutiques de son périmètre. */
-function assertDelegateMayTouch(user: Profile, target: Pick<Profile, 'role' | 'store_id' | 'store_ids'>, newStoreId?: string | null) {
-  const v = delegateMayTouch(user, target)
+function assertDelegateMayTouch(user: Profile, target: DemoDb['users'][number], newStoreId?: string | null) {
+  const v = delegateMayTouch(user, strip(target))
   if (v === 'super_admin') throw new Error('Seul le Super Admin modifie un compte Super Admin')
   if (v === 'scope' || (newStoreId && !inScope(user, newStoreId))) throw new Error('Cet utilisateur est hors de votre périmètre')
+  if (v === 'rights') throw new Error('Ce compte a des droits que vous n’avez pas : seul le Super Admin peut le modifier')
 }
 
 function requireStore(user: Profile, storeId: string) {

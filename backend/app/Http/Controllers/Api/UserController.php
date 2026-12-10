@@ -226,7 +226,7 @@ class UserController extends Controller
 
     /**
      * Délégué (non Super Admin) : jamais un compte Super Admin, seulement les comptes dont tout le périmètre
-     * (boutique principale et boutiques supplémentaires) tient dans le sien, et seulement vers une boutique de son périmètre.
+     * (boutique principale et boutiques supplémentaires) tient dans le sien, et seulement vers une boutique de son périmètre ; jamais un compte qui a des droits qu'il n'a pas.
      *
      * @throws AuthorizationException
      */
@@ -244,6 +244,10 @@ class UserController extends Controller
         $wider = $mine !== null && ($theirs === null || array_diff($theirs, $mine) !== [] || ! Permissions::inScope($me, $target->store_id));
         if ($wider || ($newStoreId !== null && ! Permissions::inScope($me, $newStoreId))) {
             throw new AuthorizationException('Cet utilisateur est hors de votre périmètre');
+        }
+        // Pas de reprise d'un compte plus puissant (mot de passe, email) : ses droits doivent être inclus dans les siens.
+        if (array_diff(Permissions::effective($target), Permissions::effective($me)) !== []) {
+            throw new AuthorizationException('Ce compte a des droits que vous n’avez pas : seul le Super Admin peut le modifier');
         }
     }
 

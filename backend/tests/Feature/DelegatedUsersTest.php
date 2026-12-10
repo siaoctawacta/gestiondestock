@@ -91,10 +91,12 @@ class DelegatedUsersTest extends TestCase
         $this->assertSame($this->cac->id, $c->store_id);
         $this->assertTrue($c->whatsapp_notifications);
 
-        $this->as('storeadmin')->putJson("/api/users/{$this->u['pole']->id}", [
-            'phone' => '+228 90 00 00 00', 'role' => 'pole_chief', 'store_id' => $this->agb->id, 'store_ids' => [],
+        $peer = tap(User::create(['first_name' => 'Pair', 'last_name' => 'Test', 'email' => 'pair@test.tg', 'password' => 'motdepasse',
+            'role_id' => 'store_admin', 'store_id' => $this->agb->id]), fn (User $x) => $x->extraStores()->sync([$this->agb->id, $this->cac->id]));
+        $this->as('storeadmin')->putJson("/api/users/{$peer->id}", [
+            'phone' => '+228 90 00 00 00', 'role' => 'store_admin', 'store_id' => $this->agb->id, 'store_ids' => [],
         ])->assertOk();
-        $this->assertEqualsCanonicalizing([$this->agb->id, $this->cac->id], $this->u['pole']->fresh()->extraStores()->pluck('stores.id')->all());
+        $this->assertEqualsCanonicalizing([$this->agb->id, $this->cac->id], $peer->fresh()->extraStores()->pluck('stores.id')->all());
 
         // boutique seule, sans rôle : appliquée aussi
         $this->as('storeadmin')->putJson("/api/users/{$this->u['respcac']->id}", ['store_id' => $this->agb->id])->assertOk();
@@ -133,6 +135,9 @@ class DelegatedUsersTest extends TestCase
 
         // Gestionnaire Stock délégué : tout le réseau, sauf les Super Admin.
         $this->grant('stock_manager');
+        $this->putJson("/api/users/{$this->u['stock']->id}/permissions", [
+            'overrides' => array_fill_keys(Permissions::defaultMatrix()['store_manager'], true),
+        ])->assertOk();
         $this->as('stock')->putJson("/api/users/{$this->u['ext']->id}", ['first_name' => 'Loin'])->assertOk();
         $this->assertSame('Loin', $this->u['ext']->fresh()->first_name);
         $this->as('stock')->putJson("/api/users/{$this->u['admin']->id}", ['first_name' => 'X'])
@@ -171,12 +176,32 @@ class DelegatedUsersTest extends TestCase
         $this->as('storeadmin')->patchJson("/api/users/{$wide->id}/active", ['is_active' => false])->assertForbidden()->assertJsonPath('message', $msg);
         $this->as('storeadmin')->deleteJson("/api/users/{$wide->id}")->assertForbidden()->assertJsonPath('message', $msg);
         // même périmètre ou plus petit : autorisé
-        $this->as('storeadmin')->putJson("/api/users/{$this->u['pole']->id}", ['phone' => '+228 91'])->assertOk();
+        $this->as('storeadmin')->putJson("/api/users/{$this->u['respcac']->id}", ['phone' => '+228 91'])->assertOk();
+        // Chef de Pôle : « Déclarations : saisir » que l'Admin Boutique n'a pas par défaut
+        $this->as('storeadmin')->putJson("/api/users/{$this->u['pole']->id}", ['phone' => '+228 91'])
+            ->assertForbidden()->assertJsonPath('message', 'Ce compte a des droits que vous n’avez pas : seul le Super Admin peut le modifier');
     }
 
     public function test_delegated_stock_manager_lists_users(): void
     {
         $this->grant('stock_manager');
         $this->as('stock')->getJson('/api/users')->assertOk();
+    }
+
+    public function test_delegate_cannot_take_over_account_with_more_rights(): void
+    {
+        $msg = 'Ce compte a des droits que vous n’avez pas : seul le Super Admin peut le modifier';
+        $id = $this->u['caisseagb']->id;
+        Sanctum::actingAs($this->u['admin']->fresh());
+        $this->putJson("/api/users/{$id}/permissions", ['overrides' => ['audit' => true]])->assertOk();
+
+        $this->as('storeadmin')->putJson("/api/users/{$id}", ['password' => 'nouveaumotdepasse'])->assertForbidden()->assertJsonPath('message', $msg);
+        $this->as('storeadmin')->patchJson("/api/users/{$id}/active", ['is_active' => false])->assertForbidden()->assertJsonPath('message', $msg);
+        $this->as('storeadmin')->deleteJson("/api/users/{$id}")->assertForbidden()->assertJsonPath('message', $msg);
+
+        // Le délégué qui a aussi ce droit peut le modifier.
+        Sanctum::actingAs($this->u['admin']->fresh());
+        $this->putJson("/api/users/{$this->u['storeadmin']->id}/permissions", ['overrides' => ['audit' => true]])->assertOk();
+        $this->as('storeadmin')->putJson("/api/users/{$id}", ['phone' => '+228 93'])->assertOk();
     }
 }

@@ -4,7 +4,7 @@ import { demoApi, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import { homePath, NAV } from '@/components/layout/nav'
 import type { Profile } from '@/types'
-import { defaultRoleMatrix, withRequiredViews } from '@/lib/permissions'
+import { defaultRoleMatrix, delegateMayTouch, withRequiredViews } from '@/lib/permissions'
 
 const login = (email: string) => demoApi.signIn(email, DEMO_PASSWORD)
 const byEmail = async (email: string) => (await demoApi.listUsers()).find((u) => u.email === email)!
@@ -80,12 +80,25 @@ describe('gestion des comptes déléguée (démo)', { timeout: 20000 }, () => {
   })
 
   it('Gestionnaire Stock délégué : tout le réseau, liste comprise', async () => {
-    await demoApi.saveUserPermissions(stock.id, { 'users.manage': true })
+    await demoApi.saveUserPermissions(stock.id, { 'users.manage': true, pos: true, 'sales.view': true })
     await login('stock@mmcg.tg')
     expect((await demoApi.listUsers()).length).toBeGreaterThan(1)
     const out = await demoApi.saveUser({ ...stock, first_name: 'Réseau' })
     expect(out.first_name).toBe('Réseau')
     await demoApi.saveUser({ ...caisseCac, phone: '+228 92' })
+  })
+
+  it('compte avec plus de droits refusé', async () => {
+    const msg = 'Ce compte a des droits que vous n’avez pas : seul le Super Admin peut le modifier'
+    await login('admin@mmcg.tg')
+    await demoApi.saveUserPermissions(caisseAgb.id, { audit: true })
+    await login('admin.boutique@mmcg.tg')
+    await expect(demoApi.saveUser({ ...caisseAgb, password: 'nouveaumotdepasse' })).rejects.toThrow(msg)
+    await expect(demoApi.setUserActive(caisseAgb.id, false)).rejects.toThrow(msg)
+    await expect(demoApi.deleteUser(caisseAgb.id)).rejects.toThrow(msg)
+    const me = (await demoApi.currentUser())!
+    const target = (await demoApi.listUsers()).find((u) => u.id === caisseAgb.id)!
+    expect(delegateMayTouch(me, target)).toBe('rights')
   })
 
   it('le délégué active, désactive et supprime dans son périmètre', async () => {
