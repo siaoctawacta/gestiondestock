@@ -190,12 +190,12 @@ function requireStore(user: Profile, storeId: string) {
   if (!inScope(user, storeId)) throw new Error('Cette boutique est hors de votre périmètre (RLS).')
 }
 
-/** Applique un changement de paramètres de caisse ; annulé si une boutique ouverte n'a plus aucun mode de paiement. */
+/** Applique un changement de paramètres de caisse ; annulé si une boutique (ouverte ou fermée) n'a plus aucun mode de paiement. */
 function writeSalesSettings(change: (db: DemoDb) => void) {
   const db = load()
   const before = structuredClone(db.sales_settings)
   change(db)
-  const orphan = db.stores.filter((s) => s.is_active).sort((a, b) => a.name.localeCompare(b.name))
+  const orphan = db.stores.filter((s) => !s.deleted_at).sort((a, b) => a.name.localeCompare(b.name))
     .find((s) => !allowedModes(db.sales_settings, s.id).length)
   if (orphan) {
     db.sales_settings = before

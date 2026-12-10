@@ -102,6 +102,15 @@ describe('Paramètres de la caisse — mode démo', () => {
     expect((await demoApi.getSalesSettings()).exclusions[agb.id]).toEqual(['mixx', 'moov', 'card'])
   })
 
+  it('une boutique fermée compte aussi : elle doit pouvoir rouvrir avec un mode de paiement', async () => {
+    await demoApi.signIn(ADMIN, DEMO_PASSWORD)
+    const cac = (await demoApi.listStores()).find((s) => s.code === 'BTQ-CAC')!
+    await demoApi.saveStoreExclusions(cac.id, ['card', 'mixx', 'moov'])
+    await demoApi.saveStore({ id: cac.id, is_active: false })
+    await expect(demoApi.saveSalesSettings({ supervisor_threshold: 15, max: 100, cash: false, card: true }))
+      .rejects.toThrow(`La boutique ${cac.name} n'aurait plus aucun mode de paiement`)
+  })
+
   it('les anciennes données de démo (version 8) gardent leurs ventes', async () => {
     await sell(CAISSE_AGB, 'cash')
     const raw = JSON.parse(localStorage.getItem('mmcg-demo-db')!)
@@ -113,5 +122,14 @@ describe('Paramètres de la caisse — mode démo', () => {
     await demoApi.signIn(ADMIN, DEMO_PASSWORD)
     expect((await demoApi.listSales()).length).toBe(sales)
     expect((await demoApi.getSalesSettings()).discount.max).toBe(100)
+  })
+})
+
+describe('Paramètres de la caisse — caisse ouverte toute la journée', () => {
+  it('relit les réglages toutes les 5 minutes et au retour sur l’onglet', async () => {
+    const { salesSettingsQuery } = await import('@/hooks/queries')
+    expect(salesSettingsQuery.refetchInterval).toBe(5 * 60_000)
+    expect(salesSettingsQuery.refetchOnWindowFocus).toBe(true)
+    expect(salesSettingsQuery.queryKey).toEqual(['sales_settings'])
   })
 })

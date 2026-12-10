@@ -17,7 +17,8 @@ const PALETTE = ['#facc15', '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#0ea5e9
 /** Caisse et paiements : le Super Admin règle les remises, les modes de paiement et les opérateurs Mobile Money. */
 export default function SalesSettings() {
   const q = useSalesSettings()
-  const stores = (useStores().data ?? []).filter((s) => s.is_active && !s.deleted_at)
+  // Boutiques fermées comprises : rouvertes plus tard, elles doivent pouvoir encaisser
+  const stores = (useStores().data ?? []).filter((s) => !s.deleted_at)
   if (api.mode === 'supabase')
     return (
       <>
@@ -337,6 +338,7 @@ function PerStore({ settings, stores }: { settings: Settings; stores: Store[] })
               <li key={s.id} className="grid gap-2 px-3 py-3 sm:grid-cols-[minmax(10rem,14rem)_1fr] sm:items-center">
                 <span className="text-sm font-medium">
                   {s.name}
+                  {!s.is_active && <Badge variant="neutral" className="ml-2">fermée</Badge>}
                   {excluded.length > 0 && <Badge variant="warning" className="ml-2">{excluded.length} retiré{excluded.length > 1 ? 's' : ''}</Badge>}
                 </span>
                 <span className="flex flex-wrap gap-x-5 gap-y-2 text-sm">

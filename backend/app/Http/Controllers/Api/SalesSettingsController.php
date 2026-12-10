@@ -167,14 +167,15 @@ class SalesSettingsController extends Controller
         return $modes;
     }
 
-    /** Applique le changement puis vérifie que chaque boutique ouverte garde un mode de paiement ; sinon tout est annulé. */
+    /** Applique le changement puis vérifie que chaque boutique (ouverte ou fermée) garde un mode de paiement ; sinon tout est annulé. */
     private function apply(callable $change): void
     {
         try {
             DB::transaction(function () use ($change) {
                 $change();
                 SalesSettings::flush();
-                foreach (Store::whereNull('deleted_at')->where('is_active', true)->orderBy('name')->get() as $store) {
+                // Boutiques fermées comprises : rouverte plus tard, elle doit avoir de quoi encaisser.
+                foreach (Store::whereNull('deleted_at')->orderBy('name')->get() as $store) {
                     if (! SalesSettings::allowedModes($store->id)) {
                         throw new BusinessException("La boutique {$store->name} n'aurait plus aucun mode de paiement");
                     }

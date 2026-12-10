@@ -236,4 +236,14 @@ class SalesSettingsTest extends TestCase
         );
         $this->assertStringContainsString('10 %', DB::table('audit_logs')->where('entity', 'settings')->value('details'));
     }
+
+    public function test_closed_store_cannot_be_reopened_without_mode(): void
+    {
+        $this->as('admin');
+        $this->putJson("/api/stores/{$this->cac->id}/payment-exclusions", ['modes' => ['card', 'mixx', 'moov']])->assertOk();
+        $this->cac->update(['is_active' => false]);
+        $this->putJson('/api/sales-settings', ['supervisor_threshold' => 15, 'max' => 100, 'cash' => false, 'card' => true])
+            ->assertStatus(422)->assertJsonPath('message', "La boutique {$this->cac->name} n'aurait plus aucun mode de paiement");
+        $this->assertTrue(SalesSettings::cashEnabled());
+    }
 }

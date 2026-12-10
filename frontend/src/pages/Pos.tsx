@@ -23,7 +23,8 @@ import { ProductThumb } from '@/components/common/ProductThumb'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useCart } from '@/store/cart'
 import { useAuth } from '@/store/auth'
-import { useAction, useCategories, useInventory, useLookups, useProducts, useSalesSettings, useStores } from '@/hooks/queries'
+import { qk, useAction, useCategories, useInventory, useLookups, useProducts, useSalesSettings, useStores } from '@/hooks/queries'
+import { useQueryClient } from '@tanstack/react-query'
 import { api } from '@/data'
 import { computeSaleTotals, discountFromInput, discountPercent } from '@/data/logic'
 import { can, storeScope } from '@/lib/permissions'
@@ -113,6 +114,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     }
   }, [cart.lines, productMap, discount])
   const { data: settings = DEFAULT_SALES_SETTINGS } = useSalesSettings()
+  const qc = useQueryClient()
   const pct = discountPercent(subtotal, discount)
   const rule = discountCheck(settings, pct)
   const threshold = pctLabel(settings.discount.supervisor_threshold)
@@ -394,13 +396,19 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
           settings={settings}
           storeId={storeId}
           onConfirm={async (payments) => {
-            const sale = await api.createSale({
-              store_id: storeId,
-              items: cart.lines,
-              discount_amount: discount,
-              payments,
-              supervisor_id: supervisor?.id ?? null,
-            })
+            const sale = await api
+              .createSale({
+                store_id: storeId,
+                items: cart.lines,
+                discount_amount: discount,
+                payments,
+                supervisor_id: supervisor?.id ?? null,
+              })
+              .catch((e) => {
+                // Réglages peut-être changés depuis l'ouverture de la caisse : on les relit
+                void qc.invalidateQueries({ queryKey: qk.salesSettings })
+                throw e
+              })
             cart.clear()
             setSupervisor(null)
             setPayOpen(false)
