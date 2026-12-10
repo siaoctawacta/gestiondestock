@@ -84,7 +84,7 @@ final class Present
         ];
     }
 
-    public static function product(Product $p): array
+    public static function product(Product $p, ?bool $deletable = null): array
     {
         return [
             'id' => $p->id,
@@ -103,6 +103,7 @@ final class Present
             'image_url' => $p->image_url,
             'is_active' => (bool) $p->is_active,
             'created_at' => self::dt($p->created_at),
+            'deletable' => $deletable ?? ! $p->hasHistory(),
         ];
     }
 
@@ -179,6 +180,9 @@ final class Present
             'received_by' => $t->received_by,
             'created_at' => self::dt($t->created_at),
             'received_at' => self::dt($t->received_at),
+            'edited_at' => self::dt($t->edited_at),
+            'corrected_at' => self::dt($t->corrected_at),
+            'corrected_by' => $t->corrected_by,
             'items' => $t->items->map(fn ($i) => ['product_id' => $i->product_id, 'quantity' => (int) $i->quantity])->values()->all(),
         ];
     }

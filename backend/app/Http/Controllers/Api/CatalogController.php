@@ -92,7 +92,27 @@ class CatalogController extends Controller
     /* ---------------- Produits ---------------- */
     public function products(): JsonResponse
     {
-        return response()->json(Product::orderBy('name')->get()->map(fn ($p) => Present::product($p)));
+        $history = Product::withHistory();
+
+        return response()->json(Product::orderBy('name')->get()->map(fn ($p) => Present::product($p, ! isset($history[$p->id]))));
+    }
+
+    /** Supprimer un article créé par erreur : seulement s'il n'a encore aucun historique ni stock. */
+    public function deleteProduct(Request $request, string $id): JsonResponse
+    {
+        Permissions::require($request->user(), 'products.edit');
+        Permissions::require($request->user(), 'stock.correct');
+        DB::transaction(function () use ($id) {
+            $product = Product::whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($product->hasHistory()) {
+                throw new BusinessException('Ce produit a déjà un historique : archivez-le');
+            }
+            InventoryItem::where('product_id', $id)->delete();
+            $product->delete();
+            Audit::log('DELETE', 'products', $id, "Suppression de {$product->name} ({$product->sku}), créé par erreur");
+        });
+
+        return response()->json(null, 204);
     }
 
     public function saveProduct(Request $request, ?string $id = null): JsonResponse

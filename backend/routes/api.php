@@ -78,6 +78,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/products/image', [CatalogController::class, 'uploadImage']);
     Route::post('/products', [CatalogController::class, 'saveProduct']);
     Route::put('/products/{id}', [CatalogController::class, 'saveProduct']);
+    Route::delete('/products/{id}', [CatalogController::class, 'deleteProduct']);
 
     Route::get('/inventory', [StockController::class, 'inventory']);
     Route::patch('/inventory/min-level', [StockController::class, 'setMinLevel']);
@@ -90,6 +91,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/transfers', [TransferController::class, 'store']);
     Route::post('/transfers/{id}/receive', [TransferController::class, 'receive']);
     Route::post('/transfers/{id}/cancel', [TransferController::class, 'cancel']);
+    Route::put('/transfers/{id}', [TransferController::class, 'update']);
+    Route::post('/transfers/{id}/correct', [TransferController::class, 'correct']);
 
     Route::get('/customers/lookup', [CustomerController::class, 'lookup']);
     Route::get('/customers/top', [CustomerController::class, 'top']);

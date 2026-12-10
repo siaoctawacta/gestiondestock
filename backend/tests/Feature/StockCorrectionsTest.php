@@ -191,4 +191,163 @@ class StockCorrectionsTest extends TestCase
             ->assertJsonPath('message', 'Cette boutique est hors de votre périmètre.');
         $this->correct($m, ['quantity' => 7], 'respagb')->assertOk();
     }
+
+    /** Transfert expédié par le Super Admin ; renvoie son id. */
+    private function ship(Store $from, Store $to, array $items): string
+    {
+        return $this->as('admin')->postJson('/api/transfers', [
+            'source_store_id' => $from->id, 'dest_store_id' => $to->id,
+            'items' => array_map(fn ($p, $q) => ['product_id' => $p->id, 'quantity' => $q], array_column($items, 0), array_column($items, 1)),
+        ])->assertCreated()->json('id');
+    }
+
+    private function receive(string $id): void
+    {
+        $this->as('admin')->postJson("/api/transfers/{$id}/receive")->assertNoContent();
+    }
+
+    public function test_in_transit_transfer_edit_changes_items_and_dest(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->zero($this->agb, $this->p2);
+        $this->entry($this->agb, $this->p1, 9);
+        $this->entry($this->agb, $this->p2, 2);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 5]]);
+        $moves = StockMovement::count();
+        $r = $this->as('admin')->putJson("/api/transfers/{$id}", [
+            'dest_store_id' => $this->ext->id, 'reason' => 'Mauvaise boutique',
+            'items' => [['product_id' => $this->p1->id, 'quantity' => 3], ['product_id' => $this->p2->id, 'quantity' => 1]],
+        ])->assertOk();
+        $r->assertJsonPath('dest_store_id', $this->ext->id)->assertJsonPath('status', 'in_transit');
+        $this->assertNotNull($r->json('edited_at'));
+        $this->assertCount(2, $r->json('items'));
+        $this->assertSame($moves, StockMovement::count());
+        $this->assertSame(1, DB::table('stock_corrections')->where('transfer_id', $id)->where('kind', 'transfer')->count());
+        $this->as('admin')->putJson("/api/transfers/{$id}", [
+            'dest_store_id' => $this->ext->id, 'reason' => 'Tout le stock',
+            'items' => [['product_id' => $this->p1->id, 'quantity' => 9]],
+        ])->assertOk();
+    }
+
+    public function test_in_transit_edit_checks_available_excluding_itself(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->entry($this->agb, $this->p1, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 6]]);
+        $this->ship($this->agb, $this->ext, [[$this->p1, 3]]);
+        $body = fn (int $q) => ['dest_store_id' => $this->cac->id, 'reason' => 'Erreur', 'items' => [['product_id' => $this->p1->id, 'quantity' => $q]]];
+        $this->as('admin')->putJson("/api/transfers/{$id}", $body(8))->assertStatus(422);
+        $this->as('admin')->putJson("/api/transfers/{$id}", $body(7))->assertOk();
+    }
+
+    private function correctTransfer(string $id, Store $dest, array $items): TestResponse
+    {
+        return $this->as('admin')->postJson("/api/transfers/{$id}/correct", [
+            'dest_store_id' => $dest->id, 'reason' => 'Erreur de saisie',
+            'items' => array_map(fn ($it) => ['product_id' => $it[0]->id, 'quantity' => $it[1]], $items),
+        ]);
+    }
+
+    public function test_received_transfer_quantity_correction_moves_both_stores(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->zero($this->cac, $this->p1);
+        $this->entry($this->agb, $this->p1, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 10]]);
+        $this->receive($id);
+        $this->correctTransfer($id, $this->cac, [[$this->p1, 8]])->assertOk()->assertJsonPath('items.0.quantity', 8);
+        $this->assertSame(2, $this->stock($this->agb, $this->p1));
+        $this->assertSame(8, $this->stock($this->cac, $this->p1));
+        $this->assertSame(2, StockMovement::where('type', 'correction')->count());
+    }
+
+    public function test_received_transfer_dest_change_moves_three_stores(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->zero($this->cac, $this->p1);
+        $this->entry($this->agb, $this->p1, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 10]]);
+        $this->receive($id);
+        $this->correctTransfer($id, $this->ext, [[$this->p1, 10]])->assertOk()->assertJsonPath('dest_store_id', $this->ext->id);
+        $this->assertSame(0, $this->stock($this->agb, $this->p1));
+        $this->assertSame(0, $this->stock($this->cac, $this->p1));
+        $this->assertSame(10, $this->stock($this->ext, $this->p1));
+    }
+
+    public function test_received_transfer_dest_change_refused_when_old_dest_sold(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->zero($this->cac, $this->p1);
+        $this->entry($this->agb, $this->p1, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 10]]);
+        $this->receive($id);
+        $this->sell($this->cac, $this->p1, 4);
+        $this->correctTransfer($id, $this->ext, [[$this->p1, 10]])->assertStatus(422)
+            ->assertJsonPath('message', "Stock insuffisant pour corriger « {$this->p1->name} » : 6 disponible(s) dans {$this->cac->name}");
+        $this->assertSame(6, $this->stock($this->cac, $this->p1));
+        $this->assertSame(0, $this->stock($this->ext, $this->p1));
+    }
+
+    public function test_received_transfer_can_go_to_zero(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->zero($this->cac, $this->p1);
+        $this->entry($this->agb, $this->p1, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 10]]);
+        $this->receive($id);
+        $r = $this->correctTransfer($id, $this->cac, [[$this->p1, 0]])->assertOk()
+            ->assertJsonPath('status', 'received')->assertJsonPath('items.0.quantity', 0);
+        $this->assertNotNull($r->json('corrected_at'));
+        $this->assertSame($this->u['admin']->id, $r->json('corrected_by'));
+        $this->assertSame(10, $this->stock($this->agb, $this->p1));
+        $this->assertSame(0, $this->stock($this->cac, $this->p1));
+    }
+
+    public function test_cancelled_transfer_not_correctable(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->entry($this->agb, $this->p1, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 2]]);
+        $this->as('admin')->postJson("/api/transfers/{$id}/cancel")->assertNoContent();
+        $this->correctTransfer($id, $this->cac, [[$this->p1, 1]])->assertStatus(422)
+            ->assertJsonPath('message', 'Seuls les transferts reçus se corrigent.');
+        $id2 = $this->ship($this->agb, $this->cac, [[$this->p1, 2]]);
+        $this->receive($id2);
+        $this->as('admin')->putJson("/api/transfers/{$id2}", [
+            'dest_store_id' => $this->cac->id, 'reason' => 'Erreur', 'items' => [['product_id' => $this->p1->id, 'quantity' => 1]],
+        ])->assertStatus(422)->assertJsonPath('message', 'Seuls les transferts en transit se modifient.');
+        $this->as('admin')->putJson("/api/transfers/{$id2}", ['dest_store_id' => $this->cac->id, 'items' => []])->assertStatus(422);
+    }
+
+    public function test_transfer_correction_needs_right(): void
+    {
+        $this->zero($this->agb, $this->p1);
+        $this->entry($this->agb, $this->p1, 10);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 2]]);
+        $this->as('respagb')->putJson("/api/transfers/{$id}", [
+            'dest_store_id' => $this->cac->id, 'reason' => 'Erreur', 'items' => [['product_id' => $this->p1->id, 'quantity' => 1]],
+        ])->assertForbidden();
+    }
+
+    public function test_product_without_history_can_be_deleted(): void
+    {
+        $id = $this->as('admin')->postJson('/api/products', [
+            'name' => 'Créé par erreur', 'category_id' => $this->p1->category_id, 'purchase_price' => 100, 'selling_price' => 200,
+        ])->assertSuccessful()->json('id');
+        $row = collect($this->as('admin')->getJson('/api/products')->assertOk()->json())->firstWhere('id', $id);
+        $this->assertTrue($row['deletable']);
+        $this->as('admin')->deleteJson("/api/products/{$id}")->assertNoContent();
+        $this->assertNull(Product::find($id));
+        $this->assertSame(0, InventoryItem::where('product_id', $id)->count());
+    }
+
+    public function test_product_with_history_cannot_be_deleted(): void
+    {
+        $this->entry($this->agb, $this->p1, 3);
+        $row = collect($this->as('admin')->getJson('/api/products')->json())->firstWhere('id', $this->p1->id);
+        $this->assertFalse($row['deletable']);
+        $this->as('admin')->deleteJson("/api/products/{$this->p1->id}")->assertStatus(422)
+            ->assertJsonPath('message', 'Ce produit a déjà un historique : archivez-le');
+        $this->as('respagb')->deleteJson("/api/products/{$this->p2->id}")->assertForbidden();
+    }
 }
