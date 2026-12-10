@@ -118,8 +118,9 @@ class PermissionsTest extends TestCase
         $this->assertCount(count(Permissions::DEFAULTS), $res['catalog']);
         $this->assertContains('pos', $res['matrix']['cashier']);
         $this->assertSame($res['matrix'], $res['defaults']);
-        $this->assertTrue(collect($res['catalog'])->firstWhere('key', 'audit')['reserved']);
-        $this->assertTrue(collect($res['catalog'])->firstWhere('key', 'dashboard')['always']);
+        $this->assertTrue(collect($res['catalog'])->firstWhere('key', 'roles.manage')['reserved']);
+        $this->assertFalse(collect($res['catalog'])->firstWhere('key', 'audit')['reserved']);
+        $this->assertFalse(collect($res['catalog'])->firstWhere('key', 'dashboard')['always']);
     }
 
     public function test_role_matrix_update_applies_immediately(): void
@@ -132,14 +133,39 @@ class PermissionsTest extends TestCase
         $this->as('caisseagb')->sale()->assertCreated();
     }
 
-    public function test_reserved_and_locked_rights_rejected(): void
+    public function test_only_roles_manage_stays_reserved(): void
     {
-        $this->setRole('cashier', [...Permissions::roleMatrix()['cashier'], 'audit'])->assertStatus(422);
-        $this->setRole('cashier', $this->roleWithout('cashier', 'dashboard'))->assertStatus(422);
+        $this->setRole('cashier', [...Permissions::roleMatrix()['cashier'], 'roles.manage'])->assertStatus(422);
         $this->setRole('super_admin', ['dashboard'])->assertStatus(422);
         $this->setRole('inconnu', ['dashboard'])->assertStatus(422);
         $this->setRole('cashier', [...Permissions::roleMatrix()['cashier'], 'nimporte.quoi'])->assertStatus(422);
-        $this->as('admin')->putJson("/api/users/{$this->u['caisseagb']->id}/permissions", ['overrides' => ['users.manage' => true]])->assertStatus(422);
+        $id = $this->u['caisseagb']->id;
+        $this->as('admin')->putJson("/api/users/{$id}/permissions", ['overrides' => ['roles.manage' => true]])->assertStatus(422);
+    }
+
+    public function test_former_reserved_rights_can_be_granted(): void
+    {
+        $this->as('storeadmin')->getJson('/api/audit-logs')->assertForbidden();
+        $this->setRole('store_admin', [...Permissions::roleMatrix()['store_admin'], 'audit', 'stores.edit'])->assertOk();
+        $this->as('storeadmin')->getJson('/api/audit-logs')->assertOk();
+
+        $res = $this->as('admin')->putJson("/api/users/{$this->u['respagb']->id}/permissions", [
+            'overrides' => ['settings.manage' => true, 'users.manage' => true],
+        ])->assertOk()->json();
+        $this->assertContains('settings.manage', $res['permissions']);
+        $this->assertContains('users.manage', $res['permissions']);
+    }
+
+    public function test_dashboard_and_catalogue_can_be_removed(): void
+    {
+        $this->setRole('cashier', array_values(array_diff(Permissions::roleMatrix()['cashier'], ['dashboard', 'products.view'])))->assertOk();
+        $perms = $this->as('caisseagb')->getJson('/api/auth/me')->assertOk()->json('permissions');
+        $this->assertNotContains('dashboard', $perms);
+        $this->assertNotContains('products.view', $perms);
+        $this->as('caisseagb')->getJson('/api/products')->assertOk();
+
+        $res = $this->as('admin')->putJson("/api/users/{$this->u['respagb']->id}/permissions", ['overrides' => ['dashboard' => false]])->assertOk()->json();
+        $this->assertNotContains('dashboard', $res['permissions']);
     }
 
     public function test_user_grant_gives_access(): void
