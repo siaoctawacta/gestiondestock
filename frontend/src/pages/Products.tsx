@@ -6,7 +6,7 @@ import { AlertTriangle, Boxes, ImagePlus, PackagePlus, PackageX, Pencil, Plus, Q
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatCard } from '@/components/common/StatCard'
 import { AdjustDialog, MinLevelDialog, StockEntryDialog, useScopedStores, type MinLevelRow } from '@/components/stock/StockDialogs'
-import { ProductRemoveDialog, canRemoveProduct } from '@/components/common/ProductRemoveDialog'
+import { ProductRemoveDialog, canRemoveProduct, removeLabel } from '@/components/common/ProductRemoveDialog'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
@@ -234,7 +234,7 @@ export default function Products() {
                           </IconAction>
                         )}
                         {deleter && canRemoveProduct(user, p) && (
-                          <IconAction label="Supprimer" danger onClick={() => setRemoving(p)}>
+                          <IconAction label={removeLabel(p)} danger onClick={() => setRemoving(p)}>
                             <Trash2 />
                           </IconAction>
                         )}
@@ -577,7 +577,7 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
           <DialogFooter>
             {removable && (
               <Button variant="outline" className="text-destructive" onClick={() => setConfirming(true)}>
-                <Trash2 /> Supprimer
+                <Trash2 /> {removeLabel(p)}
               </Button>
             )}
             {onEdit && (

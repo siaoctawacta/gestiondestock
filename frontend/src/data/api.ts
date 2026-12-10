@@ -108,6 +108,8 @@ export interface DataApi {
   uploadProductImage(file: File): Promise<string>
   /** Supprime un produit jamais utilisé, sinon le retire du catalogue (archivé). */
   deleteProduct(id: string): Promise<'deleted' | 'archived'>
+  /** Suppression définitive d'un produit archivé (confirmation : son nom). Les ventes passées gardent le nom du produit. */
+  purgeProduct(id: string, confirm: string): Promise<void>
 
   // Stock
   listInventory(): Promise<InventoryItem[]>

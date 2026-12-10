@@ -386,7 +386,8 @@ export interface Payment {
 }
 
 export interface SaleItem {
-  product_id: string
+  /** Vide si le produit a été supprimé définitivement (le nom reste). */
+  product_id: string | null
   product_name: string
   quantity: number
   unit_price: number
@@ -407,7 +408,7 @@ export const RETURN_REASON_LABEL: Record<ReturnReason, string> = {
 }
 
 export interface SaleReturnItem {
-  product_id: string
+  product_id: string | null
   product_name: string
   quantity: number
   unit_price: number

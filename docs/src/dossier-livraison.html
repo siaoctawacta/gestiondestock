@@ -25,7 +25,7 @@
     <li><span class="n">1</span>Bordereau de livraison<span class="d">ce qui est remis, à cocher à réception</span></li>
     <li><span class="n">2</span>Notes de version 1.0<span class="d">fonctionnalités, environnement, limites connues</span></li>
     <li><span class="n">3</span>Fiche de mise en service<span class="d">hébergement, adresses, comptes, sauvegarde</span></li>
-    <li><span class="n">4</span>Cahier de recette<span class="d">85 cas de test à dérouler avant l'ouverture</span></li>
+    <li><span class="n">4</span>Cahier de recette<span class="d">86 cas de test à dérouler avant l'ouverture</span></li>
     <li><span class="n">5</span>Fiche de suivi des anomalies<span class="d">relevé des écarts constatés</span></li>
     <li><span class="n">6</span>Procès-verbal de réception<span class="d">décision, réserves, signatures</span></li>
     <li><span class="n">7</span>Registre des comptes utilisateurs<span class="d">comptes créés à l'ouverture</span></li>
@@ -372,6 +372,7 @@
     <tr><td class="no">83</td><td>SA + GS</td><td>Deux postes. Super Admin : cliquer une fois dans la page. Gestionnaire Stock : entrée de 2 unités, puis un ajustement « Sortie » de 1.</td><td>En 20 secondes au plus, le Super Admin entend le bip d'entrée puis celui de sortie, avec un message « Entrée : +2 … (par …) » ; le Gestionnaire Stock n'entend rien pour ses propres opérations.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">84</td><td>CA</td><td><b>Paramètres → Son des opérations</b> : décocher le bip, puis faire faire une entrée par un autre poste dans sa boutique.</td><td>Aucun bip ; le réglage est gardé après rechargement de la page. Le caissier ne voit pas la carte <b>Repartir à zéro</b>.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">85</td><td>SA</td><td><b>Uniquement à la fin de la recette, base sauvegardée.</b> <b>Paramètres → Repartir à zéro</b> : mauvais mot de passe, puis phrase mal tapée, puis mot de passe et <code>REPARTIR A ZERO</code>.</td><td>Les deux premiers essais n'effacent rien. Puis : plus aucun produit, stock, vente ni transfert ; boutiques, comptes, catégories et fournisseurs restent ; une ligne « RESET » au journal d'audit ; le ticket suivant repart à 1.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">86</td><td>SA</td><td>Produit de test vendu une fois : <b>Supprimer</b> → retiré du catalogue. Sur sa ligne archivée : icône <b>Supprimer définitivement</b>, taper un autre nom, puis le bon nom → confirmer. Ouvrir la vente dans l'historique et le rapport des ventes.</td><td>Bouton inactif tant que le nom n'est pas exact. Puis le produit disparaît (fiche, stock, mouvements) ; la vente garde la ligne avec le nom et le montant ; ligne « PURGE » au journal d'audit.</td><td class="okko"></td><td class="obs"></td></tr>
   </tbody>
 </table>
 
@@ -380,7 +381,7 @@
   <tbody>
     <tr><td class="l">Dates de la recette</td><td class="v"></td></tr>
     <tr><td class="l">Méthode choisie</td><td class="v"><span class="cb"></span>A. recette puis remise à zéro &nbsp; <span class="cb"></span>B. boutique de test</td></tr>
-    <tr><td class="l">Cas OK / cas KO</td><td class="v">………… OK &nbsp;&nbsp; ………… KO sur 85</td></tr>
+    <tr><td class="l">Cas OK / cas KO</td><td class="v">………… OK &nbsp;&nbsp; ………… KO sur 86</td></tr>
     <tr><td class="l">Données de test supprimées ou base réinitialisée</td><td class="v"><span class="cb"></span>oui, le ……………………</td></tr>
   </tbody>
 </table>
@@ -432,7 +433,7 @@
 
 <h2>Objet</h2>
 <p>Réception de l'application <b>MM Cosmétiques Stock Pro, version 1.0</b>, installée à l'adresse <code>https://stockpro.mmconsultingtg.com</code> sur l'hébergement LWS du client, avec sa version de formation et sa documentation, telles que décrites au bordereau de livraison (chapitre 1).</p>
-<p>La recette a été réalisée du …………………… au …………………… selon le cahier de recette (chapitre 4) : ………… cas conformes sur 85. Les anomalies relevées figurent dans la fiche de suivi (chapitre 5).</p>
+<p>La recette a été réalisée du …………………… au …………………… selon le cahier de recette (chapitre 4) : ………… cas conformes sur 86. Les anomalies relevées figurent dans la fiche de suivi (chapitre 5).</p>
 
 <h2>Décision</h2>
 <ul class="check">

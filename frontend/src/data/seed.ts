@@ -352,10 +352,10 @@ export function buildSeed(): DemoDb {
         }
         sales.push(sale)
         t.items.forEach((it) => {
-          qty[key(s.id, it.product_id)] -= it.quantity
+          qty[key(s.id, it.product_id!)] -= it.quantity
           movements.push({
             id: id('70e3', ++mv),
-            product_id: it.product_id,
+            product_id: it.product_id!,
             store_id: s.id,
             user_id: sale.cashier_id,
             type: 'sale',
@@ -419,7 +419,7 @@ export function buildSeed(): DemoDb {
     && x.created_at < iso(daysAgo(2)) && x.created_at >= iso(daysAgo(20)))
   if (returned) {
     const line = returned.items[0]
-    const calc = computeReturn(returned, 0, [{ product_id: line.product_id, quantity: 1 }])
+    const calc = computeReturn(returned, 0, [{ product_id: line.product_id!, quantity: 1 }])
     const when = new Date(Date.parse(returned.created_at) + 26 * 3600 * 1000).toISOString()
     const ref = 'RT-AGB-000001'
     const c = customers.find((x) => x.id === returned.customer_id)!
@@ -431,9 +431,9 @@ export function buildSeed(): DemoDb {
         reason: 'return_debit', note: ref, user_id: respAgb.id, created_at: when,
       })
     }
-    qty[key(S[0], line.product_id)] += 1
+    qty[key(S[0], line.product_id!)] += 1
     movements.push({
-      id: id('70e3', ++mv), product_id: line.product_id, store_id: S[0], user_id: respAgb.id, type: 'return', quantity: 1,
+      id: id('70e3', ++mv), product_id: line.product_id!, store_id: S[0], user_id: respAgb.id, type: 'return', quantity: 1,
       reason: 'Retour client', lot_number: null, expiry_date: null, reference: ref, created_at: when,
     })
     sale_returns.push({
@@ -479,9 +479,9 @@ export function buildSeed(): DemoDb {
         reason: 'earn', note: null, user_id: sale.cashier_id, created_at: sale.created_at,
       })
       t.items.forEach((it) => {
-        qty[key(S[si], it.product_id)] -= it.quantity
+        qty[key(S[si], it.product_id!)] -= it.quantity
         movements.push({
-          id: id('70e3', ++mv), product_id: it.product_id, store_id: S[si], user_id: sale.cashier_id, type: 'sale',
+          id: id('70e3', ++mv), product_id: it.product_id!, store_id: S[si], user_id: sale.cashier_id, type: 'sale',
           quantity: -it.quantity, reason: null, lot_number: null, expiry_date: null, reference: sale.reference, created_at: sale.created_at,
         })
       })

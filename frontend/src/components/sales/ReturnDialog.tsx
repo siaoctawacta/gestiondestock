@@ -34,11 +34,14 @@ export function ReturnDialog({
   const [note, setNote] = useState('')
   const [done, setDone] = useState<SaleReturn | null>(null)
 
+  // Lignes dont le produit existe encore (un produit supprimé définitivement ne se retourne plus)
+  const items = sale.items.filter((i): i is Sale['items'][number] & { product_id: string } => i.product_id !== null)
+  const gone = sale.items.filter((i) => i.product_id === null)
   const rest = (i: Sale['items'][number]) => i.quantity - (i.returned_quantity ?? 0)
   const line = (id: string): Line => lines[id] ?? { quantity: 0, restock: true }
   const set = (id: string, patch: Partial<Line>) => setLines((l) => ({ ...l, [id]: { ...line(id), ...patch } }))
 
-  const chosen = sale.items.filter((i) => line(i.product_id).quantity > 0).map((i) => ({ product_id: i.product_id, quantity: line(i.product_id).quantity }))
+  const chosen = items.filter((i) => line(i.product_id).quantity > 0).map((i) => ({ product_id: i.product_id, quantity: line(i.product_id).quantity }))
   const previousGross = sale.items.reduce((a, i) => a + i.unit_price * (i.returned_quantity ?? 0), 0)
   const calc = useMemo(() => computeReturn(sale, previousGross, chosen), [sale, previousGross, JSON.stringify(chosen)]) // eslint-disable-line react-hooks/exhaustive-deps
   const balance = (sale.customer?.points ?? 0) + calc.credited
@@ -48,7 +51,7 @@ export function ReturnDialog({
   const save = useAction(
     () =>
       api.createReturn(sale.id, {
-        items: sale.items.filter((i) => line(i.product_id).quantity > 0).map((i) => ({ product_id: i.product_id, ...line(i.product_id) })),
+        items: items.filter((i) => line(i.product_id).quantity > 0).map((i) => ({ product_id: i.product_id, ...line(i.product_id) })),
         reason: reason as ReturnReason,
         reason_note: reason === 'other' ? note : null,
       }),
@@ -110,7 +113,12 @@ export function ReturnDialog({
       ) : (
         <DialogContent size="lg" title={`Retour sur le ticket ${sale.reference}`} description="Remboursement en espèces, le jour même">
           <div className="space-y-3">
-            {sale.items.map((i) => {
+            {gone.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Produit supprimé définitivement, non retournable : {gone.map((i) => i.product_name).join(', ')}
+              </p>
+            )}
+            {items.map((i) => {
               const left = rest(i)
               const l = line(i.product_id)
               return (

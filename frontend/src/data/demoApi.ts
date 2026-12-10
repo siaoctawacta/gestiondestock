@@ -1073,6 +1073,32 @@ export const demoApi: DataApi = {
     commit('products', 'audit_logs')
     return delay('archived' as const)
   },
+  async purgeProduct(id, confirm) {
+    guard(me(), 'products.delete')
+    const db = load()
+    const p = db.products.find((x) => x.id === id)
+    if (!p) throw new Error('Produit introuvable.')
+    if (p.is_active) throw new Error('Retirez d’abord le produit du catalogue (Supprimer), puis supprimez-le définitivement.')
+    const norm = (v: string) => v.trim().replace(/\s+/g, ' ').toLowerCase()
+    if (norm(confirm ?? '') !== norm(p.name))
+      throw new Error(`Tapez exactement le nom du produit « ${p.name} » pour confirmer : rien n’a été effacé.`)
+    const moves = new Set(db.movements.filter((m) => m.product_id === id).map((m) => m.id))
+    const touched = new Set(db.transfers.filter((t) => t.items.some((i) => i.product_id === id)).map((t) => t.id))
+    db.transfers.forEach((t) => { if (touched.has(t.id)) t.items = t.items.filter((i) => i.product_id !== id) })
+    const empty = new Set(db.transfers.filter((t) => touched.has(t.id) && t.items.length === 0).map((t) => t.id))
+    const before = db.stock_corrections.length
+    db.stock_corrections = db.stock_corrections.filter((c) => !(c.movement_id && moves.has(c.movement_id)) && !(c.transfer_id && empty.has(c.transfer_id)))
+    db.transfers = db.transfers.filter((t) => !empty.has(t.id))
+    db.movements = db.movements.filter((m) => !moves.has(m.id))
+    let lines = 0
+    db.sales.forEach((s) => s.items.forEach((i) => { if (i.product_id === id) { i.product_id = null; lines++ } }))
+    db.sale_returns.forEach((r) => r.items.forEach((i) => { if (i.product_id === id) i.product_id = null }))
+    db.inventory = db.inventory.filter((i) => i.product_id !== id)
+    db.products = db.products.filter((x) => x.id !== id)
+    audit('PURGE', 'products', id, `Suppression définitive de ${p.name} (${p.sku}) : ${moves.size} mouvement(s), ${empty.size} transfert(s) vidé(s), ${before - db.stock_corrections.length} correction(s) effacés ; ${lines} ligne(s) de vente conservée(s) sans lien`)
+    commit('*')
+    return delay(undefined)
+  },
   async saveProduct(input) {
     const user = me()
     guard(user, 'products.edit')
@@ -1466,7 +1492,7 @@ export const demoApi: DataApi = {
     }
     try {
       t.items.forEach((it) =>
-        applyMovement({ product_id: it.product_id, store_id: input.store_id, user_id: user.id, type: 'sale', quantity: -it.quantity, reason: null, lot_number: null, expiry_date: null, reference: sale.reference }),
+        applyMovement({ product_id: it.product_id!, store_id: input.store_id, user_id: user.id, type: 'sale', quantity: -it.quantity, reason: null, lot_number: null, expiry_date: null, reference: sale.reference }),
       )
       if (client) {
         const buyer = resolveCustomer(db, client, user, input.store_id)
@@ -1515,14 +1541,14 @@ export const demoApi: DataApi = {
       if (q <= 0) continue
       const line = sale.items.find((i) => i.product_id === it.product_id)
       if (!line) throw new Error('Produit absent de ce ticket')
-      asked.set(line.product_id, (asked.get(line.product_id) ?? 0) + q)
-      const rest = line.quantity - prevQty(line.product_id)
-      if (asked.get(line.product_id)! > rest) throw new Error(`Quantité rendue trop élevée pour ${line.product_name} : ${rest} au plus`)
+      asked.set(line.product_id!, (asked.get(line.product_id!) ?? 0) + q)
+      const rest = line.quantity - prevQty(line.product_id!)
+      if (asked.get(line.product_id!)! > rest) throw new Error(`Quantité rendue trop élevée pour ${line.product_name} : ${rest} au plus`)
       lines.push({ line, quantity: q, restock: it.restock !== false })
     }
     if (!lines.length) throw new Error('Choisissez au moins un produit à rendre')
 
-    const calc = computeReturn(sale, prevGross, lines.map((l) => ({ product_id: l.line.product_id, quantity: l.quantity })))
+    const calc = computeReturn(sale, prevGross, lines.map((l) => ({ product_id: l.line.product_id!, quantity: l.quantity })))
     const snapshot = structuredClone(db)
     const store = db.stores.find((s) => s.id === sale.store_id)!
     const reference = nextRef('RT', db.sale_returns.map((r) => r.reference)).replace('RT-', `RT-${store.code.slice(4)}-`)
@@ -1541,7 +1567,7 @@ export const demoApi: DataApi = {
       }
       lines.forEach((l) => {
         if (l.restock)
-          applyMovement({ product_id: l.line.product_id, store_id: sale.store_id, user_id: user.id, type: 'return', quantity: l.quantity, reason: 'Retour client', lot_number: null, expiry_date: null, reference })
+          applyMovement({ product_id: l.line.product_id!, store_id: sale.store_id, user_id: user.id, type: 'return', quantity: l.quantity, reason: 'Retour client', lot_number: null, expiry_date: null, reference })
       })
     } catch (e) {
       cache = snapshot

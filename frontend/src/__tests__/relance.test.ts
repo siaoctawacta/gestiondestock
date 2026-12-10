@@ -112,7 +112,7 @@ describe('Relance — mode démo', { timeout: 20000 }, () => {
     await buy('90000002', 'Rangdeux', 5)
     await buy('90000002', 'Rangdeux', 4)
     await as(RESP_AGB)
-    await demoApi.createReturn(sale.id, { items: [{ product_id: sale.items[0].product_id, quantity: 1, restock: true }], reason: 'defective' })
+    await demoApi.createReturn(sale.id, { items: [{ product_id: sale.items[0].product_id!, quantity: 1, restock: true }], reason: 'defective' })
     const top = await demoApi.listTopCustomers({ period: '3m' })
     const one = top.find((c) => c.name === 'Rangun')!
     expect(one.period_purchases).toBe(2)

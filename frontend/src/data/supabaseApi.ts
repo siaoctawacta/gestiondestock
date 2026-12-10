@@ -243,6 +243,9 @@ export const supabaseApi: DataApi = {
   async resetSystem(): Promise<void> {
     throw new Error(CORRECTIONS_LARAVEL_ONLY)
   },
+  async purgeProduct(): Promise<void> {
+    throw new Error('Suppression définitive indisponible avec Supabase.')
+  },
   async deleteProduct(): Promise<'deleted' | 'archived'> {
     throw new Error(CORRECTIONS_LARAVEL_ONLY)
   },
