@@ -89,7 +89,8 @@ class CorrectionService
         Permissions::require($user, 'stock.correct');
 
         return DB::transaction(function () use ($user, $movementId, $data) {
-            $m = StockMovement::whereKey($movementId)->firstOrFail();
+            // Verrou : deux corrections simultanées de la même entrée partiraient de la même version
+            $m = StockMovement::whereKey($movementId)->lockForUpdate()->firstOrFail();
             if ($m->type !== 'entry') {
                 throw new BusinessException('Seules les entrées de marchandise se corrigent ici.');
             }

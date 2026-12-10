@@ -396,4 +396,18 @@ class StockCorrectionsTest extends TestCase
         $this->as('respagb')->putJson("/api/transfers/{$id}", [])->assertForbidden();
         $this->as('respagb')->postJson("/api/transfers/{$id}/correct", [])->assertForbidden();
     }
+
+    /** Deux corrections simultanées de la même entrée : la ligne est verrouillée avant de lire la dernière version. */
+    public function test_entry_correction_locks_the_movement_row(): void
+    {
+        if (DB::getDriverName() !== 'mysql') {
+            $this->markTestSkipped('Verrou de ligne vérifiable sous MySQL / MariaDB seulement.');
+        }
+        $m = $this->entry($this->agb, $this->p1, 10);
+        DB::enableQueryLog();
+        $this->correct($m, ['quantity' => 12])->assertOk();
+        $locked = collect(DB::getQueryLog())->pluck('query')
+            ->contains(fn ($q) => str_contains($q, 'from `stock_movements`') && str_contains($q, 'for update'));
+        $this->assertTrue($locked, 'la lecture de l’entrée doit être verrouillée (for update)');
+    }
 }

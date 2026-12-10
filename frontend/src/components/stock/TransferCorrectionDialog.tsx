@@ -13,19 +13,21 @@ import type { Transfer, TransferItem } from '@/types'
  * En route : modifier ce qui part et où (aucun mouvement de stock).
  * Reçu : corriger les quantités (jusqu'à 0) ou la boutique d'arrivée ; seul l'écart bouge le stock.
  */
-export function TransferCorrectionDialog({ transfer: t, onClose, onAllZero }: { transfer: Transfer; onClose: () => void; onAllZero?: (t: Transfer) => void }) {
+export function TransferCorrectionDialog({ transfer: t, onClose, onAllZero }: { transfer: Transfer; onClose: () => void; onAllZero?: (t: Transfer, before: TransferItem[]) => void }) {
   const user = useAuth((s) => s.user)!
   const L = useLookups()
-  const received = t.status === 'received'
+  // Figés à l'ouverture : si le transfert est reçu entre-temps, « Modifier » ne devient pas « Corriger » (le serveur refuse)
+  const [received] = useState(t.status === 'received')
+  const [original] = useState<TransferItem[]>(() => t.items.map((i) => ({ ...i })))
   const min = received ? 0 : 1
   const scope = storeScope(user)
   const stores = (useStores().data ?? []).filter((s) => s.is_active && !s.deleted_at && s.id !== t.source_store_id && (scope === null || scope.includes(s.id)))
   const products = (useProducts().data ?? []).filter((p) => p.is_active || t.items.some((i) => i.product_id === p.id))
   const [dest, setDest] = useState(t.dest_store_id)
-  const [items, setItems] = useState<TransferItem[]>(t.items.map((i) => ({ ...i })))
+  const [items, setItems] = useState<TransferItem[]>(() => original.map((i) => ({ ...i })))
   const [reason, setReason] = useState('')
   const filled = items.filter((i) => i.product_id)
-  const changed = dest !== t.dest_store_id || JSON.stringify(filled) !== JSON.stringify(t.items)
+  const changed = dest !== t.dest_store_id || JSON.stringify(filled) !== JSON.stringify(original)
   const valid = changed && filled.length > 0 && filled.every((i) => Number.isInteger(i.quantity) && i.quantity >= min) && reason.trim().length >= 3
   const setItem = (idx: number, patch: Partial<TransferItem>) => setItems(items.map((x, i) => (i === idx ? { ...x, ...patch } : x)))
 
@@ -39,7 +41,7 @@ export function TransferCorrectionDialog({ transfer: t, onClose, onAllZero }: { 
       success: received ? `${t.reference} corrigé — stocks mis à jour` : `${t.reference} modifié`,
       onSuccess: (r) => {
         onClose()
-        if (received && r.items.every((i) => i.quantity === 0)) onAllZero?.(r)
+        if (received && r.items.every((i) => i.quantity === 0)) onAllZero?.(r, original)
       },
     },
   )
@@ -67,10 +69,10 @@ export function TransferCorrectionDialog({ transfer: t, onClose, onAllZero }: { 
         <div className="mt-4 space-y-2">
           <p className="text-xs font-medium text-muted-foreground">Articles</p>
           {items.map((it, idx) => {
-            const original = t.items.some((x) => x.product_id === it.product_id)
+            const isOriginal = original.some((x) => x.product_id === it.product_id)
             return (
               <div key={idx} className="flex items-start gap-2">
-                <Select value={it.product_id} onChange={(e) => setItem(idx, { product_id: e.target.value })} className="min-w-0 flex-1" disabled={received && original}>
+                <Select value={it.product_id} onChange={(e) => setItem(idx, { product_id: e.target.value })} className="min-w-0 flex-1" disabled={received && isOriginal}>
                   <option value="">Produit…</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id} disabled={items.some((x, i) => i !== idx && x.product_id === p.id)}>
@@ -86,7 +88,7 @@ export function TransferCorrectionDialog({ transfer: t, onClose, onAllZero }: { 
                   size="icon"
                   aria-label="Retirer la ligne"
                   onClick={() => setItems(items.filter((_, i) => i !== idx))}
-                  disabled={items.length === 1 || (received && original)}
+                  disabled={items.length === 1 || (received && isOriginal)}
                 >
                   <Trash2 />
                 </Button>

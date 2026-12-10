@@ -311,7 +311,7 @@ function TransferDetail({ transfer: t, onClose, onRedo }: { transfer: Transfer; 
             )}
           </DialogFooter>
         )}
-        {fixing && <TransferCorrectionDialog transfer={t} onClose={() => setFixing(false)} onAllZero={(r) => setZeroed({ ...r, items: t.items })} />}
+        {fixing && <TransferCorrectionDialog transfer={t} onClose={() => setFixing(false)} onAllZero={(r, before) => setZeroed({ ...r, items: before })} />}
       </DialogContent>
     </Dialog>
   )
