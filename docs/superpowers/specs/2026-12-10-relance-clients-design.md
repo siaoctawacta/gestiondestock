@@ -1,0 +1,133 @@
+# Meilleurs clients et relance des clients qui ne reviennent plus — conception
+
+Date : 2026-12-10. Statut : en relecture.
+
+## Intention
+
+Le client (MM Cosmétiques) veut savoir **qui sont ses meilleurs clients** et **qui ne revient plus**, puis **appeler ces derniers** et garder une trace de qui a été appelé. Aujourd'hui, aucune vue d'ensemble n'existe : la page Clients liste les clients (achats, total dépensé, dernier achat, points), sans classement ni repérage des départs, et le recontact se fait à la main, sans trace.
+
+Qui fait quoi (décidé par le client) :
+- **Les responsables appellent**, chacun les clients de **sa boutique**.
+- Le Super Admin et l'Admin boutique voient l'ensemble.
+- Un client est rattaché à **la boutique de son dernier achat** (toutes boutiques confondues) : un seul responsable l'appelle, jamais deux.
+
+Ce qu'on veut voir réussir : chaque responsable ouvre sa liste, appelle, note le résultat en un clic ; on ne rappelle pas deux fois la même personne par erreur ; on voit combien de clients appelés sont revenus acheter.
+
+## Objectifs
+
+1. Onglet **« Meilleurs clients »** : classement des clients par montant dépensé net des retours sur une période.
+2. Onglet **« À rappeler »** : clients qui ne reviennent plus, qui ont accepté d'être recontactés, rattachés à la boutique de l'utilisateur.
+3. **Noter un appel** (résultat + note) depuis la liste ou la fiche ; historique des appels dans la fiche client.
+4. Mesurer les **clients revenus après un appel**.
+5. Carte **« N clients à rappeler »** au tableau de bord du responsable (et de l'admin), qui mène à l'onglet.
+
+## Hors périmètre
+
+- Envoi automatique de SMS / WhatsApp aux clients (le WhatsApp existant reste réservé aux alertes internes).
+- Notification quotidienne « nouveaux clients à rappeler » (approche C, ajoutable plus tard sans rien défaire).
+- Segmentation marketing, campagnes, promotions ciblées.
+- Mode Supabase (ancien backend) : les onglets lisent ce qui existe, l'enregistrement d'un appel y est refusé avec un message clair, comme pour les retours.
+
+## À éviter absolument
+
+- Appeler un client qui **n'a pas donné son accord** ou qui a dit **ne plus vouloir être appelé** : il ne doit jamais apparaître dans « À rappeler ».
+- Un même client dans la liste de **deux responsables**.
+- Montrer à un responsable le téléphone d'un client sans en avoir le droit, ou des clients d'une autre boutique.
+- Ralentir la page Clients au point qu'elle devienne inutilisable sur l'hébergement LWS (mutualisé).
+
+## Approches considérées
+
+- **A. Deux onglets de plus dans la page Clients** (`Tous | Meilleurs clients | À rappeler (N)`) + carte au tableau de bord. Réutilise périmètre, recherche, export, fiche client. Page un peu plus chargée. **Choisie par le client.**
+- B. Une page « Relances » séparée dans le menu, meilleurs clients dans Rapports : plus centrée sur l'appel, mais une page de plus et la fiche client éclatée.
+- C. A + notification quotidienne : reportée (voir hors périmètre).
+
+## Définitions
+
+### Boutique de rattachement
+La boutique de la **dernière vente comptée** du client (statut `completed` ou `refunded`, toutes boutiques confondues). Un client sans vente n'est rattaché à aucune boutique et n'apparaît dans aucune des deux vues.
+
+### Meilleurs clients
+- Montant = somme des totaux de ses ventes comptées **dans la période**, **moins** les retours remboursés sur ces ventes (même règle que « Total dépensé » aujourd'hui).
+- Période : par défaut **les 12 derniers mois** ; choix 3 mois / 6 mois / 12 mois / tout.
+- Pour chaque client : rang, nom, téléphone (selon le droit), nombre d'achats sur la période, montant, panier moyen, dernier achat, boutique de rattachement, points.
+- Périmètre : Super Admin / Admin boutique → toutes les boutiques de leur périmètre (filtre boutique possible) ; Responsable / Chef de pôle → les clients **rattachés** à leurs boutiques. Le montant compte toutes les ventes du client dans le périmètre de l'utilisateur.
+- On affiche les 100 premiers ; l'export contient le classement entier.
+- Clients effacés (données personnelles effacées) exclus.
+
+### Clients qui ne reviennent plus (« À rappeler »)
+Un client est **à rappeler** si toutes ces conditions sont vraies :
+1. il a **au moins 2 achats comptés** (toutes boutiques) ;
+2. son **dernier achat date de plus de N jours** (N = « délai avant relance », **60 jours** par défaut, réglable dans Réglages des ventes, entre 15 et 365) ;
+3. il **accepte d'être recontacté** (`contact_consent = true`) et n'est pas effacé ;
+4. il n'est **pas en pause** après un appel (voir ci-dessous).
+
+Les clients qui remplissent 1 et 2 **sans accord** ne sont pas listés : ils sont seulement **comptés** (« dont N sans accord, non appelables ») pour mesurer la perte.
+
+Ordre de la liste : d'abord « À rappeler » (résultat du dernier appel), puis « Pas de réponse », puis jamais appelés ; à l'intérieur, par montant dépensé décroissant (on appelle d'abord les clients qui comptent le plus).
+
+## Noter un appel
+
+Un appel enregistre : client, date et heure, auteur, boutique (celle de rattachement au moment de l'appel), **résultat**, note libre (facultative, 255 caractères).
+
+Résultats et effet :
+| Résultat | Effet sur la liste |
+|---|---|
+| Joint | Le client sort de « À rappeler » pendant **30 jours** (pause). |
+| Pas de réponse | Il reste dans la liste, en tête. |
+| À rappeler | Il reste dans la liste, en tête. Facultatif : une date « rappeler le » ; avant cette date il est en pause. |
+| Ne souhaite plus être appelé | L'accord de recontact passe à **non** (date et auteur notés), il sort définitivement de la liste. |
+
+Un nouvel achat du client **efface la pause** : il n'est plus « à rappeler » puisqu'il est revenu, et le compteur repart de ce nouvel achat.
+
+Droit : nouveau droit **`customers.contact` — « Clients : appeler »**, par défaut Super Admin, Admin boutique, Responsable. Le Chef de pôle voit les deux onglets sans pouvoir noter d'appel. Le Super Admin peut l'ajuster dans Rôles et droits. Noter un appel exige aussi que le client soit rattaché à une boutique du périmètre de l'utilisateur.
+
+Voir le téléphone : avec « Clients : consulter » (déjà en place, sinon masqué). Un utilisateur qui a « Clients : appeler » voit forcément le téléphone (le droit d'appeler implique de voir le numéro).
+
+Audit : chaque appel est inscrit au journal (`CUSTOMER_CONTACT`), le retrait d'accord aussi.
+
+## Mesurer l'effet des appels
+
+Un client est **« revenu après appel »** s'il a un achat compté dans les **30 jours** suivant un appel « Joint » ou « À rappeler ». En haut de l'onglet « À rappeler », pour la boutique de l'utilisateur (ou toutes, pour l'admin), sur les 30 derniers jours :
+- appels passés, clients joints, **clients revenus** et le montant de leurs achats depuis l'appel ;
+- clients à rappeler (appelables) et clients perdus sans accord.
+
+## Écrans
+
+### Page Clients
+```
+Clients                                             [Exporter ▾]
+[ Tous | Meilleurs clients | À rappeler (12) ]
+```
+- **Tous** : la liste actuelle, inchangée.
+- **Meilleurs clients** : sélecteur de période, filtre boutique (admins), tableau classé ; clic → fiche client.
+- **À rappeler** : bandeau de chiffres (ci-dessus), liste ; chaque ligne a le téléphone cliquable (`tel:` sur mobile), le dernier achat (« il y a 74 jours »), le montant dépensé, le dernier appel (résultat, date, auteur) et un bouton **« Noter l'appel »** qui ouvre une petite fenêtre (résultat, date « rappeler le » si « À rappeler », note).
+- Le compteur `(12)` de l'onglet est le nombre de clients appelables du périmètre.
+- Tout reste lisible à 390 px de large sans défilement horizontal.
+
+### Fiche client
+Nouvelle section **« Appels »** : historique (date, auteur, boutique, résultat, note), et bouton « Noter l'appel » si le client est rattaché au périmètre de l'utilisateur et que celui-ci a le droit.
+
+### Tableau de bord
+Responsable (et Admin boutique / Super Admin) : carte **« N clients à rappeler »** (cliquable vers l'onglet), affichée seulement si l'utilisateur a « Clients : consulter ».
+
+### Réglages des ventes
+Dans la section Clients et fidélité : **« Délai avant relance (jours) »**, 60 par défaut, de 15 à 365.
+
+## Données et serveur (Laravel)
+
+- Nouvelle table `customer_contacts` : id, customer_id, store_id, user_id, result (`reached`, `no_answer`, `call_back`, `do_not_call`), call_back_on (date, null), note, created_at ; index (customer_id, created_at), (store_id, created_at).
+- Réglage `customers.inactive_days` (60) dans `sales_settings`.
+- Droit `customers.contact` (rôles par défaut ci-dessus) inséré par migration.
+- Routes :
+  - `GET /customers/top?period=12m&store_id=` ;
+  - `GET /customers/to-call?store_id=` (liste + chiffres) ;
+  - `POST /customers/{id}/contacts` ;
+  - `GET /customers/{id}` renvoie aussi `contacts[]`.
+- Calcul côté serveur en requêtes groupées (une requête pour le dernier achat par client, une pour les montants, une pour le dernier appel), pas une requête par client.
+- Mode démo (frontend, localStorage) : mêmes règles, mêmes messages ; données de démonstration avec quelques clients inactifs et quelques appels.
+
+## Ce qui est laissé au constructeur
+
+- Le découpage exact des requêtes SQL et des composants.
+- Les libellés courts des badges de résultat, tant qu'ils restent ceux du tableau ci-dessus.
+- Le format de l'export (mêmes colonnes que l'écran).
