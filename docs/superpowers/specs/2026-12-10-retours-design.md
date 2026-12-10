@@ -32,7 +32,7 @@ La direction veut que **le cahier soit remplacé par un retour enregistré dans 
 ## Anti-objectifs (échec même si « ça marche »)
 
 - Rendre plus que ce qui a été payé, ou rendre deux fois le même produit. Cela inclut deux retours enregistrés en même temps sur le même ticket.
-- Un caissier qui enregistre un retour.
+- Un caissier qui enregistre un retour sans que le Super Admin le lui ait permis.
 - Un bilan déjà envoyé (jours passés) qui change après coup.
 - Un solde de points qui devient négatif.
 - Un retour sans motif ou sans trace : qui, quand, quoi, combien.
@@ -53,8 +53,8 @@ Pour le stock, trois options ont été présentées : toujours remis en stock, j
 ### Qui
 
 - Nouveau droit **`returns.create`**, « Faire un retour », groupe « Ventes ».
-  - Par défaut : super_admin, store_admin, store_manager. Jamais le caissier par défaut.
-  - Réglable dans « Rôles et droits », comme les autres droits.
+  - Par défaut : super_admin, store_admin, store_manager. Le caissier ne l'a pas par défaut.
+  - Réglable dans « Rôles et droits », comme les autres droits. Le Super Admin **peut** le donner au caissier, par exemple dans une petite boutique sans responsable (choix du client). Aucune interdiction technique par rôle.
 - La vente doit appartenir au périmètre de boutiques de la personne. Le retour est fait dans **la boutique de la vente**, et l'argent sort de la caisse de cette boutique.
 
 ### Comment (écran)
@@ -138,6 +138,7 @@ Le retour compte **le jour où il est fait**. Les jours passés ne changent pas.
   - le chiffre d'affaires affiché reste celui des ventes, avec en plus un « CA net des retours » ;
   - la « Marge brute (HT) » actuelle reste celle des ventes. À côté, une **« Marge nette des retours » (HT)** retire, pour chaque ligne rendue, sa part rendue convertie en HT avec le taux de TVA de la ligne. On retire aussi le coût d'achat pour un produit remis en vente (il revient en stock), mais pas pour un produit non revendable (la perte). [choix du concepteur]
 - **Rapport journalier déclaré (pôle)** : le montant attendu (`SaleService::dayTotal`) retire les retours du jour.
+  - **Retour fait après l'envoi du rapport du jour** : le retour est **accepté** et compté sur le jour même (choix du client). Le rapport envoyé garde son montant attendu figé, mais il affiche un avertissement « Retour après envoi : −X F (RT-…) », calculé à partir des retours de la boutique de ce jour créés après l'envoi du rapport. Le contrôleur le voit avant de valider. Le message de confirmation du retour prévient aussi : « Le rapport de caisse du jour est déjà envoyé : ce retour y sera signalé ».
 - **Rapports (analyse)** : une colonne « Retours » à part. Les quantités vendues par produit restent celles des ventes, avec une colonne « Rendus ».
 - **Historique des ventes** :
   - badge « Retour partiel » / « Remboursée » ;
