@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { LockKeyhole } from 'lucide-react'
 import { AppLayout, RequirePermission } from '@/components/layout/AppLayout'
 import { useAuth } from '@/store/auth'
 import { useUi } from '@/store/ui'
-import type { Permission } from '@/lib/permissions'
+import { can, type Permission } from '@/lib/permissions'
+import { homePath } from '@/components/layout/nav'
+import { api } from '@/data'
 import LoginPage from '@/pages/Login'
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/PasswordReset'
 import { ForbiddenPage, NotFoundPage } from '@/pages/Errors'
@@ -47,6 +50,24 @@ const guarded: [string, Permission, React.ComponentType][] = [
   ['/audit', 'audit', Audit],
 ]
 
+/** Accueil : tableau de bord s'il est permis, sinon la première page ouverte, sinon un message. */
+function Home() {
+  const user = useAuth((s) => s.user)
+  if (can(user, 'dashboard')) return <Dashboard />
+  const to = user ? homePath(user, api.mode) : null
+  if (to) return <Navigate to={to} replace />
+  return (
+    <div className="grid min-h-[60vh] place-items-center text-center">
+      <div>
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <LockKeyhole className="size-6" />
+        </span>
+        <p className="mx-auto mt-5 max-w-sm text-sm text-muted-foreground">Aucune page ne vous est ouverte : contactez le Super Admin.</p>
+      </div>
+    </div>
+  )
+}
+
 function Splash() {
   return (
     <div className="grid min-h-[50vh] place-items-center">
@@ -81,7 +102,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<AppLayout />}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<Home />} />
           {guarded.map(([path, perm, C]) => (
             <Route
               key={path}

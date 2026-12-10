@@ -97,7 +97,7 @@ export function UserPermissions({
             {PERMISSION_CATALOG.filter((p) => p.group === g).map((p) => {
               const st = stateOf(p.key)
               const on = effective.includes(p.key)
-              const fixed = p.reserved || p.always
+              const fixed = p.reserved
               return (
                 <div key={p.key} className="flex flex-wrap items-center justify-between gap-2 border-b py-1.5 text-sm last:border-0">
                   <span className={cn('inline-flex min-w-0 items-center gap-1.5', !on && 'text-muted-foreground')}>
@@ -105,7 +105,7 @@ export function UserPermissions({
                     {p.label}
                   </span>
                   {fixed ? (
-                    <span className="text-xs text-muted-foreground">{p.always ? 'Accordé à tous' : 'Super Admin seul'}</span>
+                    <span className="text-xs text-muted-foreground">Super Admin seul</span>
                   ) : (
                     <div className="inline-flex overflow-hidden rounded-md border text-xs" role="group" aria-label={p.label}>
                       {(

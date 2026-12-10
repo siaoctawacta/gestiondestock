@@ -25,6 +25,7 @@ export default function Users() {
   const [editing, setEditing] = useState<UserInput | null>(null)
   const [deleting, setDeleting] = useState<Profile | null>(null)
   const manage = can(me, 'users.manage')
+  const isSuper = me.role === 'super_admin'
   const remove = useAction((id: string) => api.deleteUser(id), {
     tables: ['users', 'stores', 'audit_logs'],
     success: 'Utilisateur supprimé',
@@ -42,7 +43,7 @@ export default function Users() {
         title="Utilisateurs"
         description="Comptes, rôles et affectations aux boutiques"
         actions={
-          manage && (
+          isSuper && (
             <Button onClick={() => setEditing({ role: 'cashier', is_active: true, store_ids: [] })}>
               <UserPlus /> Nouvel utilisateur
             </Button>
@@ -119,7 +120,7 @@ export default function Users() {
               key: 'actions',
               header: '',
               cell: (u) =>
-                manage ? (
+                manage && (isSuper || u.role !== 'super_admin') ? (
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" onClick={() => setEditing(u)} aria-label="Modifier" title="Modifier">
                       <Pencil />
@@ -228,13 +229,17 @@ function UserForm({ initial, onClose }: { initial: UserInput; onClose: () => voi
             <Input value={u.phone ?? ''} onChange={(e) => set('phone', e.target.value)} placeholder="+225 …" />
           </Field>
           <Field label="Rôle *">
-            <Select value={u.role} onChange={(e) => set('role', e.target.value)}>
-              {roles.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </Select>
+            {roles.length ? (
+              <Select value={u.role} onChange={(e) => set('role', e.target.value)}>
+                {roles.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input value={u.role ? ROLE_LABELS[u.role] : ''} disabled title="Seul le Super Admin attribue les rôles" />
+            )}
           </Field>
           {!global && (
             <Field label="Boutique principale *">
@@ -270,7 +275,7 @@ function UserForm({ initial, onClose }: { initial: UserInput; onClose: () => voi
           <Field label={u.id ? 'Nouveau mot de passe (optionnel)' : 'Mot de passe initial *'} hint="8 caractères minimum" className="sm:col-span-2">
             <Input type="password" value={u.password ?? ''} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" required={!u.id} minLength={8} />
           </Field>
-          {me.role === 'super_admin' && api.mode !== 'supabase' && (
+          {can(me, 'users.manage') && api.mode !== 'supabase' && (
             <div className="sm:col-span-2">
               <label className="flex items-start gap-2 text-sm">
                 <input
