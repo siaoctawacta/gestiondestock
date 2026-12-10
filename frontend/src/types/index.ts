@@ -124,6 +124,26 @@ export interface StockMovement {
   current?: EntryVersion | null
 }
 
+/** Opération de stock signalée par un bip (entrée, vente, ajustement, transfert, retour, correction). */
+export interface StockEvent {
+  id: string
+  type: MovementType
+  quantity: number
+  product_name: string
+  store_id: string
+  store_name: string
+  user_id: string | null
+  user_name: string
+  reference: string | null
+  created_at: string
+}
+
+/** Position de lecture des événements : date et identifiant du dernier vu. */
+export interface StockEventCursor {
+  since: string
+  id: string
+}
+
 /** Version en vigueur d'une entrée de marchandise (saisie d'origine ou dernière correction). */
 export interface EntryVersion {
   product_id: string

@@ -202,6 +202,10 @@ export const laravelApi: DataApi = {
   setStoreMinLevel: (store_id, product_id, min) =>
     request('PATCH', '/inventory/min-level', { store_id, product_id, min_stock_level: min }),
   listMovements: (limit = 500) => request<StockMovement[]>('GET', `/movements${qs({ limit })}`),
+  listStockEvents: (cursor) => request('GET', `/stock-events${cursor ? qs({ since: cursor.since, id: cursor.id }) : ''}`),
+  resetSystem: async (password, confirm) => {
+    await request('POST', '/system/reset', { password, confirm })
+  },
   stockEntry: (input) => request('POST', '/stock/entries', input),
   adjustStock: (input) => request('POST', '/stock/adjustments', input),
   listTransfers: () => request<Transfer[]>('GET', '/transfers'),

@@ -19,6 +19,7 @@ import {
   type Permission,
 } from '@/lib/permissions'
 import type {
+  StockEvent,
   AppNotification,
   Customer,
   CustomerDetail,
@@ -1138,6 +1139,42 @@ export const demoApi: DataApi = {
     const scope = storeScope(user)
     const db = load()
     return delay(clone(db.movements.filter((m) => scope === null || scope.includes(m.store_id)).slice(0, limit).map((m) => presentMovement(db, m))))
+  },
+  async listStockEvents(cursor) {
+    const scope = storeScope(me())
+    const db = load()
+    const mine = db.movements.filter((m) => scope === null || scope.includes(m.store_id)) // du plus récent au plus ancien
+    const cursorOf = (m?: StockMovement) => ({ since: m?.created_at ?? '', id: m?.id ?? '' })
+    if (!cursor) return delay({ cursor: cursorOf(mine[0]), events: [] })
+    const idx = mine.findIndex((m) => m.id === cursor.id)
+    const fresh = (idx >= 0 ? mine.slice(0, idx) : mine.filter((m) => m.created_at > cursor.since)).slice(0, 50).reverse()
+    const events: StockEvent[] = fresh.map((m) => {
+      const u = db.users.find((x) => x.id === m.user_id)
+      return {
+        id: m.id, type: m.type, quantity: m.quantity,
+        product_name: db.products.find((p) => p.id === m.product_id)?.name ?? '',
+        store_id: m.store_id, store_name: db.stores.find((s) => s.id === m.store_id)?.name ?? '',
+        user_id: m.user_id ?? null, user_name: u ? `${u.first_name} ${u.last_name}` : '',
+        reference: m.reference ?? null, created_at: m.created_at,
+      }
+    })
+    return delay({ cursor: fresh.length ? cursorOf(fresh[fresh.length - 1]) : cursor, events })
+  },
+  async resetSystem(password, confirm) {
+    const user = me()
+    guard(user, 'system.reset')
+    const db = load()
+    if (db.users.find((u) => u.id === user.id)?.password !== password) throw new Error('Mot de passe incorrect : rien n’a été effacé.')
+    if (confirm.trim() !== 'REPARTIR A ZERO') throw new Error('Tapez exactement « REPARTIR A ZERO » pour confirmer : rien n’a été effacé.')
+    const counts = `${db.products.length} produit(s), ${db.sales.length} vente(s), ${db.movements.length} mouvement(s), ${db.transfers.length} transfert(s) effacés`
+    Object.assign(db, {
+      products: [], inventory: [], movements: [], transfers: [], sales: [], daily_reports: [], notifications: [],
+      customer_points: [], sale_returns: [], stock_corrections: [],
+    })
+    db.customers.forEach((c) => (c.points = 0))
+    audit('RESET', 'system', null, `Remise à zéro par ${user.first_name} ${user.last_name} : ${counts} ; boutiques, utilisateurs, catégories, fournisseurs et clients conservés`)
+    commit('*')
+    return delay(undefined)
   },
   async stockEntry(input) {
     const user = me()

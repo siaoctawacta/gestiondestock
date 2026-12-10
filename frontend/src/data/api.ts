@@ -1,4 +1,6 @@
 import type {
+  StockEvent,
+  StockEventCursor,
   CreateReturnInput,
   ReturnsFilter,
   SaleReturn,
@@ -111,6 +113,10 @@ export interface DataApi {
   listInventory(): Promise<InventoryItem[]>
   setStoreMinLevel(storeId: string, productId: string, min: number | null): Promise<void>
   listMovements(limit?: number): Promise<StockMovement[]>
+  /** Bip des opérations : sans curseur, renvoie seulement le curseur actuel. */
+  listStockEvents(cursor?: StockEventCursor): Promise<{ cursor: StockEventCursor; events: StockEvent[] }>
+  /** Repartir à zéro (Super Admin) : efface catalogue, stock, ventes, transferts. */
+  resetSystem(password: string, confirm: string): Promise<void>
   stockEntry(input: StockEntryInput): Promise<void>
   adjustStock(input: AdjustmentInput): Promise<void>
   listTransfers(): Promise<Transfer[]>
