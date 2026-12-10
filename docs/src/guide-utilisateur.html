@@ -336,7 +336,7 @@ Les boutons <b>Appeler</b> et <b>WhatsApp</b> n'apparaissent que si le client a 
   <thead><tr><th style="width:30%">Action</th><th>Effet</th><th style="width:22%">Qui</th></tr></thead>
   <tbody>
     <tr><td><b>Nouveau client</b> (en haut de la liste)</td><td>Enregistre un client sans vente : téléphone, nom (facultatif), case <b>Accepte d’être recontacté</b>. Un numéro déjà enregistré est refusé : « Ce numéro appartient déjà à un client ».</td><td>Super Admin, Admin Boutique</td></tr>
-    <tr><td><b>Modifier</b> (fiche)</td><td>Corrige le nom ou le téléphone ; donne ou retire l'accord. C'est ici, et non à la caisse, qu'on retire un accord. L'accord d'un client qui a demandé à ne plus être appelé ne peut pas être recoché : il faut d'abord <b>Lever le refus</b> (plus bas).</td><td>Super Admin, Admin Boutique</td></tr>
+    <tr><td><b>Modifier</b> (fiche)</td><td>Corrige le nom ou le téléphone ; donne ou retire l'accord. C'est ici, et non à la caisse, qu'on retire un accord. Pour un client qui a demandé à ne plus être appelé, la case d'accord est grisée : il faut d'abord <b>Lever le refus</b> (plus bas).</td><td>Super Admin, Admin Boutique</td></tr>
     <tr><td><b>Ajuster</b> (historique des points)</td><td>Ajoute ou retire des points (ex. <code>50</code> ou <code>-20</code>) avec un <b>motif obligatoire</b> (geste commercial, correction…). Le solde ne peut pas devenir négatif. L'ajustement est inscrit au journal d'audit.</td><td>Super Admin</td></tr>
     <tr><td><b>Effacer les données personnelles</b> (bas de la fiche)</td><td>À la demande du client : le nom et le numéro sont supprimés, l'accord est retiré et le solde de points remis à 0. Les ventes restent, sans nom. Les notes de ses appels de relance sont aussi effacées. L'action est <b>définitive</b> et inscrite au journal d'audit.</td><td>Super Admin</td></tr>
   </tbody>
@@ -380,7 +380,7 @@ Chaque client est rattaché à la boutique de son <b>dernier achat</b>, toutes b
 <ol class="steps">
   <li>Appelez le client.</li>
   <li>Cliquez sur <b>Noter l’appel</b>, dans la liste ou dans la fiche du client.</li>
-  <li>Choisissez le <b>Résultat de l’appel</b> (tableau ci-dessous).</li>
+  <li>Choisissez le <b>Résultat de l’appel</b> (tableau ci-dessous). Pour « Ne souhaite plus être appelé », un avertissement rappelle que l'accord sera retiré.</li>
   <li>Pour <b>À rappeler</b>, vous pouvez indiquer une date dans <b>Rappeler le (facultatif)</b>, à partir de demain.</li>
   <li>Ajoutez si besoin une <b>Note (facultatif)</b>, 255 caractères au plus (ex. « passera samedi »), puis validez. Le message « Appel enregistré » s'affiche.</li>
 </ol>
