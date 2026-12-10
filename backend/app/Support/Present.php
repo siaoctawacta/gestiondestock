@@ -38,6 +38,8 @@ final class Present
             'email' => $u->email,
             'phone' => $u->phone,
             'role' => $u->role_id,
+            'permissions' => Permissions::effective($u),
+            'permission_overrides' => (object) Permissions::overrides($u),
             'store_id' => $u->store_id,
             'store_ids' => $extra->pluck('id')->values()->all(),
             'is_active' => (bool) $u->is_active,

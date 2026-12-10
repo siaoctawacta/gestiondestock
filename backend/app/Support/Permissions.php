@@ -4,10 +4,14 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Matrice des droits par rôle. Copie exacte de frontend/src/lib/permissions.ts :
- * toute modification doit être faite aux deux endroits.
+ * Droits des utilisateurs.
+ *
+ * DEFAULTS est la matrice par défaut (copie exacte de frontend/src/lib/permissions.ts) ;
+ * le Super Admin la modifie par rôle (table role_permissions) et par personne
+ * (table user_permissions : droit ajouté ou retiré).
  */
 final class Permissions
 {
@@ -19,7 +23,7 @@ final class Permissions
     /** Tolérance d'écart de caisse (en %) avant alerte. */
     public const CASH_VARIANCE_TOLERANCE = 2;
 
-    private const MATRIX = [
+    public const DEFAULTS = [
         'dashboard' => self::ROLES,
         'pos' => ['super_admin', 'store_admin', 'store_manager', 'cashier'],
         'sales.view' => ['super_admin', 'store_admin', 'store_manager', 'pole_chief', 'cashier'],
@@ -42,11 +46,122 @@ final class Permissions
         'users.manage' => ['super_admin'],
         'audit' => ['super_admin'],
         'discount.approve' => ['super_admin', 'store_admin', 'store_manager'],
+        'roles.manage' => ['super_admin'],
     ];
+
+    /** Libellé et groupe de chaque droit (mêmes textes que l'application). */
+    public const LABELS = [
+        'dashboard' => ['Tableau de bord', 'Pilotage'],
+        'analytics' => ['Rapports, bilan du jour et exports', 'Pilotage'],
+        'pos' => ['Caisse : encaisser', 'Ventes'],
+        'sales.view' => ['Historique des ventes', 'Ventes'],
+        'discount.approve' => ['Autoriser les remises de plus de 15 %', 'Ventes'],
+        'products.view' => ['Catalogue : consulter', 'Catalogue'],
+        'products.edit' => ['Catalogue : créer et modifier', 'Catalogue'],
+        'catalog.settings' => ['Catégories et fournisseurs', 'Catalogue'],
+        'inventory.view' => ['Stock : consulter (et mouvements)', 'Stock'],
+        'inventory.move' => ['Stock : entrées de marchandise', 'Stock'],
+        'inventory.adjust' => ['Stock : ajustements (casse, perte…) et seuils', 'Stock'],
+        'transfers.view' => ['Transferts : consulter', 'Transferts'],
+        'transfers.create' => ['Transferts : expédier et annuler', 'Transferts'],
+        'transfers.receive' => ['Transferts : réceptionner', 'Transferts'],
+        'reports.daily.view' => ['Déclarations : consulter', 'Déclarations'],
+        'reports.daily.edit' => ['Déclarations : saisir et envoyer', 'Déclarations'],
+        'reports.daily.validate' => ['Déclarations : valider ou rejeter', 'Déclarations'],
+        'stores.view' => ['Boutiques : consulter', 'Administration'],
+        'stores.edit' => ['Boutiques : créer et modifier', 'Administration'],
+        'users.view' => ['Utilisateurs : consulter', 'Administration'],
+        'users.manage' => ['Utilisateurs : créer, modifier, supprimer', 'Administration'],
+        'audit' => ['Journal d’audit', 'Administration'],
+        'roles.manage' => ['Rôles et droits', 'Administration'],
+    ];
+
+    /** Droits réservés au Super Admin : jamais accordés à un autre rôle ni à une personne. */
+    public const RESERVED = ['users.manage', 'stores.edit', 'audit', 'roles.manage'];
+
+    /** Droits accordés à tous les rôles, non décochables. */
+    public const ALWAYS = ['dashboard', 'products.view'];
 
     public static function can(?User $user, string $permission): bool
     {
-        return $user !== null && in_array($user->role_id, self::MATRIX[$permission] ?? [], true);
+        return $user !== null && in_array($permission, self::effective($user), true);
+    }
+
+    /** @return list<string> droits effectifs de l'utilisateur */
+    public static function effective(User $user): array
+    {
+        if ($user->role_id === 'super_admin') {
+            return array_keys(self::DEFAULTS);
+        }
+        $memo = app()->bound('mm.permissions.users') ? app('mm.permissions.users') : [];
+        if (isset($memo[$user->id])) {
+            return $memo[$user->id];
+        }
+        $set = array_fill_keys(self::roleMatrix()[$user->role_id] ?? [], true);
+        foreach (self::overrides($user) as $permission => $granted) {
+            if ($granted) {
+                $set[$permission] = true;
+            } else {
+                unset($set[$permission]);
+            }
+        }
+        foreach (self::RESERVED as $permission) {
+            unset($set[$permission]);
+        }
+        foreach (self::ALWAYS as $permission) {
+            $set[$permission] = true;
+        }
+        $perms = array_values(array_filter(array_keys(self::DEFAULTS), fn ($p) => isset($set[$p])));
+        $memo[$user->id] = $perms;
+        app()->instance('mm.permissions.users', $memo);
+
+        return $perms;
+    }
+
+    /** @return array<string, list<string>> droits de chaque rôle (Super Admin : tous) */
+    public static function roleMatrix(): array
+    {
+        if (app()->bound('mm.permissions.roles')) {
+            return app('mm.permissions.roles');
+        }
+        $matrix = array_fill_keys(self::ROLES, []);
+        $matrix['super_admin'] = array_keys(self::DEFAULTS);
+        foreach (DB::table('role_permissions')->get() as $row) {
+            if ($row->role_id !== 'super_admin' && isset(self::DEFAULTS[$row->permission])) {
+                $matrix[$row->role_id][] = $row->permission;
+            }
+        }
+        foreach ($matrix as $role => $perms) {
+            $matrix[$role] = array_values(array_filter(array_keys(self::DEFAULTS), fn ($p) => in_array($p, $perms, true)));
+        }
+        app()->instance('mm.permissions.roles', $matrix);
+
+        return $matrix;
+    }
+
+    /** @return array<string, list<string>> matrice par défaut par rôle */
+    public static function defaultMatrix(): array
+    {
+        $matrix = [];
+        foreach (self::ROLES as $role) {
+            $matrix[$role] = array_keys(array_filter(self::DEFAULTS, fn ($roles) => in_array($role, $roles, true)));
+        }
+
+        return $matrix;
+    }
+
+    /** @return array<string, bool> droits ajoutés (true) ou retirés (false) à la personne */
+    public static function overrides(User $user): array
+    {
+        return DB::table('user_permissions')->where('user_id', $user->id)->pluck('granted', 'permission')
+            ->map(fn ($g) => (bool) $g)->all();
+    }
+
+    /** À appeler après toute modification des droits. */
+    public static function flush(): void
+    {
+        app()->forgetInstance('mm.permissions.users');
+        app()->forgetInstance('mm.permissions.roles');
     }
 
     /** @throws AuthorizationException */
