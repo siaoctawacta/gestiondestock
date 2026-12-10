@@ -31,14 +31,35 @@ class SalesSettingsController extends Controller
             'supervisor_threshold' => 'required|numeric|min:0|lte:max',
             'cash' => 'required|boolean',
             'card' => 'required|boolean',
+            'fields' => 'sometimes|array',
+            'fields.customer_phone' => ['required_with:fields', Rule::in(SalesSettings::LEVELS)],
+            'fields.customer_name' => ['required_with:fields', Rule::in(SalesSettings::LEVELS)],
+            'fields.mobile_money_reference' => ['required_with:fields', Rule::in(SalesSettings::LEVELS)],
+            'loyalty' => 'sometimes|array',
+            'loyalty.enabled' => 'required_with:loyalty|boolean',
+            'loyalty.xof_per_point' => 'required_with:loyalty|integer|min:1|max:10000000',
+            'loyalty.point_value' => 'required_with:loyalty|integer|min:1|max:10000000',
+            'loyalty.min_redeem' => 'required_with:loyalty|integer|min:0|max:10000000',
+            'loyalty.supervisor_points' => 'present_with:loyalty|nullable|integer|min:0|max:10000000',
         ]);
+        $fields = $data['fields'] ?? array_combine(SalesSettings::FIELDS, array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS));
+        $loyalty = $data['loyalty'] ?? SalesSettings::loyalty();
+        if ($fields['customer_name'] === 'required' && $fields['customer_phone'] !== 'required') {
+            throw new BusinessException('Le nom du client ne peut être obligatoire que si le téléphone l’est aussi');
+        }
+        if ($fields['customer_phone'] === 'hidden' && $fields['customer_name'] !== 'hidden') {
+            throw new BusinessException('Le nom du client doit être masqué si le téléphone l’est');
+        }
+        if ($loyalty['enabled'] && $fields['customer_phone'] === 'hidden') {
+            throw new BusinessException('La fidélité demande le téléphone du client : il ne peut pas être masqué');
+        }
         $values = [
             'discount.supervisor_threshold' => $this->num($data['supervisor_threshold']),
             'discount.max' => $this->num($data['max']),
             'payment.cash_enabled' => (bool) $data['cash'],
             'payment.card_enabled' => (bool) $data['card'],
         ];
-        $this->apply(function () use ($values) {
+        $this->apply(function () use ($values, $data, $fields, $loyalty) {
             foreach ($values as $key => $value) {
                 SalesSettings::set($key, $value);
             }
@@ -47,9 +68,45 @@ class SalesSettingsController extends Controller
                 SalesSettings::pct($values['discount.supervisor_threshold']), SalesSettings::pct($values['discount.max']),
                 $values['payment.cash_enabled'] ? 'oui' : 'non', $values['payment.card_enabled'] ? 'oui' : 'non',
             ));
+            if (isset($data['fields']) || isset($data['loyalty'])) {
+                $this->applyCustomerSettings($fields, $loyalty);
+            }
         });
 
         return response()->json(self::payload());
+    }
+
+    /**
+     * @param  array<string, string>  $fields
+     * @param  array<string, mixed>  $loyalty
+     */
+    private function applyCustomerSettings(array $fields, array $loyalty): void
+    {
+        $before = [SalesSettings::loyalty(), array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS)];
+        foreach (SalesSettings::FIELDS as $f) {
+            SalesSettings::set("fields.$f", $fields[$f]);
+        }
+        $loyalty = [
+            'enabled' => (bool) $loyalty['enabled'],
+            'xof_per_point' => (int) $loyalty['xof_per_point'],
+            'point_value' => (int) $loyalty['point_value'],
+            'min_redeem' => (int) $loyalty['min_redeem'],
+            'supervisor_points' => $loyalty['supervisor_points'] === null ? null : (int) $loyalty['supervisor_points'],
+        ];
+        foreach ($loyalty as $k => $v) {
+            SalesSettings::set("loyalty.$k", $v);
+        }
+        $after = [SalesSettings::loyalty(), array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS)];
+        if ($before === $after) {
+            return;
+        }
+        $label = ['hidden' => 'masqué', 'optional' => 'facultatif', 'required' => 'obligatoire'];
+        Audit::log('UPDATE', 'settings', null, sprintf(
+            'Caisse : téléphone client %s, nom client %s, référence Mobile Money %s ; fidélité %s (1 point pour %d XOF, point à %d XOF, minimum %d, validation au-delà de %s)',
+            $label[$fields['customer_phone']], $label[$fields['customer_name']], $label[$fields['mobile_money_reference']],
+            $loyalty['enabled'] ? 'active' : 'inactive', $loyalty['xof_per_point'], $loyalty['point_value'], $loyalty['min_redeem'],
+            $loyalty['supervisor_points'] === null ? 'jamais' : $loyalty['supervisor_points'].' points',
+        ));
     }
 
     public function storeProvider(Request $request): JsonResponse
@@ -144,6 +201,8 @@ class SalesSettingsController extends Controller
             'methods' => ['cash' => SalesSettings::cashEnabled(), 'card' => SalesSettings::cardEnabled()],
             'providers' => SalesSettings::providers()->map(fn ($p) => self::provider($p))->values()->all(),
             'exclusions' => (object) SalesSettings::exclusions(),
+            'fields' => array_combine(SalesSettings::FIELDS, array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS)),
+            'loyalty' => SalesSettings::loyalty(),
         ];
     }
 

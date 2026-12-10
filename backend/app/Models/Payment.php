@@ -8,7 +8,7 @@ class Payment extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['sale_id', 'method', 'provider', 'amount', 'amount_received', 'change_given'];
+    protected $fillable = ['sale_id', 'method', 'provider', 'amount', 'amount_received', 'change_given', 'reference'];
 
     protected function casts(): array
     {
