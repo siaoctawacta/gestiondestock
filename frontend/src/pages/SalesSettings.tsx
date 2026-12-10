@@ -304,13 +304,19 @@ function PerStore({ settings, stores }: { settings: Settings; stores: Store[] })
     { code: 'card', label: 'Carte', network: settings.methods.card },
     ...providers.map((p) => ({ code: p.code, label: p.name, network: true })),
   ]
+  // Affichage immédiat du clic ; revient à l'état du serveur si l'enregistrement est refusé
+  const [pending, setPending] = useState<Record<string, string[]>>({})
+  const exclusionsOf = (storeId: string) => pending[storeId] ?? settings.exclusions[storeId] ?? []
   const save = useAction(
-    ({ store, modes }: { store: Store; modes: string[] }) => api.saveStoreExclusions(store.id, modes).then(() => store),
+    ({ store, modes }: { store: Store; modes: string[] }) =>
+      api.saveStoreExclusions(store.id, modes).then(() => store).finally(() =>
+        setPending(({ [store.id]: _done, ...rest }) => rest)),
     { tables: ['sales_settings', 'audit_logs'], success: (s) => `Modes de paiement de ${s.name} enregistrés` },
   )
   const toggle = (store: Store, code: string, offered: boolean) => {
-    const current = settings.exclusions[store.id] ?? []
+    const current = exclusionsOf(store.id)
     const next = offered ? current.filter((m) => m !== code) : [...current, code]
+    setPending((p) => ({ ...p, [store.id]: next }))
     save.mutate({ store, modes: next })
   }
 
@@ -325,8 +331,8 @@ function PerStore({ settings, stores }: { settings: Settings; stores: Store[] })
       <CardContent>
         <ul className="divide-y rounded-xl border">
           {stores.map((s) => {
-            const excluded = settings.exclusions[s.id] ?? []
-            const usable = allowedModes(settings, s.id).length
+            const excluded = exclusionsOf(s.id)
+            const usable = allowedModes({ ...settings, exclusions: { ...settings.exclusions, [s.id]: excluded } }, s.id).length
             return (
               <li key={s.id} className="grid gap-2 px-3 py-3 sm:grid-cols-[minmax(10rem,14rem)_1fr] sm:items-center">
                 <span className="text-sm font-medium">
@@ -341,7 +347,7 @@ function PerStore({ settings, stores }: { settings: Settings; stores: Store[] })
                       <label key={m.code} className={cn('inline-flex items-center gap-2', (!m.network || last) && 'opacity-50')}
                         title={!m.network ? 'Désactivé pour tout le réseau' : last ? 'Dernier mode de paiement de la boutique' : undefined}>
                         <input type="checkbox" className="size-4 accent-primary" aria-label={`${m.label} — ${s.name}`}
-                          checked={offered && m.network} disabled={!m.network || last || save.isPending}
+                          checked={offered && m.network} disabled={!m.network || last || s.id in pending}
                           onChange={(e) => toggle(s, m.code, e.target.checked)} />
                         {m.label}
                       </label>
