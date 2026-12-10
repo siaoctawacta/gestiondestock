@@ -5,7 +5,7 @@ import { api } from '@/data'
 import { useAuth } from '@/store/auth'
 import { errorMessage } from '@/lib/utils'
 import { can } from '@/lib/permissions'
-import type { SalesFilter } from '@/types'
+import type { CustomerFilter, SalesFilter } from '@/types'
 
 export const qk = {
   stores: ['stores'] as const,
@@ -22,6 +22,8 @@ export const qk = {
   audit: ['audit_logs'] as const,
   permissions: ['permissions'] as const,
   salesSettings: ['sales_settings'] as const,
+  customers: (f: CustomerFilter = {}) => ['customers', f] as const,
+  customer: (id: string) => ['customers', 'detail', id] as const,
 }
 
 /** Correspondance table modifiée → requêtes à invalider (temps réel). */
@@ -42,6 +44,7 @@ export const TABLE_KEYS: Record<string, QueryKey[]> = {
   audit_logs: [qk.audit],
   sales_settings: [qk.salesSettings],
   payment_providers: [qk.salesSettings],
+  customers: [['customers'], ['sales']],
 }
 
 const useUserId = () => useAuth((s) => s.user?.id)
@@ -59,6 +62,11 @@ export const salesSettingsQuery = {
   refetchOnWindowFocus: true,
 }
 export const useSalesSettings = () => useQuery(salesSettingsQuery)
+
+export const useCustomers = (f: CustomerFilter = {}, enabled = true) =>
+  useQuery({ queryKey: qk.customers(f), queryFn: () => api.listCustomers(f), enabled })
+export const useCustomer = (id: string | null) =>
+  useQuery({ queryKey: qk.customer(id ?? ''), queryFn: () => api.getCustomer(id!), enabled: !!id })
 
 export const useStores = () => useQuery({ queryKey: qk.stores, queryFn: api.listStores })
 export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: api.listCategories })

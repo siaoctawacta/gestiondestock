@@ -1,7 +1,7 @@
 import type { Profile, Sale, SalesSettings, Store } from '@/types'
 import { formatMoney, formatDateTime } from './utils'
 import { PAYMENT_LABELS } from '@/components/common/badges'
-import { providerLabel } from '@/lib/salesSettings'
+import { maskPhone, providerLabel } from '@/lib/salesSettings'
 import { loadImage } from './brand'
 
 /** Ticket de caisse au format thermique 80 mm (PDF). */
@@ -9,7 +9,7 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
   const { jsPDF } = await import('jspdf')
   const width = 80
   const lineH = 4.2
-  const height = 128 + sale.items.length * 9 + sale.payments.length * 8
+  const height = 128 + sale.items.length * 9 + sale.payments.length * 12 + (sale.customer ? 22 : 0) + ((sale.points_discount ?? 0) > 0 ? 5 : 0)
   const doc = new jsPDF({ unit: 'mm', format: [width, height] })
   const m = 5
   let y = 8
@@ -49,6 +49,10 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
   row('Ticket', sale.reference, 7.5, true)
   row('Date', formatDateTime(sale.created_at), 7.5)
   row('Caissier', cashier ? `${cashier.first_name} ${cashier.last_name[0]}.` : '—', 7.5)
+  if (sale.customer) {
+    row('Client', sale.customer.name || '—', 7.5)
+    row('Téléphone', maskPhone(sale.customer.phone), 7.5)
+  }
   sep()
 
   sale.items.forEach((i) => {
@@ -61,6 +65,7 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
   sep()
   row('Sous-total', money(sale.subtotal))
   if (sale.discount_amount > 0) row('Remise', `- ${money(sale.discount_amount)}`)
+  if ((sale.points_discount ?? 0) > 0) row(`Points utilisés (${sale.points_used})`, `- ${money(sale.points_discount ?? 0)}`)
   row('Dont TVA (18 %)', money(sale.tax_amount), 7)
   row('Total HT', money(sale.total - sale.tax_amount), 7)
   y += 1
@@ -69,11 +74,17 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
   sep()
   sale.payments.forEach((p) => {
     row(`${PAYMENT_LABELS[p.method]}${p.provider ? ` · ${providerLabel(p.provider, settings)}` : ''}`, money(p.amount), 7.5)
+    if (p.reference) row('  Référence', p.reference, 7)
     if (p.method === 'cash' && p.amount_received !== null) {
       row('  Reçu', money(p.amount_received), 7.5)
       row('  Rendu', money(p.change_given ?? 0), 7.5, true)
     }
   })
+  if (!sale.payments.length) row('Réglé en points', money(0), 7.5)
+  if (sale.customer && ((sale.points_earned ?? 0) > 0 || settings?.loyalty.enabled)) {
+    sep()
+    center(`Points gagnés : ${sale.points_earned ?? 0} — solde : ${sale.customer.points}`, 7.5, true)
+  }
   sep()
   y += 1
   center('Merci de votre visite !', 8, true)

@@ -11,6 +11,7 @@ import { ForbiddenPage, NotFoundPage } from '@/pages/Errors'
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Pos = lazy(() => import('@/pages/Pos'))
 const Sales = lazy(() => import('@/pages/Sales'))
+const Customers = lazy(() => import('@/pages/Customers'))
 const Products = lazy(() => import('@/pages/Products'))
 const Inventory = lazy(() => import('@/pages/Inventory'))
 const Transfers = lazy(() => import('@/pages/Transfers'))
@@ -30,6 +31,7 @@ const Settings = lazy(() => import('@/pages/Settings'))
 const guarded: [string, Permission, React.ComponentType][] = [
   ['/pos', 'pos', Pos],
   ['/sales', 'sales.view', Sales],
+  ['/customers', 'customers.view', Customers],
   ['/products', 'products.view', Products],
   ['/inventory', 'inventory.view', Inventory],
   ['/transfers', 'transfers.view', Transfers],

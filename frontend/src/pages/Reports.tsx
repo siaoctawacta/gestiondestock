@@ -136,6 +136,7 @@ export default function Reports() {
         ['Marge brute', pdfMoney(k.margin)],
         ['Taux de marge', formatPct(k.marginRate)],
         ['Remises', pdfMoney(k.discounts)],
+        ['Réductions par points', pdfMoney(k.pointsDiscounts)],
       ],
       sheets: [
         {

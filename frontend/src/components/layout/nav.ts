@@ -17,6 +17,7 @@ import {
   Store,
   Tags,
   Users,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import type { Permission } from '@/lib/permissions'
@@ -44,6 +45,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/pos', label: 'Caisse POS', icon: ShoppingCart, permission: 'pos' },
       { to: '/sales', label: 'Historique ventes', icon: Receipt, permission: 'sales.view' },
+      { to: '/customers', label: 'Clients', icon: UserRound, permission: 'customers.view', hiddenIn: 'supabase' },
       { to: '/daily-reports', label: 'Déclarations', icon: ClipboardCheck, permission: 'reports.daily.view' },
     ],
   },

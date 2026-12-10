@@ -216,6 +216,7 @@ function ExecutiveDashboard() {
               <div>
                 <p className="text-muted-foreground">Remises accordées</p>
                 <p className="mt-0.5 font-semibold tabular">{formatMoney(k.discounts)}</p>
+                {k.pointsDiscounts > 0 && <p className="text-[11px] text-muted-foreground tabular">+ {formatMoney(k.pointsDiscounts)} en points</p>}
               </div>
               <div>
                 <p className="text-muted-foreground">TVA collectée</p>
