@@ -80,6 +80,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/products', [CatalogController::class, 'saveProduct']);
     Route::put('/products/{id}', [CatalogController::class, 'saveProduct']);
     Route::delete('/products/{id}', [CatalogController::class, 'deleteProduct']);
+    Route::delete('/products/{id}/purge', [CatalogController::class, 'purgeProduct']);
 
     Route::get('/inventory', [StockController::class, 'inventory']);
     Route::patch('/inventory/min-level', [StockController::class, 'setMinLevel']);

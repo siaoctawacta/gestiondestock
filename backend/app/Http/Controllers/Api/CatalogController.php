@@ -125,6 +125,44 @@ class CatalogController extends Controller
         return response()->json(['result' => $result]);
     }
 
+    /**
+     * Suppression définitive d'un produit archivé : stock, mouvements, transferts et corrections du produit effacés ;
+     * les lignes de vente et de retour restent (nom du produit conservé, sans lien) pour que tickets et rapports restent justes.
+     */
+    public function purgeProduct(Request $request, string $id): JsonResponse
+    {
+        Permissions::require($request->user(), 'products.delete');
+        $data = $request->validate(['confirm' => ['nullable', 'string', 'max:255']]);
+        DB::transaction(function () use ($id, $data) {
+            $product = Product::whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($product->is_active) {
+                throw new BusinessException('Retirez d’abord le produit du catalogue (Supprimer), puis supprimez-le définitivement.');
+            }
+            $norm = fn (?string $v) => mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $v)));
+            if ($norm($data['confirm'] ?? '') !== $norm($product->name)) {
+                throw new BusinessException("Tapez exactement le nom du produit « {$product->name} » pour confirmer : rien n’a été effacé.");
+            }
+            $moves = DB::table('stock_movements')->where('product_id', $id)->pluck('id');
+            $transfers = DB::table('transfer_items')->where('product_id', $id)->distinct()->pluck('transfer_id');
+            $counts = ['corrections' => DB::table('stock_corrections')->whereIn('movement_id', $moves)->delete()];
+            $counts['transfer_items'] = DB::table('transfer_items')->where('product_id', $id)->delete();
+            $empty = DB::table('stock_transfers')->whereIn('id', $transfers)
+                ->whereNotExists(fn ($q) => $q->from('transfer_items')->whereColumn('transfer_items.transfer_id', 'stock_transfers.id'))->pluck('id');
+            $counts['corrections'] += DB::table('stock_corrections')->whereIn('transfer_id', $empty)->delete();
+            $counts['transfers'] = DB::table('stock_transfers')->whereIn('id', $empty)->delete();
+            $counts['movements'] = DB::table('stock_movements')->where('product_id', $id)->delete();
+            $counts['sale_lines'] = DB::table('sale_items')->where('product_id', $id)->update(['product_id' => null]);
+            DB::table('sale_return_items')->where('product_id', $id)->update(['product_id' => null]);
+            InventoryItem::where('product_id', $id)->delete();
+            $product->delete();
+            Audit::log('PURGE', 'products', $id, "Suppression définitive de {$product->name} ({$product->sku}) : "
+                ."{$counts['movements']} mouvement(s), {$counts['transfers']} transfert(s) vidé(s), {$counts['corrections']} correction(s) effacés ; "
+                ."{$counts['sale_lines']} ligne(s) de vente conservée(s) sans lien");
+        });
+
+        return response()->json(['result' => 'purged']);
+    }
+
     public function saveProduct(Request $request, ?string $id = null): JsonResponse
     {
         $user = $request->user();
