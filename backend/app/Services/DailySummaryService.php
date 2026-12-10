@@ -121,6 +121,23 @@ class DailySummaryService
         return implode(' · ', $parts).'.';
     }
 
+    /** Variables {{1}}…{{8}} du modèle WhatsApp « mm_bilan_jour ». */
+    public function whatsappParams(array $s, string $url): array
+    {
+        $t = $s['total'];
+
+        return [
+            Carbon::parse($s['date'])->format('d/m/Y'),
+            $s['scope'],
+            self::money($t['revenue']),
+            (string) $t['count'],
+            self::money($t['margin']),
+            (string) $s['stock']['out_count'],
+            (string) count($s['reorder']),
+            $url,
+        ];
+    }
+
     public static function money(float|int $v): string
     {
         return number_format((float) $v, 0, ',', ' ').' XOF';
