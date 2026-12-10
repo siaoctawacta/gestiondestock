@@ -540,7 +540,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
 <h2>Garanties de l'application</h2>
 <ul>
   <li><b>Chaque requête est contrôlée par l'API</b> : connexion valide, compte actif, droit du rôle et boutique de l'utilisateur. Un caissier ou un responsable ne voit et ne modifie que sa boutique.</li>
-  <li><b>Totaux de vente recalculés par le serveur</b> à partir du catalogue ; une remise supérieure à 15 % exige le mot de passe d'un responsable.</li>
+  <li><b>Totaux de vente recalculés par le serveur</b> à partir du catalogue ; une remise au-delà du seuil (15 % à l'origine) exige le mot de passe d'un responsable, et aucune remise ne dépasse le plafond fixé par le Super Admin ; un mode de paiement non proposé dans la boutique est refusé.</li>
   <li>Stock jamais négatif (verrouillage des lignes pendant chaque vente ou transfert), transferts atomiques.</li>
   <li>Mouvements de stock et journal d'audit <b>non modifiables</b>.</li>
   <li>Seul le Super Admin crée, modifie ou supprime boutiques et comptes ; les suppressions sont logiques (l'historique est conservé).</li>
@@ -610,6 +610,9 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td><code>daily_reports</code>, <code>report_expenses</code></td><td>Déclarations de fin de journée, écart, statut ; dépenses</td></tr>
     <tr><td><code>app_notifications</code>, <code>notification_reads</code></td><td>Alertes et leur lecture par utilisateur</td></tr>
     <tr><td><code>role_permissions</code>, <code>user_permissions</code></td><td>Droits de chaque rôle (réglés par le Super Admin, remplis à l'installation avec les valeurs par défaut) ; droits ajoutés ou retirés à une personne</td></tr>
+    <tr><td><code>settings</code></td><td>Paramètres de la caisse (clé, valeur JSON) : <code>discount.supervisor_threshold</code> (15), <code>discount.max</code> (100), <code>payment.cash_enabled</code>, <code>payment.card_enabled</code></td></tr>
+    <tr><td><code>payment_providers</code></td><td>Opérateurs Mobile Money : code (tiré du nom, jamais modifié), nom, couleur, actif ou archivé, ordre. À l'installation : Mixx by Yas et Moov Money actifs ; Wave, Orange Money, MTN MoMo archivés</td></tr>
+    <tr><td><code>store_payment_exclusions</code></td><td>Modes retirés à une boutique (<code>cash</code>, <code>card</code> ou code d'opérateur)</td></tr>
     <tr><td><code>audit_logs</code></td><td>Journal d'audit ; non modifiable</td></tr>
     <tr><td><code>counters</code></td><td>Compteur des numéros de ticket</td></tr>
     <tr><td><code>personal_access_tokens</code>, <code>password_reset_tokens</code>, <code>sessions</code>, <code>cache</code>, <code>jobs</code>…</td><td>Tables techniques de Laravel (jetons de connexion, réinitialisation de mot de passe, cache)</td></tr>
@@ -631,6 +634,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Déclarations</td><td><code>GET /daily-reports</code>, <code>/daily-reports/theoretical</code> ; <code>POST /daily-reports</code>, <code>/{id}/submit</code>, <code>/{id}/validate</code>, <code>/{id}/reject</code></td></tr>
     <tr><td>WhatsApp (Super Admin)</td><td><code>GET /whatsapp/status</code> (configuré ou non) ; <code>POST /whatsapp/test</code> (message de test au téléphone du Super Admin connecté, 5 par minute)</td></tr>
     <tr><td>Tâche planifiée</td><td><code>GET /cron/daily-summary?key=…</code> (sans jeton, clé <code>MM_CRON_KEY</code> obligatoire, 5 appels par minute)</td></tr>
+    <tr><td>Caisse et paiements</td><td><code>GET /sales-settings</code> (tout compte connecté : remises, modes, opérateurs, exceptions par boutique) ; <code>PUT /sales-settings</code> ; <code>POST /payment-providers</code> ; <code>PUT /payment-providers/{code}</code> ; <code>PUT /stores/{id}/payment-exclusions</code> (droit <code>settings.manage</code>, Super Admin)</td></tr>
     <tr><td>Rôles et droits</td><td><code>GET /permissions</code> ; <code>PUT /roles/{role}/permissions</code> ; <code>POST /roles/{role}/permissions/reset</code> ; <code>PUT /users/{id}/permissions</code> (Super Admin)</td></tr>
     <tr><td>Alertes, audit</td><td><code>GET /notifications</code> ; <code>POST /notifications/read-all</code>, <code>/notifications/{id}/read</code> ; <code>GET /audit-logs</code></td></tr>
   </tbody>
@@ -641,14 +645,15 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
 <table>
   <thead><tr><th style="width:26%">Domaine</th><th>Règle</th></tr></thead>
   <tbody>
-    <tr><td>Ventes</td><td>Prix et totaux recalculés par le serveur à partir du catalogue ; montant réglé égal au total ; remise de plus de <b>15 %</b> refusée sans validation d'un superviseur (Responsable, Admin Boutique, Super Admin) ; numéro de ticket unique, suivi d'un compteur commun au réseau (<code>TK-AGB-000001</code>, puis <code>TK-CAC-000002</code>…).</td></tr>
+    <tr><td>Ventes</td><td>Prix et totaux recalculés par le serveur à partir du catalogue ; montant réglé égal au total ; remise au-delà du <b>seuil</b> (15 % à l'origine) refusée sans validation d'un superviseur (Responsable, Admin Boutique, Super Admin) ; remise au-delà du <b>plafond</b> refusée à tous ; mode de paiement désactivé, retiré à la boutique ou opérateur archivé refusé ; numéro de ticket unique, suivi d'un compteur commun au réseau (<code>TK-AGB-000001</code>, puis <code>TK-CAC-000002</code>…).</td></tr>
     <tr><td>Stock</td><td>Jamais négatif : chaque ligne de stock est verrouillée pendant la vente, l'ajustement ou le transfert ; tout mouvement est enregistré et ne se modifie pas.</td></tr>
     <tr><td>Transferts</td><td>Boutiques source et destination différentes ; à l'expédition, quantités réservées mais stock inchangé ; à la réception, retrait et ajout en une seule opération ; annulation possible seulement en transit.</td></tr>
     <tr><td>Déclarations</td><td>Une par boutique et par jour ; écart = (encaissé + dépenses) − théorique ; alerte au-delà de <b>2 %</b> ; non modifiable une fois envoyée ; motif obligatoire pour un rejet.</td></tr>
+    <tr><td>Paramètres de la caisse</td><td>0 ≤ seuil ≤ plafond ≤ 100 ; chaque boutique ouverte garde au moins un mode de paiement (sinon refus nommant la boutique) ; un opérateur n'est jamais supprimé, seulement archivé ; un nom réservé (<code>cash</code>, <code>card</code>, <code>mobile_money</code>) ou déjà pris est refusé, le nom d'un opérateur archivé renvoie <code>archived_code</code> pour proposer sa réactivation ; chaque changement est inscrit au journal d'audit.</td></tr>
     <tr><td>Comptes</td><td>Seul le Super Admin gère boutiques, comptes et rôles ; impossible de désactiver ou supprimer son propre compte ou le dernier Super Admin ; suppressions logiques.</td></tr>
   </tbody>
 </table>
-<p>Les seuils (15 % et 2 %), la liste des droits et leurs <b>valeurs par défaut</b> sont définis dans <code>backend/app/Support/Permissions.php</code> et, à l'identique, dans <code>frontend/src/lib/permissions.ts</code>. Les droits en vigueur sont ceux des tables <code>role_permissions</code> et <code>user_permissions</code>, réglés dans l'écran <b>Rôles et droits</b> ; l'API renvoie à chaque utilisateur ses droits effectifs et les contrôle à chaque requête.</p>
+<p>Les paramètres de la caisse sont lus par <code>backend/app/Support/SalesSettings.php</code> (valeurs d'origine dans la migration <code>2026_12_10_000400_create_sales_settings.php</code> et dans <code>frontend/src/lib/salesSettings.ts</code>). La tolérance d'écart (2 %), la liste des droits et leurs <b>valeurs par défaut</b> sont définies dans <code>backend/app/Support/Permissions.php</code> et, à l'identique, dans <code>frontend/src/lib/permissions.ts</code>. Les droits en vigueur sont ceux des tables <code>role_permissions</code> et <code>user_permissions</code>, réglés dans l'écran <b>Rôles et droits</b> ; l'API renvoie à chaque utilisateur ses droits effectifs et les contrôle à chaque requête.</p>
 
 <h2>11.6 Variables du fichier .env</h2>
 <table>
