@@ -10,7 +10,8 @@ production : le canal doit être fiable (pas de risque de blocage du numéro) et
 
 ## Objectifs
 
-1. Bilan de fin de journée envoyé par WhatsApp, en plus de l'email, aux personnes qui ont activé WhatsApp.
+1. Bilan de fin de journée envoyé par WhatsApp, en plus de l'email, aux personnes qui ont activé WhatsApp,
+   **avec le fichier Excel du bilan en pièce jointe** (`Bilan-AAAA-MM-JJ.xlsx`). Le même fichier est **joint à l'email** du bilan.
 2. Alerte « Rupture de stock » envoyée par WhatsApp aux mêmes personnes (si la boutique est dans leur périmètre).
 3. Case **« Recevoir sur WhatsApp »** dans la fiche utilisateur : le Super Admin l'active pour qui il veut.
 4. Bouton **« Envoyer un message WhatsApp de test »** dans Paramètres (Super Admin) pour vérifier l'installation.
@@ -67,13 +68,27 @@ WhatsApp est **actif** seulement si le jeton et l'identifiant du numéro sont re
 
 ### Modèles à faire valider par Meta (texte fourni dans le guide)
 
-- `mm_bilan_jour` : « Bilan MM Cosmétiques du {{1}} ({{2}}) : chiffre d'affaires {{3}}, {{4}} vente(s), marge {{5}},
+- `mm_bilan_jour` — **en-tête « Document »** (le fichier Excel), puis le corps : « Bilan MM Cosmétiques du {{1}} ({{2}}) : chiffre d'affaires {{3}}, {{4}} vente(s), marge {{5}},
   {{6}} rupture(s), {{7}} produit(s) à réapprovisionner. Détail : {{8}} »
   — {{1}} date jj/mm/aaaa, {{2}} « réseau » ou nom(s) de boutique, {{8}} lien complet vers `/daily-summary?date=…`.
 - `mm_rupture_stock` : « Rupture de stock : {{1}} est épuisé à {{2}}. Voir les stocks : {{3}} »
 
 Toutes les variables passent par un nettoyage (retours à la ligne et tabulations → espace, espaces multiples réduits,
 longueur bornée).
+
+### Fichier Excel du bilan
+
+- Onglets (mêmes colonnes que l'export de la page Bilan du jour) : **Résumé** (période/périmètre, CA TTC, ventes, articles,
+  marge HT, panier moyen, évolution vs veille et vs même jour la semaine précédente, ruptures, stocks faibles),
+  **Par boutique**, **Meilleures ventes**, **À réapprovisionner**, **Ruptures et stocks faibles**.
+- Généré côté serveur par un petit écrivain XLSX maison (`ZipArchive` + XML SpreadsheetML, nombres en cellules numériques,
+  première ligne en gras, largeurs de colonnes) : aucune dépendance. [choix du concepteur]
+- Un fichier par périmètre (réseau, ou boutiques d'une personne), réutilisé pour l'email et WhatsApp de ce périmètre.
+- WhatsApp : le fichier est d'abord téléversé (`POST /{phone_number_id}/media`, multipart, type
+  `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`), puis son identifiant est placé dans le paramètre
+  d'en-tête `{"type":"document","document":{"id":…,"filename":…}}`. Si le téléversement échoue, rien n'est envoyé à ce
+  périmètre (journalisé) ; l'email part quand même.
+- Fichier temporaire supprimé après l'envoi.
 
 ### Données
 
@@ -117,6 +132,7 @@ modèles, `.env`, test), guide utilisateur (case et bouton), dossier de livraiso
 
 ## Tests
 
+- Excel : le fichier produit s'ouvre (ZIP valide, 5 feuilles nommées, valeurs et nombres attendus, caractères spéciaux échappés) ; l'email du bilan a la pièce jointe ; WhatsApp téléverse puis envoie l'identifiant du média.
 - Unitaires : normalisation des numéros, nettoyage des variables, `enabled()`.
 - Feature (`Http::fake`) : rupture → requête Meta au bon numéro avec le bon modèle ; pas d'envoi si case décochée, hors périmètre,
   WhatsApp non configuré ou type ≠ rupture ; panne Meta (500, timeout) → la vente réussit et le disjoncteur évite les envois suivants ; bilan : emails envoyés même si WhatsApp échoue ; bilan → un message par destinataire,
