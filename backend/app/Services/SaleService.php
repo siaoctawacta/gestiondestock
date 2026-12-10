@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\Audit;
@@ -294,7 +295,7 @@ class SaleService
         return $c;
     }
 
-    private function movePoints(Customer $c, int $delta, string $reason, ?Sale $sale, User $user, ?string $note = null): void
+    public function movePoints(Customer $c, int $delta, string $reason, ?Sale $sale, User $user, ?string $note = null): void
     {
         if ($delta === 0) {
             return;
@@ -310,12 +311,13 @@ class SaleService
         ]);
     }
 
-    /** Total des ventes encaissées d'une boutique pour une journée (montant théorique de caisse). */
+    /** Total des ventes encaissées d'une boutique pour une journée, moins les retours du jour (montant théorique de caisse). */
     public static function dayTotal(string $storeId, string $date): float
     {
-        return (float) Sale::where('store_id', $storeId)
-            ->whereIn('status', Sale::COUNTED)
-            ->whereBetween('created_at', [$date.' 00:00:00', $date.' 23:59:59'])
-            ->sum('total');
+        $day = [$date.' 00:00:00', $date.' 23:59:59'];
+        $sales = (float) Sale::where('store_id', $storeId)->whereIn('status', Sale::COUNTED)->whereBetween('created_at', $day)->sum('total');
+        $refunds = (float) SaleReturn::where('store_id', $storeId)->whereBetween('created_at', $day)->sum('refund_amount');
+
+        return $sales - $refunds;
     }
 }

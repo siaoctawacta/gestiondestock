@@ -53,10 +53,15 @@ class CustomerController extends Controller
             ->orderBy('name')->limit(5000)->get();
 
         $rows = $rows->sortByDesc(fn ($c) => (string) $c->last_purchase_at)->values();
+        // Total dépensé net des retours (montants rendus sur les ventes du périmètre)
+        $refunds = DB::table('sale_returns as r')->join('sales as s', 's.id', '=', 'r.sale_id')
+            ->whereIn('s.customer_id', $rows->pluck('id'))->whereIn('s.status', Sale::COUNTED)
+            ->when($scope !== null, fn ($q) => $q->whereIn('s.store_id', $scope))
+            ->groupBy('s.customer_id')->select('s.customer_id', DB::raw('SUM(r.refund_amount) as amount'))->pluck('amount', 'customer_id');
 
         return response()->json($rows->map(fn (Customer $c) => self::present($c, [
             'purchases' => (int) $c->purchases,
-            'total_spent' => (float) ($c->total_spent ?? 0),
+            'total_spent' => (float) ($c->total_spent ?? 0) - (float) ($refunds[$c->id] ?? 0),
             'last_purchase_at' => $c->last_purchase_at ? Present::dt(Carbon::parse($c->last_purchase_at)) : null,
         ])));
     }
@@ -67,7 +72,7 @@ class CustomerController extends Controller
         Permissions::require($user, 'customers.view');
         $c = $this->visible($user)->whereKey($id)->firstOrFail();
         $scope = Permissions::storeScope($user);
-        $sales = Sale::with('items', 'payments', 'customer')->where('customer_id', $c->id)
+        $sales = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user')->where('customer_id', $c->id)
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
             ->orderByDesc('created_at')->limit(500)->get();
         $history = DB::table('customer_points as cp')
@@ -80,7 +85,7 @@ class CustomerController extends Controller
 
         return response()->json(self::present($c, [
             'purchases' => $sales->whereIn('status', Sale::COUNTED)->count(),
-            'total_spent' => (float) $sales->whereIn('status', Sale::COUNTED)->sum('total'),
+            'total_spent' => (float) $sales->whereIn('status', Sale::COUNTED)->sum(fn ($s) => $s->total - $s->returns->sum('refund_amount')),
             'last_purchase_at' => $sales->first() ? Present::dt($sales->first()->created_at) : null,
             'sales' => $sales->map(fn ($s) => Present::sale($s))->values()->all(),
             'points_history' => $history->map(fn ($h) => [

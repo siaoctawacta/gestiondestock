@@ -5,10 +5,12 @@ namespace App\Support;
 use App\Models\AppNotification;
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\DailyReport;
 use App\Models\InventoryItem;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Models\Store;
@@ -162,20 +164,23 @@ final class Present
             'total' => (float) $s->total,
             'status' => $s->status,
             'created_at' => self::dt($s->created_at),
-            // Client effacé : la vente redevient anonyme
-            'customer' => $s->customer && ! $s->customer->erased_at ? [
-                'id' => $s->customer->id,
-                'name' => $s->customer->name,
-                'phone' => Permissions::can(Auth::user(), 'customers.view') ? $s->customer->phone : Phone::mask($s->customer->phone),
-                'points' => (int) $s->customer->points,
-            ] : null,
+            'customer' => self::saleCustomer($s->customer),
             'points_used' => (int) $s->points_used,
             'points_discount' => (float) $s->points_discount,
             'points_earned' => (int) $s->points_earned,
+            'returned_amount' => (float) $s->returns->sum('refund_amount'),
+            'returns' => $s->returns->map(fn ($r) => [
+                'id' => $r->id,
+                'reference' => $r->reference,
+                'created_at' => self::dt($r->created_at),
+                'refund_amount' => (float) $r->refund_amount,
+                'user_name' => $r->user ? trim($r->user->first_name.' '.$r->user->last_name) : null,
+            ])->values()->all(),
             'items' => $s->items->map(fn ($i) => [
                 'product_id' => $i->product_id,
                 'product_name' => $i->product_name,
                 'quantity' => (int) $i->quantity,
+                'returned_quantity' => (int) $s->returns->flatMap->items->where('product_id', $i->product_id)->sum('quantity'),
                 'unit_price' => (float) $i->unit_price,
                 'purchase_price' => (float) $i->purchase_price,
                 'vat_rate' => (float) $i->vat_rate,
@@ -192,8 +197,57 @@ final class Present
         ];
     }
 
+    /** Client d'une vente : téléphone masqué sans le droit de consulter les clients ; client effacé = vente anonyme. */
+    private static function saleCustomer(?Customer $c): ?array
+    {
+        return $c && ! $c->erased_at ? [
+            'id' => $c->id,
+            'name' => $c->name,
+            'phone' => Permissions::can(Auth::user(), 'customers.view') ? $c->phone : Phone::mask($c->phone),
+            'points' => (int) $c->points,
+        ] : null;
+    }
+
+    public static function saleReturn(SaleReturn $r): array
+    {
+        return [
+            'id' => $r->id,
+            'reference' => $r->reference,
+            'sale_id' => $r->sale_id,
+            'sale_reference' => $r->sale?->reference,
+            'store_id' => $r->store_id,
+            'user_id' => $r->user_id,
+            'user_name' => $r->user ? trim($r->user->first_name.' '.$r->user->last_name) : null,
+            'reason' => $r->reason,
+            'reason_note' => $r->reason_note,
+            'refund_amount' => (float) $r->refund_amount,
+            'points_credited' => (int) $r->points_credited,
+            'points_debited' => (int) $r->points_debited,
+            'points_not_debited' => (int) $r->points_not_debited,
+            'created_at' => self::dt($r->created_at),
+            'customer' => self::saleCustomer($r->sale?->customer),
+            'items' => $r->items->map(fn ($i) => [
+                'product_id' => $i->product_id,
+                'product_name' => $i->product_name,
+                'quantity' => (int) $i->quantity,
+                'unit_price' => (float) $i->unit_price,
+                'purchase_price' => (float) $i->purchase_price,
+                'vat_rate' => (float) $i->vat_rate,
+                'restock' => (bool) $i->restock,
+                'refund_share' => (float) $i->refund_share,
+            ])->values()->all(),
+        ];
+    }
+
     public static function report(DailyReport $r): array
     {
+        // Retours faits après l'envoi du rapport : le montant attendu reste figé, ils sont signalés à part.
+        $late = $r->submitted_at && in_array($r->status, ['submitted', 'validated'], true)
+            ? SaleReturn::where('store_id', $r->store_id)
+                ->whereBetween('created_at', [$r->report_date->format('Y-m-d').' 00:00:00', $r->report_date->format('Y-m-d').' 23:59:59'])
+                ->where('created_at', '>', $r->submitted_at)->orderBy('created_at')->get(['reference', 'refund_amount'])
+            : collect();
+
         return [
             'id' => $r->id,
             'store_id' => $r->store_id,
@@ -210,6 +264,8 @@ final class Present
             'validated_by' => $r->validated_by,
             'validated_at' => self::dt($r->validated_at),
             'created_at' => self::dt($r->created_at),
+            'submitted_at' => self::dt($r->submitted_at),
+            'late_returns' => ['amount' => (float) $late->sum('refund_amount'), 'references' => $late->pluck('reference')->all()],
             'expenses' => $r->expenses->map(fn ($e) => [
                 'id' => $e->id, 'label' => $e->label, 'category' => $e->category, 'amount' => (float) $e->amount,
             ])->values()->all(),

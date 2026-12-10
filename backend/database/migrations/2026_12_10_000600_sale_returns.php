@@ -44,9 +44,9 @@ return new class extends Migration
             $table->decimal('refund_share', 12, 2)->default(0);
         });
 
-        if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE stock_movements MODIFY type ENUM('".implode("','", [...self::TYPES, 'return'])."') NOT NULL");
-        }
+        Schema::table('stock_movements', function (Blueprint $table) {
+            $table->enum('type', [...self::TYPES, 'return'])->change();
+        });
 
         Schema::table('customer_points', function (Blueprint $table) {
             $table->string('reason', 15)->change();
@@ -73,9 +73,9 @@ return new class extends Migration
             $table->string('reason', 10)->change();
         });
         DB::table('stock_movements')->where('type', 'return')->delete();
-        if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE stock_movements MODIFY type ENUM('".implode("','", self::TYPES)."') NOT NULL");
-        }
+        Schema::table('stock_movements', function (Blueprint $table) {
+            $table->enum('type', self::TYPES)->change();
+        });
         Schema::dropIfExists('sale_return_items');
         Schema::dropIfExists('sale_returns');
     }
