@@ -243,6 +243,7 @@ class CustomerController extends Controller
             'points' => 0, 'erased_at' => now(),
         ]);
         DB::table('customer_points')->where('customer_id', $c->id)->update(['note' => null]);
+        DB::table('customer_contacts')->where('customer_id', $c->id)->update(['note' => null]);
         Audit::log('ERASE', 'customers', $c->id, "Données personnelles effacées : {$label}");
 
         return response()->json(['ok' => true]);

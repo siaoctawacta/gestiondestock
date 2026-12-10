@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\CustomerContact;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
@@ -346,5 +347,15 @@ class CustomerContactsTest extends TestCase
         $this->assertSame(['do_not_call', 'no_answer'], array_column($c['contacts'], 'result'));
         $this->assertSame('Respagb Test', $c['do_not_call_by_name']);
         $this->assertNotNull($c['do_not_call_at']);
+    }
+
+    public function test_erase_clears_call_notes(): void
+    {
+        $this->buy('90000001', 100, name: 'Sas');
+        $this->buy('90000001', 70);
+        $this->phone('respagb', '90000001', 'no_answer')->assertCreated();
+        $id = $this->cid('90000001');
+        $this->as('admin')->postJson("/api/customers/{$id}/erase")->assertOk();
+        $this->assertSame([null], CustomerContact::where('customer_id', $id)->pluck('note')->all());
     }
 }
