@@ -32,8 +32,11 @@ import { can, storeScope } from '@/lib/permissions'
 import {
   activeProviders,
   allowedModes,
+  approvalCovers,
+  type Approval,
   DEFAULT_SALES_SETTINGS,
   discountCheck,
+  effectivePointsUsed,
   maskPhone,
   normalizePhone,
   normalizeReference,
@@ -90,7 +93,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
   const [category, setCategory] = useState<string | null>(null)
   const [payOpen, setPayOpen] = useState(false)
   const [supervisorOpen, setSupervisorOpen] = useState(false)
-  const [supervisor, setSupervisor] = useState<Profile | null>(null)
+  const [supervisor, setSupervisor] = useState<{ profile: Profile; approved: Approval } | null>(null)
   const [completed, setCompleted] = useState<Sale | null>(null)
   const [client, setClient] = useState<ClientDraft>(EMPTY_CLIENT)
   const [pointsUsed, setPointsUsed] = useState(0)
@@ -119,7 +122,9 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
   const discount = discountFromInput(subtotal, cart.discountMode, cart.discountValue)
   const { data: settings = DEFAULT_SALES_SETTINGS } = useSalesSettings()
   const loyalty = settings.loyalty
-  const pointsDiscount = loyalty.enabled ? pointsUsed * loyalty.point_value : 0
+  const phoneLevel = settings.fields.customer_phone
+  const sentPoints = effectivePointsUsed(pointsUsed, loyalty, phoneLevel)
+  const pointsDiscount = sentPoints * loyalty.point_value
   const totals = useMemo(() => {
     try {
       return computeSaleTotals(
@@ -138,12 +143,14 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
   const threshold = pctLabel(settings.discount.supervisor_threshold)
   const approver = can(user, 'discount.approve')
   const discountNeedsSupervisor = !rule.overMax && rule.overThreshold && !approver
-  const pointsNeedSupervisor = pointsNeedApproval(pointsUsed, loyalty) && !approver
+  const pointsNeedSupervisor = pointsNeedApproval(sentPoints, loyalty) && !approver
   const needsSupervisor = discountNeedsSupervisor || pointsNeedSupervisor
+  // Une autorisation ne vaut que pour la remise et les points que le responsable a vus
+  const current: Approval = { discount, points: sentPoints }
+  const approvedBy = supervisor && approvalCovers(supervisor.approved, current) ? supervisor.profile : null
   const itemsCount = cart.lines.reduce((a, l) => a + l.quantity, 0)
 
   // Client : recherche en arrière-plan (un échec n'empêche jamais d'encaisser)
-  const phoneLevel = settings.fields.customer_phone
   const nameLevel = settings.fields.customer_name
   const phone = normalizePhone(client.phone)
   const lookup = useQuery({
@@ -164,6 +171,10 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
   useEffect(() => {
     if (pointsDiscount > afterDiscount) setPointsUsed(0)
   }, [afterDiscount, pointsDiscount])
+  // Fidélité coupée ou téléphone masqué entre-temps : on oublie les points choisis
+  useEffect(() => {
+    if (sentPoints === 0 && pointsUsed > 0) setPointsUsed(0)
+  }, [sentPoints, pointsUsed])
 
   // Le superviseur ne vaut que pour la remise ou les points en cours
   useEffect(() => {
@@ -221,18 +232,18 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     return null
   }
 
-  const submitSale = async (payments: Payment[]) => {
+  const submitSale = async (payments: Payment[], approver: Profile | null = approvedBy) => {
     const sale = await api
       .createSale({
         store_id: storeId,
         items: cart.lines,
         discount_amount: discount,
         payments,
-        supervisor_id: supervisor?.id ?? null,
+        supervisor_id: approver?.id ?? null,
         customer: phoneLevel !== 'hidden' && phone
           ? { phone, name: nameLevel !== 'hidden' && client.name.trim() ? client.name.trim() : null, contact_consent: client.consent }
           : null,
-        points_used: pointsUsed,
+        points_used: sentPoints,
       })
       .catch((e) => {
         // Réglages ou solde peut-être changés depuis l'ouverture de la caisse : on les relit
@@ -249,13 +260,13 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     setCompleted(sale)
   }
 
-  const paidByPoints = !!totals && totals.total === 0 && pointsUsed > 0
+  const paidByPoints = !!totals && totals.total === 0 && sentPoints > 0
 
-  const proceed = async () => {
+  const proceed = async (approver: Profile | null = approvedBy) => {
     if (!paidByPoints) return setPayOpen(true)
     setBusy(true)
     try {
-      await submitSale([])
+      await submitSale([], approver)
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
@@ -268,7 +279,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     if (rule.overMax) return void toast.error(rule.maxMessage)
     const err = clientError()
     if (err) return void toast.error(err)
-    if (needsSupervisor && !supervisor) return setSupervisorOpen(true)
+    if (needsSupervisor && !approvedBy) return setSupervisorOpen(true)
     void proceed()
   }
 
@@ -460,10 +471,10 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
             </p>
           )}
           {needsSupervisor && (
-            <p className={cn('flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px]', supervisor ? 'bg-emerald-500/10 text-emerald-700' : 'bg-amber-500/10 text-amber-700')}>
+            <p className={cn('flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px]', approvedBy ? 'bg-emerald-500/10 text-emerald-700' : 'bg-amber-500/10 text-amber-700')}>
               <ShieldCheck className="size-3.5" />
-              {supervisor
-                ? `${discountNeedsSupervisor ? 'Remise' : 'Points'} ${discountNeedsSupervisor && pointsNeedSupervisor ? 'et points autorisés' : 'autorisé' + (discountNeedsSupervisor ? 'e' : 's')} par ${supervisor.first_name} ${supervisor.last_name}`
+              {approvedBy
+                ? `${discountNeedsSupervisor ? 'Remise' : 'Points'} ${discountNeedsSupervisor && pointsNeedSupervisor ? 'et points autorisés' : 'autorisé' + (discountNeedsSupervisor ? 'e' : 's')} par ${approvedBy.first_name} ${approvedBy.last_name}`
                 : discountNeedsSupervisor
                   ? `Remise > ${threshold} % : validation superviseur requise`
                   : `Plus de ${loyalty.supervisor_points} points : validation d'un responsable requise`}
@@ -525,9 +536,9 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
         open={supervisorOpen}
         onOpenChange={setSupervisorOpen}
         onApproved={(p) => {
-          setSupervisor(p)
+          setSupervisor({ profile: p, approved: current })
           setSupervisorOpen(false)
-          void proceed()
+          void proceed(p)
         }}
       />
       {totals && (
@@ -537,7 +548,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
           total={totals.total}
           settings={settings}
           storeId={storeId}
-          onConfirm={submitSale}
+          onConfirm={(payments) => submitSale(payments)}
         />
       )}
       <ReceiptDialog sale={completed} onClose={() => {

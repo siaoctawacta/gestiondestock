@@ -501,5 +501,11 @@ class CustomersTest extends TestCase
         $sale = $this->sell(['customer' => ['phone' => '90112233']])->assertCreated()->json();
         $this->assertNotSame($kossi->id, $sale['customer']['id']);
         $this->assertNull($sale['customer']['name']);
+
+        // Les anciennes ventes du client effacé redeviennent anonymes
+        $old = collect($this->as('admin')->getJson('/api/sales')->assertOk()->json())
+            ->filter(fn ($s) => Sale::find($s['id'])->customer_id === $kossi->id);
+        $this->assertCount(2, $old);
+        $old->each(fn ($s) => $this->assertNull($s['customer']));
     }
 }

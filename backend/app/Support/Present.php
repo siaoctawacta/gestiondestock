@@ -162,7 +162,8 @@ final class Present
             'total' => (float) $s->total,
             'status' => $s->status,
             'created_at' => self::dt($s->created_at),
-            'customer' => $s->customer ? [
+            // Client effacé : la vente redevient anonyme
+            'customer' => $s->customer && ! $s->customer->erased_at ? [
                 'id' => $s->customer->id,
                 'name' => $s->customer->name,
                 'phone' => Permissions::can(Auth::user(), 'customers.view') ? $s->customer->phone : Phone::mask($s->customer->phone),

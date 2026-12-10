@@ -4,7 +4,7 @@ import { demoApi, reloadDemoData, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import { computeSaleTotals, saleMargin } from '@/data/logic'
 import { summarize } from '@/lib/analytics'
-import { DEFAULT_SALES_SETTINGS, maskPhone, normalizePhone, normalizeReference, pointsFor } from '@/lib/salesSettings'
+import { approvalCovers, DEFAULT_SALES_SETTINGS, effectivePointsUsed, maskPhone, normalizePhone, normalizeReference, pointsFor } from '@/lib/salesSettings'
 import type { CreateSaleInput, LoyaltySettings, Product, SalesSettingsInput } from '@/types'
 
 const ADMIN = 'admin@mmcg.tg'
@@ -53,6 +53,21 @@ describe('Clients — fonctions partagées', () => {
     expect(t.total).toBe(15000)
     expect(t.tax_amount).toBe(Math.round((15000 * 18) / 118))
     expect(saleMargin(t.items, 5000)).toBeCloseTo(15000 / 1.18 - 2000)
+  })
+
+  it('caisse : les points ne sont plus envoyés si la fidélité est coupée ou le téléphone masqué', () => {
+    expect(effectivePointsUsed(600, LOYALTY, 'optional')).toBe(600)
+    expect(effectivePointsUsed(600, { ...LOYALTY, enabled: false }, 'optional')).toBe(0)
+    expect(effectivePointsUsed(600, LOYALTY, 'hidden')).toBe(0)
+  })
+
+  it('caisse : une autorisation ne vaut que pour la remise et les points validés', () => {
+    const ok = { discount: 1500, points: 600 }
+    expect(approvalCovers(ok, { discount: 1500, points: 600 })).toBe(true)
+    expect(approvalCovers(null, { discount: 1500, points: 600 })).toBe(false)
+    expect(approvalCovers(ok, { discount: 1500, points: 5000 })).toBe(false)
+    expect(approvalCovers({ discount: 1500, points: 0 }, { discount: 1500, points: 5000 })).toBe(false)
+    expect(approvalCovers(ok, { discount: 2000, points: 600 })).toBe(false)
   })
 
   it('réglages par défaut : champs facultatifs, fidélité inactive', () => {
@@ -237,7 +252,7 @@ describe('Clients — mode démo', () => {
   })
 
   it('modification, doublon, ajustement et effacement', async () => {
-    await sell(CAISSE_AGB, { customer: { phone: '97112233', name: 'Kossi' } })
+    const kossiSale = await sell(CAISSE_AGB, { customer: { phone: '97112233', name: 'Kossi' } })
     await as(STORE_ADMIN)
     const yao = await demoApi.saveCustomer({ phone: '95 00 00 00', name: 'Yao', contact_consent: true })
     await expect(demoApi.saveCustomer({ phone: '97112233', name: 'Z', contact_consent: false })).rejects.toThrow('Ce numéro appartient déjà à un client')
@@ -254,6 +269,7 @@ describe('Clients — mode démo', () => {
     expect(await demoApi.lookupCustomer('97112233')).toEqual({ found: false })
     const s = await sell(CAISSE_AGB, { customer: { phone: '97112233' } })
     expect(s.customer?.id).not.toBe(kossi.id)
+    expect((await demoApi.listSales()).find((x) => x.id === kossiSale.id)?.customer).toBeNull()
   })
 
   it('historique : téléphone masqué pour le caissier, en clair pour le responsable', async () => {

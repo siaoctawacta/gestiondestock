@@ -294,7 +294,8 @@ function presentCustomer(db: DemoDb, c: DemoCustomer, scope: string[] | null): C
 function presentSale(s: Sale, user: Profile): Sale {
   const out = clone(s)
   const c = s.customer_id ? load().customers.find((x) => x.id === s.customer_id) : undefined
-  out.customer = c ? { id: c.id, name: c.name, phone: can(user, 'customers.view') ? c.phone : maskPhone(c.phone), points: c.points } : null
+  // Client effacé : la vente redevient anonyme
+  out.customer = c && !c.erased_at ? { id: c.id, name: c.name, phone: can(user, 'customers.view') ? c.phone : maskPhone(c.phone), points: c.points } : null
   out.points_used = s.points_used ?? 0
   out.points_discount = s.points_discount ?? 0
   out.points_earned = s.points_earned ?? 0

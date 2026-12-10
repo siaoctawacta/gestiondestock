@@ -153,3 +153,15 @@ export function discountCheck(settings: SalesSettings, pct: number) {
     supervisorMessage: `Remise supérieure à ${pctLabel(supervisor_threshold)} % : validation superviseur requise.`,
   }
 }
+
+/** Points réellement envoyés à la vente : aucun si la fidélité est coupée ou le téléphone masqué. */
+export function effectivePointsUsed(points: number, loyalty: LoyaltySettings, phoneLevel: FieldLevel) {
+  return loyalty.enabled && phoneLevel !== 'hidden' ? points : 0
+}
+
+/** Ce qu'un responsable a validé : une autorisation ne vaut que pour ces montants exacts. */
+export type Approval = { discount: number; points: number }
+
+export function approvalCovers(approved: Approval | null, current: Approval) {
+  return !!approved && approved.discount === current.discount && approved.points === current.points
+}
