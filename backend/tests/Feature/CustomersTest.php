@@ -439,7 +439,7 @@ class CustomersTest extends TestCase
         $this->getJson('/api/customers/'.$kossi->id)->assertForbidden();
         $this->postJson('/api/customers', ['phone' => '93000000'])->assertForbidden();
         $this->getJson('/api/customers/lookup?phone=90 11 22 33')->assertOk()
-            ->assertExactJson(['found' => true, 'name' => 'Kossi', 'points' => 0, 'contact_consent' => true]);
+            ->assertExactJson(['found' => true, 'name' => 'Kossi', 'points' => 0, 'contact_consent' => true, 'do_not_call' => false]);
         // Client d'une autre boutique : trouvé aussi (la caisse sert tout le réseau)
         $this->getJson('/api/customers/lookup?phone=91000000')->assertOk()->assertJsonPath('found', true);
         $this->getJson('/api/customers/lookup?phone=98000000')->assertOk()->assertExactJson(['found' => false]);

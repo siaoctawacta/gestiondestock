@@ -41,7 +41,12 @@ class SalesSettingsController extends Controller
             'loyalty.point_value' => 'required_with:loyalty|integer|min:1|max:10000000',
             'loyalty.min_redeem' => 'required_with:loyalty|integer|min:0|max:10000000',
             'loyalty.supervisor_points' => 'present_with:loyalty|nullable|integer|min:0|max:10000000',
+            'relance' => 'sometimes|array',
+            'relance.inactive_days' => 'required_with:relance|integer',
         ]);
+        if (isset($data['relance']) && ($data['relance']['inactive_days'] < 15 || $data['relance']['inactive_days'] > 365)) {
+            throw new BusinessException('Délai avant relance : entre 15 et 365 jours');
+        }
         $fields = $data['fields'] ?? array_combine(SalesSettings::FIELDS, array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS));
         $loyalty = $data['loyalty'] ?? SalesSettings::loyalty();
         if ($fields['customer_name'] === 'required' && $fields['customer_phone'] !== 'required') {
@@ -70,6 +75,10 @@ class SalesSettingsController extends Controller
             ));
             if (isset($data['fields']) || isset($data['loyalty'])) {
                 $this->applyCustomerSettings($fields, $loyalty);
+            }
+            if (isset($data['relance']) && (int) $data['relance']['inactive_days'] !== SalesSettings::inactiveDays()) {
+                SalesSettings::set('customers.inactive_days', (int) $data['relance']['inactive_days']);
+                Audit::log('UPDATE', 'settings', null, "Relance des clients : à rappeler après {$data['relance']['inactive_days']} jours sans achat");
             }
         });
 
@@ -203,6 +212,7 @@ class SalesSettingsController extends Controller
             'exclusions' => (object) SalesSettings::exclusions(),
             'fields' => array_combine(SalesSettings::FIELDS, array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS)),
             'loyalty' => SalesSettings::loyalty(),
+            'relance' => ['inactive_days' => SalesSettings::inactiveDays()],
         ];
     }
 

@@ -7,7 +7,9 @@ use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\BusinessException;
+use App\Services\CustomerInsights;
 use App\Support\Audit;
+use App\Support\CustomerPresenter;
 use App\Support\Permissions;
 use App\Support\Phone;
 use App\Support\Present;
@@ -88,6 +90,8 @@ class CustomerController extends Controller
             'total_spent' => (float) $sales->whereIn('status', Sale::COUNTED)->sum(fn ($s) => $s->total - $s->returns->sum('refund_amount')),
             'last_purchase_at' => $sales->first() ? Present::dt($sales->first()->created_at) : null,
             'sales' => $sales->map(fn ($s) => Present::sale($s))->values()->all(),
+            'contacts' => $c->contacts()->with('user')->when(Permissions::storeScope($user) !== null, fn ($q) => $q->whereIn('store_id', Permissions::storeScope($user)))->limit(200)->get()->map(fn ($k) => CustomerPresenter::contact($k))->values()->all(),
+            'do_not_call_by_name' => $c->do_not_call_by ? User::whereKey($c->do_not_call_by)->get()->map(fn ($u) => trim($u->first_name.' '.$u->last_name))->first() : null,
             'points_history' => $history->map(fn ($h) => [
                 'delta' => (int) $h->delta,
                 'balance_after' => (int) $h->balance_after,
@@ -98,6 +102,45 @@ class CustomerController extends Controller
                 'created_at' => Present::dt(Carbon::parse($h->created_at)),
             ])->values()->all(),
         ]));
+    }
+
+    /** Meilleurs clients : montant net des retours sur la période, clients rattachés au périmètre. */
+    public function top(Request $request, CustomerInsights $insights): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'customers.view');
+        $f = $request->validate(['period' => 'nullable|in:3m,6m,12m,all', 'store_id' => 'nullable|uuid']);
+        if (! empty($f['store_id'])) {
+            Permissions::requireStore($user, $f['store_id']);
+        }
+
+        return response()->json($insights->top($user, $f['period'] ?? '12m', $f['store_id'] ?? null));
+    }
+
+    /** Clients qui ne reviennent plus, à rappeler, et chiffres des appels. */
+    public function toCall(Request $request, CustomerInsights $insights): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'customers.view');
+        $f = $request->validate(['store_id' => 'nullable|uuid']);
+        if (! empty($f['store_id'])) {
+            Permissions::requireStore($user, $f['store_id']);
+        }
+
+        return response()->json($insights->toCall($user, $f['store_id'] ?? null));
+    }
+
+    /** Note un appel de relance. */
+    public function addContact(Request $request, string $id, CustomerInsights $insights): JsonResponse
+    {
+        $f = $request->validate([
+            'result' => 'nullable|string|max:20',
+            'call_back_on' => 'nullable|date_format:Y-m-d',
+            'note' => 'nullable|string|max:255',
+        ]);
+        $k = $insights->addContact($request->user(), $id, $f['result'] ?? null, $f['call_back_on'] ?? null, $f['note'] ?? null);
+
+        return response()->json(CustomerPresenter::contact($k), 201);
     }
 
     /** Recherche de la caisse : nom, solde et accord du numéro saisi, rien de plus. */
@@ -111,7 +154,7 @@ class CustomerController extends Controller
         $c = Customer::where('phone', $phone)->whereNull('erased_at')->first();
 
         return response()->json($c
-            ? ['found' => true, 'name' => $c->name, 'points' => (int) $c->points, 'contact_consent' => (bool) $c->contact_consent]
+            ? ['found' => true, 'name' => $c->name, 'points' => (int) $c->points, 'contact_consent' => (bool) $c->contact_consent, 'do_not_call' => $c->do_not_call_at !== null]
             : ['found' => false]);
     }
 
@@ -135,12 +178,27 @@ class CustomerController extends Controller
         Permissions::require($user, 'customers.edit');
         $c = $this->visible($user)->whereKey($id)->firstOrFail();
         $data = $this->validated($request, $c->id);
+        if ($data['contact_consent'] && $c->do_not_call_at) {
+            throw new BusinessException('Ce client a demandé à ne plus être appelé');
+        }
         if ($data['contact_consent'] !== $c->contact_consent) {
             $data['consent_at'] = $data['contact_consent'] ? now() : null;
         }
         $c->update($data);
         Audit::log('UPDATE', 'customers', $c->id, 'Fiche client modifiée : '.($c->name ?: Phone::mask($c->phone))
             .($c->wasChanged('contact_consent') ? ($c->contact_consent ? ' (accord donné)' : ' (accord retiré)') : ''));
+
+        return response()->json(self::present($c->fresh()));
+    }
+
+    /** Lève le refus d'être appelé (« Clients : modifier ») et remet l'accord de recontact. */
+    public function allowContact(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'customers.edit');
+        $c = $this->visible($user)->whereKey($id)->whereNull('erased_at')->firstOrFail();
+        $c->update(['do_not_call_at' => null, 'do_not_call_by' => null, 'contact_consent' => true, 'consent_at' => now()]);
+        Audit::log('CUSTOMER_ALLOW_CONTACT', 'customers', $c->id, 'Refus d’être appelé levé : '.($c->name ?: Phone::mask($c->phone)));
 
         return response()->json(self::present($c->fresh()));
     }
@@ -185,6 +243,7 @@ class CustomerController extends Controller
             'points' => 0, 'erased_at' => now(),
         ]);
         DB::table('customer_points')->where('customer_id', $c->id)->update(['note' => null]);
+        DB::table('customer_contacts')->where('customer_id', $c->id)->update(['note' => null]);
         Audit::log('ERASE', 'customers', $c->id, "Données personnelles effacées : {$label}");
 
         return response()->json(['ok' => true]);
@@ -229,16 +288,6 @@ class CustomerController extends Controller
      */
     private static function present(Customer $c, array $extra = []): array
     {
-        return [
-            'id' => $c->id,
-            'name' => $c->name,
-            'phone' => $c->phone,
-            'contact_consent' => (bool) $c->contact_consent,
-            'consent_at' => $c->consent_at ? Present::dt($c->consent_at) : null,
-            'points' => (int) $c->points,
-            'created_store_id' => $c->created_store_id,
-            'created_at' => Present::dt($c->created_at),
-            ...$extra,
-        ];
+        return CustomerPresenter::present($c, $extra);
     }
 }

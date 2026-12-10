@@ -41,6 +41,7 @@ export default function SalesSettings() {
       <div className="space-y-6">
         <DiscountAndMethods settings={q.data} />
         <FieldsAndLoyalty settings={q.data} />
+        <Relance settings={q.data} />
         <Providers settings={q.data} />
         <PerStore settings={q.data} stores={stores} />
       </div>
@@ -211,6 +212,47 @@ function FieldsAndLoyalty({ settings }: { settings: Settings }) {
         <div className="flex justify-end">
           <Button onClick={() => save.mutate(undefined)} disabled={!dirty || !!error} loading={save.isPending}>
             <Save /> Enregistrer les informations et la fidélité
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Relance({ settings }: { settings: Settings }) {
+  const [days, setDays] = useState(String(settings.relance.inactive_days))
+  useEffect(() => setDays(String(settings.relance.inactive_days)), [settings])
+  const n = Number(days)
+  const error = Number.isInteger(n) && n >= 15 && n <= 365 ? null : 'Délai avant relance : entre 15 et 365 jours'
+  const save = useAction(
+    () =>
+      api.saveSalesSettings({
+        supervisor_threshold: settings.discount.supervisor_threshold,
+        max: settings.discount.max,
+        cash: settings.methods.cash,
+        card: settings.methods.card,
+        relance: { inactive_days: n },
+      }),
+    { tables: ['sales_settings', 'audit_logs', 'customers'], success: 'Délai avant relance enregistré' },
+  )
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Relance des clients</CardTitle>
+          <CardDescription>
+            Un client qui a acheté au moins 2 fois et ne revient plus depuis ce délai apparaît dans « À rappeler » (page Clients), s’il a accepté d’être recontacté.
+          </CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="max-w-xs">
+          <IntField id="rl-days" label="Délai avant relance (jours)" value={days} onChange={setDays} hint="Entre 15 et 365 jours (60 par défaut)" />
+        </div>
+        {error && days !== '' && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <div className="flex justify-end">
+          <Button onClick={() => save.mutate(undefined)} disabled={!!error || n === settings.relance.inactive_days} loading={save.isPending}>
+            <Save /> Enregistrer le délai
           </Button>
         </div>
       </CardContent>

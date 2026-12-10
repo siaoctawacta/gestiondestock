@@ -27,6 +27,7 @@ final class SalesSettings
         'loyalty.point_value' => 10,
         'loyalty.min_redeem' => 100,
         'loyalty.supervisor_points' => 500,
+        'customers.inactive_days' => 60,
     ];
 
     /** Informations saisies à la caisse et leurs niveaux. */
@@ -72,6 +73,12 @@ final class SalesSettings
         $v = self::get("fields.$name");
 
         return in_array($v, self::LEVELS, true) ? $v : 'optional';
+    }
+
+    /** Délai sans achat (jours) au-delà duquel un client est à rappeler. */
+    public static function inactiveDays(): int
+    {
+        return max(15, min(365, (int) self::get('customers.inactive_days')));
     }
 
     /** @return array{enabled: bool, xof_per_point: int, point_value: int, min_redeem: int, supervisor_points: ?int} */

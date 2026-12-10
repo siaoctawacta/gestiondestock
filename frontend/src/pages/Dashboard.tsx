@@ -8,6 +8,7 @@ import {
   Banknote,
   Boxes,
   PackageX,
+  PhoneCall,
   Percent,
   Receipt,
   ShoppingBag,
@@ -26,7 +27,8 @@ import { ProductThumb } from '@/components/common/ProductThumb'
 import { Avatar } from '@/components/common/Avatar'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useAuth } from '@/store/auth'
-import { useInventory, useLookups, useReturns, useSales, useTransfers } from '@/hooks/queries'
+import { useCustomersToCall, useInventory, useLookups, useReturns, useSales, useTransfers } from '@/hooks/queries'
+import { api } from '@/data'
 import { ReturnsSummary } from '@/components/sales/ReturnsSummary'
 import {
   byPaymentMethod,
@@ -42,7 +44,7 @@ import {
   topProducts,
 } from '@/lib/analytics'
 import { formatCompact, formatDateTime, formatMoney, formatNumber, formatPct, timeAgo } from '@/lib/utils'
-import { ROLE_LABELS, storeScope } from '@/lib/permissions'
+import { can, ROLE_LABELS, storeScope } from '@/lib/permissions'
 import { PAYMENT_LABELS } from '@/components/common/badges'
 import type { Sale } from '@/types'
 
@@ -186,6 +188,7 @@ function ExecutiveDashboard() {
         <StatCard label="Valeur du stock (PA HT)" value={formatMoney(stock.valueHT)} icon={Boxes} hint={`${formatNumber(stock.units)} unités · ${stock.out} rupture(s)`} loading={loading} tone="warning" />
         <StatCard label="Transactions" value={formatNumber(k.count)} icon={Receipt} delta={delta(k.count, kp.count)} hint={`Panier moyen ${formatMoney(k.basket)}`} loading={loading} />
       </div>
+      <ToCallCard />
       <ReturnsSummary returns={periodReturns} revenue={k.revenue} margin={k.margin} title={`Retours des ${days} derniers jours`} />
 
       <div className="grid gap-6 xl:grid-cols-3">
@@ -307,6 +310,34 @@ function ExecutiveDashboard() {
   )
 }
 
+/** Carte « N clients à rappeler » : mène à l'onglet de la page Clients. */
+function ToCallCard() {
+  const user = useAuth((s) => s.user)!
+  const activeStoreId = useAuth((s) => s.activeStoreId)
+  const allowed = can(user, 'customers.view') && api.mode !== 'supabase'
+  const q = useCustomersToCall(activeStoreId ? { store_id: activeStoreId } : {}, allowed)
+  if (!allowed || !q.data) return null
+  const n = q.data.stats.callable
+  return (
+    <Link
+      to="/customers?tab=to-call"
+      className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+        <PhoneCall className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold">
+          {n} client{n > 1 ? 's' : ''} à rappeler
+        </span>
+        <span className="block text-xs text-muted-foreground">
+          Ne reviennent plus depuis un moment · {q.data.stats.returned} revenu{q.data.stats.returned > 1 ? 's' : ''} acheter après un appel (30 j)
+        </span>
+      </span>
+    </Link>
+  )
+}
+
 function StoreManagerDashboard() {
   const { sales, returns, loading } = useDashboardData()
   const today = inRange(sales, new Date(), new Date())
@@ -323,6 +354,7 @@ function StoreManagerDashboard() {
         <StatCard label="Panier moyen" value={formatMoney(k.basket)} icon={ShoppingBag} loading={loading} tone="success" />
         <StatCard label="Marge du jour" value={formatMoney(k.margin)} icon={Percent} hint={formatPct(k.marginRate)} loading={loading} />
       </div>
+      <ToCallCard />
       <ReturnsSummary returns={todayReturns} revenue={k.revenue} margin={k.margin} title="Retours du jour" />
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">

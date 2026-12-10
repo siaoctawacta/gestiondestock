@@ -1,5 +1,5 @@
 import type { DataApi } from './api'
-import { buildSeed, DB_VERSION, type DemoCustomer, type DemoDb, type DemoReturn } from './seed'
+import { buildSeed, DB_VERSION, type DemoContact, type DemoCustomer, type DemoDb, type DemoReturn } from './seed'
 import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
   ALWAYS,
@@ -21,6 +21,9 @@ import type {
   AppNotification,
   Customer,
   CustomerDetail,
+  CustomerContact,
+  CustomerToCall,
+  TopCustomer,
   DailyReport,
   Product,
   Profile,
@@ -30,8 +33,10 @@ import type {
   StockMovement,
   Transfer,
 } from '@/types'
-import { RETURN_REASON_LABEL } from '@/types'
+import { CONTACT_RESULT_LABEL, RETURN_REASON_LABEL } from '@/types'
+import { classifyToCall, RETURN_WINDOW_DAYS } from '@/lib/customerInsights'
 import { uid } from '@/lib/utils'
+import { differenceInCalendarDays, format, subDays, subMonths } from 'date-fns'
 import {
   activeProviders,
   allowedModes,
@@ -68,7 +73,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -78,7 +83,14 @@ function load(): DemoDb {
         parsed.customer_points = parsed.customer_points ?? []
         // 10 → 11 : retours ; les droits apparus depuis la version d'origine sont donnés aux rôles par défaut
         parsed.sale_returns = parsed.sale_returns ?? []
-        const added: Permission[] = from < 10 ? ['customers.view', 'customers.edit', 'returns.create'] : ['returns.create']
+        // 11 → 12 : relance des clients (appels, refus d'être appelé, délai)
+        parsed.customer_contacts = parsed.customer_contacts ?? []
+        parsed.customers.forEach((c) => Object.assign(c, { do_not_call_at: c.do_not_call_at ?? null, do_not_call_by: c.do_not_call_by ?? null }))
+        const added: Permission[] = [
+          ...(from < 10 ? (['customers.view', 'customers.edit'] as Permission[]) : []),
+          ...(from < 11 ? (['returns.create'] as Permission[]) : []),
+          'customers.contact',
+        ]
         const defaults = defaultRoleMatrix()
         for (const role of Object.keys(parsed.role_permissions) as Role[]) {
           const extra = added.filter((p) => defaults[role]?.includes(p) && !parsed.role_permissions[role].includes(p))
@@ -263,13 +275,14 @@ function resolveCustomer(db: DemoDb, client: { phone: string; name: string | nul
   if (!c) {
     c = {
       id: uid(), phone: client.phone, name: client.name, contact_consent: client.consent, consent_at: client.consent ? nowIso() : null,
-      points: 0, created_store_id: storeId, created_by: user.id, created_at: nowIso(), erased_at: null,
+      points: 0, created_store_id: storeId, created_by: user.id, created_at: nowIso(), erased_at: null, do_not_call_at: null, do_not_call_by: null,
     }
     db.customers.push(c)
     return c
   }
   if (!c.name && client.name) c.name = client.name
-  if (client.consent && !c.contact_consent) Object.assign(c, { contact_consent: true, consent_at: nowIso() })
+  // Un client qui a demandé à ne plus être appelé ne redonne pas son accord à la caisse.
+  if (client.consent && !c.contact_consent && !c.do_not_call_at) Object.assign(c, { contact_consent: true, consent_at: nowIso() })
   return c
 }
 
@@ -295,11 +308,98 @@ function presentCustomer(db: DemoDb, c: DemoCustomer, scope: string[] | null): C
   const sales = db.sales.filter((s) => s.customer_id === c.id && isCounted(s) && (scope === null || scope.includes(s.store_id)))
   const refunded = (saleId: string) => db.sale_returns.filter((r) => r.sale_id === saleId).reduce((a, r) => a + r.refund_amount, 0)
   return {
-    id: c.id, name: c.name, phone: c.phone, contact_consent: c.contact_consent, consent_at: c.consent_at, points: c.points,
+    id: c.id, name: c.name, phone: c.phone, contact_consent: c.contact_consent, consent_at: c.consent_at,
+    do_not_call_at: c.do_not_call_at ?? null, points: c.points,
     created_store_id: c.created_store_id, created_at: c.created_at,
     purchases: sales.length,
     total_spent: sales.reduce((a, s) => a + s.total - refunded(s.id), 0),
     last_purchase_at: sales.reduce<string | null>((m, s) => (!m || s.created_at > m ? s.created_at : m), null),
+  }
+}
+
+/* ---------------- Relance : mêmes règles que CustomerInsights du serveur ---------------- */
+
+const userName = (db: DemoDb, id: string | null) => {
+  const u = id ? db.users.find((x) => x.id === id) : undefined
+  return u ? `${u.first_name} ${u.last_name}` : null
+}
+
+function presentContact(db: DemoDb, k: DemoContact): CustomerContact {
+  return { ...k, user_name: userName(db, k.user_id) }
+}
+
+/** Dernière vente comptée de chaque client, toutes boutiques : boutique de rattachement, date et nombre d'achats. */
+function attachments(db: DemoDb) {
+  const out = new Map<string, { store_id: string; last_at: string; purchases: number }>()
+  for (const s of db.sales) {
+    if (!s.customer_id || !isCounted(s)) continue
+    const a = out.get(s.customer_id)
+    if (!a) out.set(s.customer_id, { store_id: s.store_id, last_at: s.created_at, purchases: 1 })
+    else {
+      a.purchases++
+      if (s.created_at > a.last_at || (s.created_at === a.last_at && s.store_id < a.store_id)) Object.assign(a, { store_id: s.store_id, last_at: s.created_at })
+    }
+  }
+  return out
+}
+
+/** Achats et montants nets des retours, ventes du périmètre (toute la période et depuis `since`). */
+function amounts(db: DemoDb, customerId: string, scope: string[] | null, since: string | null = null) {
+  const refunded = (saleId: string) => db.sale_returns.filter((r) => r.sale_id === saleId).reduce((a, r) => a + r.refund_amount, 0)
+  const out = { purchases: 0, amount: 0, period_purchases: 0, period_amount: 0 }
+  for (const s of db.sales) {
+    if (s.customer_id !== customerId || !isCounted(s) || (scope !== null && !scope.includes(s.store_id))) continue
+    const net = s.total - refunded(s.id)
+    out.purchases++
+    out.amount += net
+    if (!since || s.created_at >= since) {
+      out.period_purchases++
+      out.period_amount += net
+    }
+  }
+  return out
+}
+
+/** Clients non effacés rattachés au périmètre (ou à la boutique filtrée). */
+function attachedCustomers(db: DemoDb, user: Profile, storeId?: string) {
+  const scope = storeScope(user)
+  const att = attachments(db)
+  const list = db.customers.filter((c) => {
+    const a = att.get(c.id)
+    return !c.erased_at && a && (scope === null || scope.includes(a.store_id)) && (!storeId || a.store_id === storeId)
+  })
+  return { list, att, scope }
+}
+
+function lastContact(db: DemoDb, customerId: string) {
+  return db.customer_contacts.filter((k) => k.customer_id === customerId)
+    .reduce<DemoContact | null>((m, k) => (!m || k.created_at > m.created_at || (k.created_at === m.created_at && k.id > m.id) ? k : m), null)
+}
+
+function toCallStats(db: DemoDb, user: Profile, storeId: string | undefined, now: Date) {
+  const scope = storeScope(user)
+  const from = subDays(now, RETURN_WINDOW_DAYS).toISOString()
+  const calls = db.customer_contacts
+    .filter((k) => k.created_at >= from && (scope === null || scope.includes(k.store_id)) && (!storeId || k.store_id === storeId))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const refunded = (saleId: string) => db.sale_returns.filter((r) => r.sale_id === saleId).reduce((a, r) => a + r.refund_amount, 0)
+  let returned = 0
+  let returnedAmount = 0
+  const done = new Set<string>()
+  for (const k of calls) {
+    if ((k.result !== 'reached' && k.result !== 'call_back') || done.has(k.customer_id)) continue
+    const end = new Date(Date.parse(k.created_at) + RETURN_WINDOW_DAYS * 86400000).toISOString()
+    const after = db.sales.filter((s) => s.customer_id === k.customer_id && isCounted(s) && s.created_at > k.created_at && s.created_at <= end)
+    if (!after.length) continue
+    done.add(k.customer_id)
+    returned++
+    returnedAmount += after.reduce((a, s) => a + s.total - refunded(s.id), 0)
+  }
+  return {
+    calls: calls.length,
+    reached: new Set(calls.filter((k) => k.result === 'reached').map((k) => k.customer_id)).size,
+    returned,
+    returned_amount: returnedAmount,
   }
 }
 
@@ -701,7 +801,11 @@ export const demoApi: DataApi = {
     const err = customerSettingsError(fields, loyalty)
     if (err) throw new Error(err)
     const changedCustomer = JSON.stringify([current.fields, current.loyalty]) !== JSON.stringify([fields, loyalty])
+    const days = input.relance?.inactive_days
+    if (days !== undefined && !(Number.isInteger(days) && days >= 15 && days <= 365)) throw new Error('Délai avant relance : entre 15 et 365 jours')
+    const changedDays = days !== undefined && days !== current.relance.inactive_days
     writeSalesSettings((db) => {
+      if (days !== undefined) db.sales_settings.relance = { inactive_days: days }
       db.sales_settings.discount = { supervisor_threshold: t, max }
       db.sales_settings.methods = { cash: input.cash, card: input.card }
       db.sales_settings.fields = { ...fields }
@@ -714,6 +818,7 @@ export const demoApi: DataApi = {
       audit('UPDATE', 'settings', null,
         `Caisse : téléphone client ${lv[fields.customer_phone]}, nom client ${lv[fields.customer_name]}, référence Mobile Money ${lv[fields.mobile_money_reference]} ; fidélité ${loyalty.enabled ? 'active' : 'inactive'} (1 point pour ${loyalty.xof_per_point} XOF, point à ${loyalty.point_value} XOF, minimum ${loyalty.min_redeem}, validation au-delà de ${loyalty.supervisor_points === null ? 'jamais' : `${loyalty.supervisor_points} points`})`)
     }
+    if (changedDays) audit('UPDATE', 'settings', null, `Relance des clients : à rappeler après ${days} jours sans achat`)
     commit('sales_settings', 'audit_logs')
     return delay(clone(load().sales_settings))
   },
@@ -1254,6 +1359,11 @@ export const demoApi: DataApi = {
             user_name: u ? `${u.first_name} ${u.last_name}` : null, created_at: h.created_at,
           }
         }),
+      contacts: db.customer_contacts.filter((k) => k.customer_id === c.id && inScope(k.store_id))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
+        .slice(0, 200)
+        .map((k) => presentContact(db, k)),
+      do_not_call_by_name: c.do_not_call_at ? userName(db, c.do_not_call_by) : null,
     }
     return delay(detail, 60)
   },
@@ -1262,7 +1372,7 @@ export const demoApi: DataApi = {
     const n = normalizePhone(phone)
     if (!n) throw new Error('Numéro de téléphone invalide')
     const c = load().customers.find((x) => x.phone === n && !x.erased_at)
-    return delay(c ? { found: true, name: c.name, points: c.points, contact_consent: c.contact_consent } : { found: false }, 40)
+    return delay(c ? { found: true, name: c.name, points: c.points, contact_consent: c.contact_consent, do_not_call: !!c.do_not_call_at } : { found: false }, 40)
   },
   async saveCustomer(input) {
     const user = me()
@@ -1275,6 +1385,7 @@ export const demoApi: DataApi = {
     if (db.customers.some((c) => c.phone === phone && c.id !== input.id)) throw new Error('Ce numéro appartient déjà à un client')
     const name = cleanName(input.name)
     let c: DemoCustomer
+    if (target?.do_not_call_at && input.contact_consent) throw new Error('Ce client a demandé à ne plus être appelé')
     if (target) {
       const consentChanged = target.contact_consent !== input.contact_consent
       Object.assign(target, { phone, name, contact_consent: input.contact_consent })
@@ -1284,7 +1395,7 @@ export const demoApi: DataApi = {
     } else {
       c = {
         id: uid(), phone, name, contact_consent: input.contact_consent, consent_at: input.contact_consent ? nowIso() : null, points: 0,
-        created_store_id: user.store_id, created_by: user.id, created_at: nowIso(), erased_at: null,
+        created_store_id: user.store_id, created_by: user.id, created_at: nowIso(), erased_at: null, do_not_call_at: null, do_not_call_by: null,
       }
       db.customers.push(c)
       audit('INSERT', 'customers', c.id, `Client ajouté : ${c.name || maskPhone(c.phone)}`)
@@ -1314,9 +1425,94 @@ export const demoApi: DataApi = {
     const label = c.name || maskPhone(c.phone)
     Object.assign(c, { name: null, phone: `X${uid().replace(/-/g, '').slice(0, 19)}`, contact_consent: false, consent_at: null, points: 0, erased_at: nowIso() })
     db.customer_points.filter((h) => h.customer_id === c.id).forEach((h) => (h.note = null))
+    db.customer_contacts.filter((k) => k.customer_id === c.id).forEach((k) => (k.note = null))
     audit('ERASE', 'customers', c.id, `Données personnelles effacées : ${label}`)
     commit('customers', 'audit_logs')
     await delay(null)
+  },
+
+  /* ---------------- Relance des clients ---------------- */
+  async listTopCustomers(filter = {}) {
+    const user = me()
+    guard(user, 'customers.view')
+    if (filter.store_id) requireStore(user, filter.store_id)
+    const db = load()
+    const { list, att, scope } = attachedCustomers(db, user, filter.store_id)
+    const months = { '3m': 3, '6m': 6, '12m': 12, all: null }[filter.period ?? '12m']
+    const since = months === null ? null : subMonths(new Date(), months).toISOString()
+    const rows = list.map((c) => ({ c, a: amounts(db, c.id, scope, since) }))
+      .filter((r) => r.a.period_purchases > 0)
+      .sort((x, y) => y.a.period_amount - x.a.period_amount || (x.c.name ?? '').localeCompare(y.c.name ?? ''))
+      .slice(0, 1000)
+    return delay(rows.map(({ c, a }, i): TopCustomer => ({
+      ...presentCustomer(db, c, scope),
+      purchases: a.purchases, total_spent: a.amount, last_purchase_at: att.get(c.id)!.last_at,
+      rank: i + 1, store_id: att.get(c.id)!.store_id, period_purchases: a.period_purchases, period_amount: a.period_amount,
+      basket: Math.round(a.period_amount / a.period_purchases),
+    })), 60)
+  },
+  async listCustomersToCall(filter = {}) {
+    const user = me()
+    guard(user, 'customers.view')
+    if (filter.store_id) requireStore(user, filter.store_id)
+    const db = load()
+    const now = new Date()
+    const days = db.sales_settings.relance?.inactive_days ?? 60
+    const { list, att, scope } = attachedCustomers(db, user, filter.store_id)
+    let lost = 0
+    const rows: CustomerToCall[] = []
+    for (const c of list) {
+      const a = att.get(c.id)!
+      const last = lastContact(db, c.id)
+      const k = classifyToCall({ purchases: a.purchases, last_purchase_at: a.last_at, contact_consent: c.contact_consent,
+        do_not_call_at: c.do_not_call_at, erased: false, last_contact: last }, days, now)
+      if (k.state === 'lost') lost++
+      if (k.state !== 'callable') continue
+      rows.push({
+        ...presentCustomer(db, c, scope),
+        purchases: a.purchases, total_spent: amounts(db, c.id, scope).amount, last_purchase_at: a.last_at, store_id: a.store_id,
+        days_since: differenceInCalendarDays(now, new Date(a.last_at)), group: k.group, last_contact: last ? presentContact(db, last) : null,
+      })
+    }
+    rows.sort((x, y) => x.group - y.group || y.total_spent - x.total_spent || (x.last_purchase_at ?? '').localeCompare(y.last_purchase_at ?? ''))
+    return delay({ customers: rows, stats: { ...toCallStats(db, user, filter.store_id, now), callable: rows.length, lost_without_consent: lost } }, 60)
+  },
+  async addCustomerContact(id, input) {
+    const user = me()
+    guard(user, 'customers.view')
+    guard(user, 'customers.contact')
+    const result = input.result
+    if (!(result in CONTACT_RESULT_LABEL)) throw new Error('Résultat de l’appel obligatoire')
+    const on = input.call_back_on || null
+    if (on !== null && (result !== 'call_back' || !/^\d{4}-\d{2}-\d{2}$/.test(on) || on <= format(new Date(), 'yyyy-MM-dd')))
+      throw new Error('Date de rappel invalide')
+    const note = (input.note ?? '').replace(/\s+/g, ' ').trim().slice(0, 255) || null
+    const db = load()
+    const c = db.customers.find((x) => x.id === id && !x.erased_at)
+    if (!c) throw new Error('Client introuvable.')
+    const store = attachments(db).get(c.id)?.store_id
+    if (!store || !inScope(user, store)) throw new Error('Ce client n’est pas rattaché à vos boutiques')
+    const k: DemoContact = { id: uid(), customer_id: c.id, store_id: store, user_id: user.id, result, call_back_on: on, note, created_at: nowIso() }
+    db.customer_contacts.push(k)
+    const label = c.name || maskPhone(c.phone)
+    if (result === 'do_not_call') {
+      Object.assign(c, { contact_consent: false, consent_at: null, do_not_call_at: nowIso(), do_not_call_by: user.id })
+      audit('CUSTOMER_DO_NOT_CALL', 'customers', c.id, `Ne souhaite plus être appelé : ${label}`)
+    }
+    audit('CUSTOMER_CONTACT', 'customers', c.id, `Appel de relance (${CONTACT_RESULT_LABEL[result]}) : ${label}`)
+    commit('customer_contacts', 'customers', 'audit_logs')
+    return delay(presentContact(db, k), 60)
+  },
+  async allowCustomerContact(id) {
+    const user = me()
+    guard(user, 'customers.edit')
+    const db = load()
+    const c = visibleCustomers(db, user).find((x) => x.id === id)
+    if (!c) throw new Error('Client introuvable.')
+    Object.assign(c, { do_not_call_at: null, do_not_call_by: null, contact_consent: true, consent_at: nowIso() })
+    audit('CUSTOMER_ALLOW_CONTACT', 'customers', c.id, `Refus d’être appelé levé : ${c.name || maskPhone(c.phone)}`)
+    commit('customers', 'audit_logs')
+    return delay(presentCustomer(db, c, storeScope(user)))
   },
 
   /* ---------------- Déclarations journalières ---------------- */

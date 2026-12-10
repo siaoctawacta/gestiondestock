@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Download, Eraser, MessageCircle, Pencil, Phone, Plus, Printer, Star, UserRound } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Ban, Download, Eraser, MessageCircle, Pencil, Phone, PhoneCall, Plus, Printer, Star, UserRound } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +9,11 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { PageHeader } from '@/components/common/PageHeader'
 import { DataTable } from '@/components/common/DataTable'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
-import { useAction, useCustomer, useCustomers, useLookups, useSalesSettings, useStores } from '@/hooks/queries'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ContactDialog } from '@/components/customers/ContactDialog'
+import { TopCustomersTab } from '@/components/customers/TopCustomersTab'
+import { ToCallTab } from '@/components/customers/ToCallTab'
+import { useAction, useCustomer, useCustomers, useCustomersToCall, useLookups, useSalesSettings, useStores } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { can, storeScope } from '@/lib/permissions'
@@ -16,7 +21,7 @@ import { formatPhone, normalizePhone } from '@/lib/salesSettings'
 import { exportExcel } from '@/lib/export'
 import { generateReceiptPdf } from '@/lib/receipt'
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/utils'
-import type { Customer, CustomerFilter } from '@/types'
+import { CONTACT_RESULT_LABEL, type Customer, type CustomerFilter } from '@/types'
 
 const REASON_LABEL = { earn: 'Gagnés', redeem: 'Utilisés', adjust: 'Ajustement', return_credit: 'Retour : points rendus', return_debit: 'Retour : points repris' } as const
 
@@ -32,6 +37,10 @@ export default function Customers() {
   const q = useCustomers(filter)
   const list = q.data ?? []
   const canEdit = can(user, 'customers.edit')
+  const [params, setParams] = useSearchParams()
+  const tab = ['top', 'to-call'].includes(params.get('tab') ?? '') ? params.get('tab')! : 'all'
+  const setTab = (t: string) => setParams(t === 'all' ? {} : { tab: t }, { replace: true })
+  const toCallCount = useCustomersToCall({}).data?.stats.callable
 
   const exportList = () =>
     exportExcel('Clients', [
@@ -57,9 +66,11 @@ export default function Customers() {
         description="Achats et coordonnées des clients de votre périmètre"
         actions={
           <>
-            <Button variant="outline" onClick={() => void exportList()} disabled={!list.length}>
-              <Download /> Excel
-            </Button>
+            {tab === 'all' && (
+              <Button variant="outline" onClick={() => void exportList()} disabled={!list.length}>
+                <Download /> Excel
+              </Button>
+            )}
             {canEdit && (
               <Button onClick={() => setEditing('new')}>
                 <Plus /> Nouveau client
@@ -68,6 +79,19 @@ export default function Customers() {
           </>
         }
       />
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="mb-4 h-auto max-w-full flex-wrap">
+          <TabsTrigger value="all">Tous</TabsTrigger>
+          <TabsTrigger value="top">Meilleurs clients</TabsTrigger>
+          <TabsTrigger value="to-call">À rappeler{toCallCount !== undefined && ` (${toCallCount})`}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="top">
+          <TopCustomersTab stores={stores} onOpen={setSelected} />
+        </TabsContent>
+        <TabsContent value="to-call">
+          <ToCallTab stores={stores} onOpen={setSelected} />
+        </TabsContent>
+        <TabsContent value="all">
       <Card>
         <DataTable
           data={list}
@@ -134,6 +158,8 @@ export default function Customers() {
           emptyDescription="Les clients apparaissent dès qu’un numéro est saisi à la caisse."
         />
       </Card>
+        </TabsContent>
+      </Tabs>
       <CustomerSheet id={selected} onClose={() => setSelected(null)} onEdit={(c) => setEditing(c)} />
       <CustomerForm value={editing} onClose={() => setEditing(null)} />
     </div>
@@ -148,7 +174,14 @@ function CustomerSheet({ id, onClose, onEdit }: { id: string | null; onClose: ()
   const c = q.data
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [eraseOpen, setEraseOpen] = useState(false)
+  const [allowOpen, setAllowOpen] = useState(false)
+  const [calling, setCalling] = useState(false)
   const admin = can(user, 'settings.manage')
+  const allow = useAction(() => api.allowCustomerContact(id!), {
+    success: 'Refus levé : le client accepte à nouveau d’être recontacté',
+    tables: ['customers'],
+    onSuccess: () => setAllowOpen(false),
+  })
   const erase = useAction(() => api.eraseCustomer(id!), {
     success: 'Données personnelles effacées',
     tables: ['customers'],
@@ -177,7 +210,25 @@ function CustomerSheet({ id, onClose, onEdit }: { id: string | null; onClose: ()
                       <MessageCircle /> WhatsApp
                     </a>
                   </Button>
+                  {can(user, 'customers.contact') && (
+                    <Button variant="outline" size="sm" onClick={() => setCalling(true)}>
+                      <PhoneCall /> Noter l’appel
+                    </Button>
+                  )}
                 </>
+              ) : c.do_not_call_at ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="rounded-lg bg-red-500/10 px-3 py-1.5 text-xs text-red-700 dark:text-red-400">
+                    <Ban className="mr-1 inline size-3.5" />
+                    Ne souhaite plus être appelé depuis le {formatDate(c.do_not_call_at)}
+                    {c.do_not_call_by_name && ` (noté par ${c.do_not_call_by_name})`}
+                  </p>
+                  {can(user, 'customers.edit') && (
+                    <Button variant="ghost" size="sm" onClick={() => setAllowOpen(true)}>
+                      Lever le refus
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <p className="rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
                   N’a pas accepté d’être recontacté : pas d’appel ni de message.
@@ -227,6 +278,30 @@ function CustomerSheet({ id, onClose, onEdit }: { id: string | null; onClose: ()
             </section>
 
             <section>
+              <h3 className="mb-2 text-sm font-semibold">Appels</h3>
+              {c.contacts.length ? (
+                <ul className="divide-y rounded-xl border text-sm">
+                  {c.contacts.slice(0, 50).map((k) => (
+                    <li key={k.id} className="px-3 py-2">
+                      <p>
+                        {CONTACT_RESULT_LABEL[k.result]}
+                        {k.call_back_on && <span className="text-muted-foreground"> · rappeler le {formatDate(k.call_back_on)}</span>}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatDateTime(k.created_at)}
+                        {k.user_name && ` · ${k.user_name}`}
+                        {L.store.get(k.store_id) && ` · ${L.store.get(k.store_id)!.name}`}
+                      </p>
+                      {k.note && <p className="text-xs">{k.note}</p>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">Aucun appel noté.</p>
+              )}
+            </section>
+
+            <section>
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-sm font-semibold">Historique des points</h3>
                 {admin && (
@@ -270,6 +345,18 @@ function CustomerSheet({ id, onClose, onEdit }: { id: string | null; onClose: ()
               </div>
             )}
             <AdjustDialog open={adjustOpen} onClose={() => setAdjustOpen(false)} customer={c} />
+            {calling && <ContactDialog customer={c} open={calling} onOpenChange={setCalling} />}
+            <ConfirmDialog
+              open={allowOpen}
+              title="Lever le refus d’être appelé ?"
+              confirmLabel="Lever le refus"
+              loading={allow.isPending}
+              onConfirm={() => allow.mutate(undefined)}
+              onCancel={() => setAllowOpen(false)}
+            >
+              À faire seulement si le client l’a demandé lui-même. Son accord pour être recontacté est rétabli et il pourra de nouveau
+              être proposé à l’appel.
+            </ConfirmDialog>
             <ConfirmDialog
               open={eraseOpen}
               title="Effacer les données personnelles ?"
@@ -374,9 +461,10 @@ function CustomerForm({ value, onClose }: { value: Customer | 'new' | null; onCl
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </Field>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input type="checkbox" className="size-4 accent-primary" checked={consent} disabled={!!existing?.do_not_call_at} onChange={(e) => setConsent(e.target.checked)} />
             Accepte d’être recontacté
           </label>
+          {existing?.do_not_call_at && <p className="text-xs text-muted-foreground">Ce client a demandé à ne plus être appelé : levez le refus depuis sa fiche.</p>}
           <DialogFooter>
             <Button type="submit" loading={save.isPending} disabled={!phoneOk}>
               <UserRound /> Enregistrer

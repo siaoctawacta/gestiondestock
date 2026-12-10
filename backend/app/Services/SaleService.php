@@ -285,7 +285,8 @@ class SaleService
         if (! $c->name && $client['name']) {
             $changes['name'] = $client['name'];
         }
-        if ($client['consent'] && ! $c->contact_consent) {
+        // Un client qui a demandé à ne plus être appelé ne redonne pas son accord en caisse (seul un admin lève le refus)
+        if ($client['consent'] && ! $c->contact_consent && ! $c->do_not_call_at) {
             $changes += ['contact_consent' => true, 'consent_at' => now()];
         }
         if ($changes) {

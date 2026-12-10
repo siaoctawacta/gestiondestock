@@ -91,12 +91,16 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/transfers/{id}/cancel', [TransferController::class, 'cancel']);
 
     Route::get('/customers/lookup', [CustomerController::class, 'lookup']);
+    Route::get('/customers/top', [CustomerController::class, 'top']);
+    Route::get('/customers/to-call', [CustomerController::class, 'toCall']);
     Route::get('/customers', [CustomerController::class, 'index']);
     Route::post('/customers', [CustomerController::class, 'store']);
     Route::get('/customers/{id}', [CustomerController::class, 'show']);
     Route::put('/customers/{id}', [CustomerController::class, 'update']);
     Route::post('/customers/{id}/points', [CustomerController::class, 'adjustPoints']);
     Route::post('/customers/{id}/erase', [CustomerController::class, 'erase']);
+    Route::post('/customers/{id}/allow-contact', [CustomerController::class, 'allowContact']);
+    Route::post('/customers/{id}/contacts', [CustomerController::class, 'addContact']);
     Route::get('/sales', [SaleController::class, 'index']);
     Route::post('/sales', [SaleController::class, 'store']);
     Route::post('/sales/{id}/returns', [ReturnController::class, 'store']);
