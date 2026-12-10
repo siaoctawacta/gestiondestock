@@ -211,7 +211,7 @@ export const laravelApi: DataApi = {
   correctEntry: (id, input) => request<StockMovement>('POST', `/stock/entries/${id}/correct`, input),
   editTransfer: (id, input) => request<Transfer>('PUT', `/transfers/${id}`, input),
   correctTransfer: (id, input) => request<Transfer>('POST', `/transfers/${id}/correct`, input),
-  deleteProduct: (id) => request('DELETE', `/products/${id}`),
+  deleteProduct: async (id) => (await request<{ result: 'deleted' | 'archived' }>('DELETE', `/products/${id}`)).result,
 
   /* ---------------- Ventes ---------------- */
   listSales: (filter = {}) => request<Sale[]>('GET', `/sales${qs({ ...filter })}`),

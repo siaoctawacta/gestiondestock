@@ -24,6 +24,7 @@ export type Permission =
   | 'sales.view'
   | 'products.view'
   | 'products.edit'
+  | 'products.delete'
   | 'catalog.settings'
   | 'inventory.view'
   | 'inventory.move'
@@ -56,7 +57,8 @@ export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   pos: ['super_admin', 'store_admin', 'store_manager', 'cashier'],
   'sales.view': ['super_admin', 'store_admin', 'store_manager', 'pole_chief', 'cashier'],
   'products.view': ALL,
-  'products.edit': ['super_admin', 'store_admin', 'stock_manager'],
+  'products.edit': ['super_admin'],
+  'products.delete': ['super_admin'],
   'catalog.settings': ['super_admin', 'store_admin', 'stock_manager'],
   'inventory.view': ['super_admin', 'store_admin', 'store_manager', 'pole_chief', 'stock_manager'],
   'inventory.move': ['super_admin', 'store_admin', 'store_manager', 'stock_manager'],
@@ -112,6 +114,7 @@ const LABELS: [Permission, string, string][] = [
   ['returns.create', 'Faire un retour', 'Ventes'],
   ['products.view', 'Catalogue : consulter', 'Catalogue'],
   ['products.edit', 'Catalogue : créer et modifier', 'Catalogue'],
+  ['products.delete', 'Catalogue : supprimer ou retirer un produit', 'Catalogue'],
   ['catalog.settings', 'Catégories et fournisseurs', 'Catalogue'],
   ['inventory.view', 'Stock : consulter (et mouvements)', 'Stock'],
   ['inventory.move', 'Stock : entrées de marchandise', 'Stock'],
