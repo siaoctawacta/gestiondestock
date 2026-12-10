@@ -46,6 +46,20 @@ export interface DemoDb {
   sale_returns: DemoReturn[]
   /** Appels de relance (le nom de l'appelant est joint à la lecture). */
   customer_contacts: DemoContact[]
+  /** Corrections d'erreurs de saisie (entrées, transferts) : avant / après et raison. */
+  stock_corrections: DemoCorrection[]
+}
+
+export interface DemoCorrection {
+  id: string
+  kind: 'entry' | 'transfer'
+  movement_id: string | null
+  transfer_id: string | null
+  user_id: string
+  reason: string
+  before: unknown
+  after: unknown
+  created_at: string
 }
 
 export type DemoContact = Omit<CustomerContact, 'user_name'>
@@ -80,7 +94,7 @@ export interface DemoPointsRow {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 12
+export const DB_VERSION = 13
 
 function rng(seed: number) {
   return () => {
@@ -679,6 +693,7 @@ export function buildSeed(): DemoDb {
     customers,
     customer_points,
     sale_returns,
+    stock_corrections: [],
     customer_contacts,
   }
 }

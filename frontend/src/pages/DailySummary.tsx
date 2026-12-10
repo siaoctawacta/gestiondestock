@@ -9,6 +9,7 @@ import {
   ChevronRight,
   PackageCheck,
   PackageMinus,
+  PencilLine,
   PackageX,
   Percent,
   Receipt,
@@ -446,6 +447,12 @@ export default function DailySummary() {
             <p className="flex items-center gap-2">
               <PackageMinus className="size-4 text-amber-600" /> Sorties par ajustement (casse, perte…) : <b>{s.losses}</b>
             </p>
+            {s.corrections.count > 0 && (
+              <p className="flex items-center gap-2">
+                <PencilLine className="size-4 text-amber-600" /> Corrections de stock : <b>{s.corrections.count}</b> (+{s.corrections.plus} / −
+                {s.corrections.minus} unités)
+              </p>
+            )}
             <p className="border-t pt-2.5 text-muted-foreground">
               Valeur du stock (prix d'achat HT) : <b className="text-foreground">{formatMoney(s.stock.value)}</b>
             </p>

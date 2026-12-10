@@ -11,6 +11,7 @@ use App\Models\InventoryItem;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleReturn;
+use App\Models\StockCorrection;
 use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Models\Store;
@@ -83,7 +84,7 @@ final class Present
         ];
     }
 
-    public static function product(Product $p): array
+    public static function product(Product $p, ?bool $deletable = null): array
     {
         return [
             'id' => $p->id,
@@ -102,6 +103,7 @@ final class Present
             'image_url' => $p->image_url,
             'is_active' => (bool) $p->is_active,
             'created_at' => self::dt($p->created_at),
+            'deletable' => $deletable ?? ! $p->hasHistory(),
         ];
     }
 
@@ -117,8 +119,16 @@ final class Present
         ];
     }
 
-    public static function movement(StockMovement $m): array
+    /**
+     * @param  StockCorrection|null|false  $last  dernière correction de l'entrée (false : à chercher)
+     */
+    public static function movement(StockMovement $m, StockCorrection|null|false $last = false): array
     {
+        if ($last === false) {
+            $last = $m->type === 'entry'
+                ? StockCorrection::where('movement_id', $m->id)->orderByDesc('created_at')->orderByDesc('id')->first() : null;
+        }
+
         return [
             'id' => $m->id,
             'product_id' => $m->product_id,
@@ -131,7 +141,30 @@ final class Present
             'expiry_date' => $m->expiry_date?->format('Y-m-d'),
             'reference' => $m->reference,
             'created_at' => self::dt($m->created_at),
+            'correction_id' => $m->correction_id,
+            'corrected_at' => self::dt($last?->created_at),
+            'corrected_by' => $last?->user_id,
+            'current' => $last?->after,
         ];
+    }
+
+    /**
+     * Dernière correction de chaque entrée de la liste, en une requête.
+     *
+     * @param  iterable<StockMovement>  $rows
+     * @return array<string, StockCorrection>
+     */
+    public static function lastCorrections(iterable $rows): array
+    {
+        $ids = collect($rows)->where('type', 'entry')->pluck('id')->all();
+        $out = [];
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            foreach (StockCorrection::whereIn('movement_id', $chunk)->orderBy('created_at')->orderBy('id')->get() as $c) {
+                $out[$c->movement_id] = $c;
+            }
+        }
+
+        return $out;
     }
 
     public static function transfer(StockTransfer $t): array
@@ -147,6 +180,9 @@ final class Present
             'received_by' => $t->received_by,
             'created_at' => self::dt($t->created_at),
             'received_at' => self::dt($t->received_at),
+            'edited_at' => self::dt($t->edited_at),
+            'corrected_at' => self::dt($t->corrected_at),
+            'corrected_by' => $t->corrected_by,
             'items' => $t->items->map(fn ($i) => ['product_id' => $i->product_id, 'quantity' => (int) $i->quantity])->values()->all(),
         ];
     }

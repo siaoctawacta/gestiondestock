@@ -78,17 +78,21 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/products/image', [CatalogController::class, 'uploadImage']);
     Route::post('/products', [CatalogController::class, 'saveProduct']);
     Route::put('/products/{id}', [CatalogController::class, 'saveProduct']);
+    Route::delete('/products/{id}', [CatalogController::class, 'deleteProduct']);
 
     Route::get('/inventory', [StockController::class, 'inventory']);
     Route::patch('/inventory/min-level', [StockController::class, 'setMinLevel']);
     Route::get('/movements', [StockController::class, 'movements']);
     Route::post('/stock/entries', [StockController::class, 'entry']);
     Route::post('/stock/adjustments', [StockController::class, 'adjust']);
+    Route::post('/stock/entries/{id}/correct', [StockController::class, 'correctEntry']);
 
     Route::get('/transfers', [TransferController::class, 'index']);
     Route::post('/transfers', [TransferController::class, 'store']);
     Route::post('/transfers/{id}/receive', [TransferController::class, 'receive']);
     Route::post('/transfers/{id}/cancel', [TransferController::class, 'cancel']);
+    Route::put('/transfers/{id}', [TransferController::class, 'update']);
+    Route::post('/transfers/{id}/correct', [TransferController::class, 'correct']);
 
     Route::get('/customers/lookup', [CustomerController::class, 'lookup']);
     Route::get('/customers/top', [CustomerController::class, 'top']);

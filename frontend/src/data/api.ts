@@ -32,6 +32,8 @@ import type {
   SalesSettingsInput,
   StockEntryInput,
   StockMovement,
+  EntryCorrectionInput,
+  TransferCorrectionInput,
   Store,
   Supplier,
   Transfer,
@@ -102,6 +104,8 @@ export interface DataApi {
   listProducts(): Promise<Product[]>
   saveProduct(input: Partial<Product>): Promise<Product>
   uploadProductImage(file: File): Promise<string>
+  /** Supprime un produit créé par erreur (sans historique ni stock) ; sinon, l'archiver. */
+  deleteProduct(id: string): Promise<void>
 
   // Stock
   listInventory(): Promise<InventoryItem[]>
@@ -113,6 +117,12 @@ export interface DataApi {
   createTransfer(input: CreateTransferInput): Promise<Transfer>
   receiveTransfer(id: string): Promise<void>
   cancelTransfer(id: string): Promise<void>
+  /** Corrige une entrée de marchandise en gardant la trace (seul l'écart bouge le stock). */
+  correctEntry(id: string, input: EntryCorrectionInput): Promise<StockMovement>
+  /** Modifie un transfert encore en route (aucun mouvement de stock). */
+  editTransfer(id: string, input: TransferCorrectionInput): Promise<Transfer>
+  /** Corrige un transfert déjà reçu (quantités jusqu'à 0, boutique d'arrivée). */
+  correctTransfer(id: string, input: TransferCorrectionInput): Promise<Transfer>
 
   // Ventes
   listSales(filter?: SalesFilter): Promise<Sale[]>

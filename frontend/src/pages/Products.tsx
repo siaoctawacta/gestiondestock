@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { ImagePlus, Pencil, Plus, QrCode, RefreshCw } from 'lucide-react'
+import { ImagePlus, Pencil, Plus, QrCode, RefreshCw, Trash2 } from 'lucide-react'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
@@ -367,6 +368,15 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
 
 function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onClose: () => void; onEdit?: () => void }) {
   const L = useLookups()
+  const user = useAuth((s) => s.user)
+  const [confirming, setConfirming] = useState(false)
+  // Un produit créé par erreur (ni mouvement, ni vente, ni stock) peut être supprimé ; sinon on l'archive.
+  const deletable = !!p.deletable && can(user, 'products.edit') && can(user, 'stock.correct') && api.mode !== 'supabase'
+  const remove = useAction(() => api.deleteProduct(p.id), {
+    tables: ['products', 'inventory', 'audit_logs'],
+    success: `${p.name} supprimé`,
+    onSuccess: onClose,
+  })
   const inventory = (useInventory().data ?? []).filter((i) => i.product_id === p.id)
   const m = computeMargin(p.purchase_price, p.selling_price, p.vat_rate)
   const qrValue = JSON.stringify({ sku: p.sku, ean: p.barcode, name: p.name })
@@ -413,13 +423,32 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
             </div>
           ))}
         </div>
-        {onEdit && (
+        {(onEdit || deletable) && (
           <DialogFooter>
-            <Button variant="outline" onClick={onEdit}>
-              <Pencil /> Modifier
-            </Button>
+            {deletable && (
+              <Button variant="outline" className="text-destructive" onClick={() => setConfirming(true)}>
+                <Trash2 /> Supprimer
+              </Button>
+            )}
+            {onEdit && (
+              <Button variant="outline" onClick={onEdit}>
+                <Pencil /> Modifier
+              </Button>
+            )}
           </DialogFooter>
         )}
+        <ConfirmDialog
+          open={confirming}
+          title="Supprimer le produit"
+          loading={remove.isPending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => remove.mutate(undefined)}
+        >
+          <p>
+            Supprimer <b className="text-foreground">{p.name}</b> ({p.sku}) du catalogue ?
+          </p>
+          <p>Possible seulement pour un produit créé par erreur : aucune entrée, vente ni transfert. Sinon, archivez-le.</p>
+        </ConfirmDialog>
       </DialogContent>
     </Dialog>
   )

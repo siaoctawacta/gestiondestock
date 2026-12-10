@@ -450,6 +450,7 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
   <li><b>Caisse et paiements</b> : seuil de validation et remise maximale ; Espèces et Carte pour tout le réseau ; ajouter, ordonner, archiver et réactiver un opérateur Mobile Money ; retirer un mode à une boutique.</li>
   <li><b>Informations saisies à la caisse et fidélité</b> : les niveaux Masqué, Facultatif, Obligatoire et leurs règles de cohérence ; activer le programme et lire l'exemple de calcul.</li>
   <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler et WhatsApp seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles. Onglets <b>Meilleurs clients</b> (période, export) et <b>À rappeler</b> ; <b>Lever le refus</b> d'un client qui ne voulait plus être appelé ; carte <b>Relance des clients</b> de Caisse et paiements (délai avant relance).</li>
+  <li><b>Corriger une erreur de saisie</b> (Guide, chapitre 6) : corriger une entrée depuis Mouvements, modifier un transfert en route, corriger un transfert reçu (jusqu'à 0, autre boutique d'arrivée), « Tout à 0 » puis « Refaire un transfert » pour une mauvaise boutique de départ ; supprimer un produit créé par erreur. Rien n'est effacé : la ligne d'origine reste barrée.</li>
   <li>Le journal d'audit et son export.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 7.1 — Arrivée et départ d'un employé (15 min)</span>
@@ -481,6 +482,14 @@ Connecté en Super Admin :<br />
 2. Onglet <b>À rappeler</b> : notez le nombre N. Sur Sélom Amédé (<code>97 00 11 22</code>, Cacaveli), <b>Noter l’appel</b> → <b>Ne souhaite plus être appelé</b>. Ouvrez sa fiche → <b>Lever le refus</b> → confirmez.<br />
 3. <b>Caisse et paiements</b>, carte <b>Relance des clients</b> : saisissez 10 dans <b>Délai avant relance (jours)</b>, puis 30, <b>Enregistrer le délai</b>. Revenez sur l'onglet <b>À rappeler</b>. Ouvrez le journal d'audit.<br />
 <b>Résultat attendu :</b> 1. Le classement change avec la période ; le montant est net des retours ; le fichier Excel contient tout le classement avec le rang, le panier moyen et la boutique. 2. Après le refus, Sélom Amédé quitte la liste (N − 1) ; après la levée, la fiche affiche à nouveau Appeler et WhatsApp, et Sélom Amédé revient dans la liste (N). 3. Avec 10, le message « Délai avant relance : entre 15 et 365 jours » s'affiche en rouge et le bouton reste inactif ; avec 30 jours, la liste compte au moins autant de clients qu'avec 60. Le journal d'audit montre CUSTOMER_DO_NOT_CALL, CUSTOMER_CONTACT, CUSTOMER_ALLOW_CONTACT et « Relance des clients : à rappeler après 30 jours sans achat ». Remettez ensuite 60 jours.
+</div>
+<div class="box exercise"><span class="t">Exercice 7.7 — Corriger des erreurs de saisie (15 min)</span>
+Connecté en Super Admin :<br />
+1. <b>Stocks</b> → <b>Entrée de stock</b> : 12 sérums à Agbalépédo, lot <code>LOT-FORM</code>. Le bon de livraison disait 21 : <b>Mouvements</b> → ligne de l'entrée → <b>Corriger</b> → quantité 21, raison « 21 reçus, 12 saisis ».<br />
+2. <b>Transferts</b> : expédiez 3 sérums d'Agbalépédo vers Cacaveli. Ouvrez le bon → <b>Modifier</b> → 2, raison « 2 seulement ». Faites valider la réception par <code>resp.cacaveli@mmcg.tg</code>.<br />
+3. On s'aperçoit que les sérums devaient partir de Cacaveli : ouvrez le bon → <b>Corriger</b> → <b>Tout à 0</b>, raison « mauvaise boutique de départ » → <b>Refaire un transfert</b>.<br />
+4. <b>Pilotage → Bilan du jour</b>, rubrique Stock ; journal d'audit.<br />
+<b>Résultat attendu :</b> 1. Stock d'Agbalépédo +9 ; la ligne d'origine est barrée avec « → 21 » et « Corrigée par … », un mouvement <b>Correction</b> +9 porte la raison. 2. Aucun mouvement avant la réception ; badge <b>modifié</b>. 3. Les 2 sérums reviennent à Agbalépédo ; badge <b>corrigé</b> ; le nouveau bon est prérempli avec la note « Remplace TRF-… ». 4. « Corrections de stock : 2 (+11 / −2 unités) » ; trois lignes <b>CORRECT</b> au journal d'audit, avec avant → après et la raison.
 </div>
 <div class="box warn"><span class="t">Points de vigilance</span>
 Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.

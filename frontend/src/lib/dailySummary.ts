@@ -90,6 +90,7 @@ export function buildDailySummary(input: DailySummaryInput) {
 
   const dayMoves = input.movements.filter((m) => ids.has(m.store_id) && localDay(m.created_at) === date)
   const entries = dayMoves.filter((m) => m.type === 'entry')
+  const fixes = dayMoves.filter((m) => m.type === 'correction')
   const reportsOfDay = new Map(input.reports.filter((r) => r.report_date.slice(0, 10) === date).map((r) => [r.store_id, r]))
 
   // Retours du jour : ils comptent le jour où ils sont faits, pas celui de la vente
@@ -130,6 +131,12 @@ export function buildDailySummary(input: DailySummaryInput) {
     reorder,
     arrivals: { units: entries.reduce((a, m) => a + m.quantity, 0), lines: entries.length },
     losses: -dayMoves.filter((m) => m.type === 'adjustment' && m.quantity < 0).reduce((a, m) => a + m.quantity, 0),
+    // Corrections d'erreurs de saisie faites ce jour-là, à part des arrivages
+    corrections: {
+      count: new Set(fixes.map((m) => m.correction_id ?? m.id)).size,
+      plus: fixes.filter((m) => m.quantity > 0).reduce((a, m) => a + m.quantity, 0),
+      minus: -fixes.filter((m) => m.quantity < 0).reduce((a, m) => a + m.quantity, 0),
+    },
     transfers: {
       received: input.transfers.filter((t) => t.status === 'received' && ids.has(t.dest_store_id) && t.received_at && localDay(t.received_at) === date).length,
       inTransit: input.transfers.filter((t) => t.status === 'in_transit' && (ids.has(t.dest_store_id) || ids.has(t.source_store_id))).length,

@@ -208,6 +208,10 @@ export const laravelApi: DataApi = {
   createTransfer: (input) => request<Transfer>('POST', '/transfers', input),
   receiveTransfer: (id) => request('POST', `/transfers/${id}/receive`),
   cancelTransfer: (id) => request('POST', `/transfers/${id}/cancel`),
+  correctEntry: (id, input) => request<StockMovement>('POST', `/stock/entries/${id}/correct`, input),
+  editTransfer: (id, input) => request<Transfer>('PUT', `/transfers/${id}`, input),
+  correctTransfer: (id, input) => request<Transfer>('POST', `/transfers/${id}/correct`, input),
+  deleteProduct: (id) => request('DELETE', `/products/${id}`),
 
   /* ---------------- Ventes ---------------- */
   listSales: (filter = {}) => request<Sale[]>('GET', `/sales${qs({ ...filter })}`),

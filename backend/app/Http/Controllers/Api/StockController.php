@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
 use App\Models\StockMovement;
+use App\Services\CorrectionService;
 use App\Services\StockService;
 use App\Support\Audit;
 use App\Support\Permissions;
@@ -57,8 +58,9 @@ class StockController extends Controller
         $rows = StockMovement::query()
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
             ->orderByDesc('created_at')->limit($limit)->get();
+        $last = Present::lastCorrections($rows);
 
-        return response()->json($rows->map(fn ($m) => Present::movement($m)));
+        return response()->json($rows->map(fn ($m) => Present::movement($m, $last[$m->id] ?? null)));
     }
 
     public function entry(Request $request): JsonResponse
@@ -81,6 +83,29 @@ class StockController extends Controller
         ));
 
         return response()->json(null, 201);
+    }
+
+    /** Corriger une entrée de marchandise en gardant la trace (droit « Stock : corriger les entrées et transferts »). */
+    public function correctEntry(Request $request, CorrectionService $corrections, string $id): JsonResponse
+    {
+        Permissions::require($request->user(), 'stock.correct');
+        $data = $request->validate([
+            'store_id' => ['required', 'uuid', Rule::exists('stores', 'id')->whereNull('deleted_at')],
+            'product_id' => 'required|uuid|exists:products,id',
+            'quantity' => 'required|integer|min:0',
+            'lot_number' => 'required|string|max:100',
+            'expiry_date' => 'nullable|date',
+            'reference' => 'nullable|string|max:100',
+            'reason' => 'required|string|min:3|max:255',
+        ], [
+            'lot_number.required' => 'Le numéro de lot est obligatoire.',
+            'reason.required' => 'Indiquez la raison de la correction.',
+            'reason.min' => 'La raison doit faire au moins 3 caractères.',
+        ]);
+        $data['reason'] = trim($data['reason']);
+        $m = $corrections->correctEntry($request->user(), $id, $data);
+
+        return response()->json(Present::movement($m->fresh()));
     }
 
     public function adjust(Request $request): JsonResponse
