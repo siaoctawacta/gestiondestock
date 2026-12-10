@@ -94,7 +94,7 @@ export interface DemoPointsRow {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 14
+export const DB_VERSION = 15
 
 function rng(seed: number) {
   return () => {

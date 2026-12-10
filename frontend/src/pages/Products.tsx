@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ImagePlus, Pencil, Plus, QrCode, RefreshCw, Trash2 } from 'lucide-react'
-import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { ProductRemoveDialog, canRemoveProduct } from '@/components/common/ProductRemoveDialog'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
@@ -32,6 +32,8 @@ export default function Products() {
   const [editing, setEditing] = useState<Partial<Product> | null>(null)
   const [detail, setDetail] = useState<Product | null>(null)
   const editable = can(user, 'products.edit')
+  const deleter = can(user, 'products.delete')
+  const [removing, setRemoving] = useState<Product | null>(null)
 
   const stockByProduct = useMemo(() => {
     const m = new Map<string, number>()
@@ -168,24 +170,42 @@ export default function Products() {
               header: 'Statut',
               cell: (p) => (p.is_active ? <Badge variant="success" dot>Actif</Badge> : <Badge variant="neutral" dot>Archivé</Badge>),
             },
-            ...(editable
+            ...(editable || deleter
               ? [
                   {
                     key: 'actions',
                     header: '',
-                    className: 'w-10',
+                    className: 'w-20 text-right whitespace-nowrap',
                     cell: (p: Product) => (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setEditing(p)
-                        }}
-                        aria-label="Modifier"
-                      >
-                        <Pencil />
-                      </Button>
+                      <>
+                        {editable && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setEditing(p)
+                            }}
+                            aria-label="Modifier"
+                          >
+                            <Pencil />
+                          </Button>
+                        )}
+                        {deleter && canRemoveProduct(user, p) && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-destructive"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setRemoving(p)
+                            }}
+                            aria-label="Supprimer"
+                          >
+                            <Trash2 />
+                          </Button>
+                        )}
+                      </>
                     ),
                   },
                 ]
@@ -195,6 +215,7 @@ export default function Products() {
         />
       </Card>
       {editing && <ProductForm initial={editing} onClose={() => setEditing(null)} />}
+      {removing && <ProductRemoveDialog product={removing} onClose={() => setRemoving(null)} />}
       {detail && (
         <ProductDetail
           product={detail}
@@ -370,14 +391,7 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
   const L = useLookups()
   const user = useAuth((s) => s.user)
   const [confirming, setConfirming] = useState(false)
-  // Supprimer : un produit jamais utilisé est effacé ; sinon il est retiré du catalogue (archivé, historique gardé).
-  const erase = !!p.deletable
-  const removable = can(user, 'products.delete') && api.mode !== 'supabase' && (erase || p.is_active)
-  const remove = useAction(() => api.deleteProduct(p.id), {
-    tables: ['products', 'inventory', 'audit_logs'],
-    success: (r) => (r === 'deleted' ? `${p.name} supprimé` : `${p.name} retiré du catalogue`),
-    onSuccess: onClose,
-  })
+  const removable = canRemoveProduct(user, p)
   const inventory = (useInventory().data ?? []).filter((i) => i.product_id === p.id)
   const m = computeMargin(p.purchase_price, p.selling_price, p.vat_rate)
   const qrValue = JSON.stringify({ sku: p.sku, ean: p.barcode, name: p.name })
@@ -438,30 +452,7 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
             )}
           </DialogFooter>
         )}
-        <ConfirmDialog
-          open={confirming}
-          title={erase ? 'Supprimer le produit' : 'Retirer le produit du catalogue'}
-          confirmLabel={erase ? 'Supprimer définitivement' : 'Retirer du catalogue'}
-          loading={remove.isPending}
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => remove.mutate(undefined)}
-        >
-          {erase ? (
-            <>
-              <p>
-                Supprimer définitivement <b className="text-foreground">{p.name}</b> ({p.sku}) ?
-              </p>
-              <p>Ce produit n’a jamais servi (aucune entrée, vente ni transfert) : il sera effacé du catalogue.</p>
-            </>
-          ) : (
-            <>
-              <p>
-                <b className="text-foreground">{p.name}</b> ({p.sku}) a déjà servi : il sera retiré du catalogue et de la caisse.
-              </p>
-              <p>Ses ventes, mouvements, tickets et rapports passés restent. Pour le remettre en vente : Modifier → « Produit actif ».</p>
-            </>
-          )}
-        </ConfirmDialog>
+        {confirming && <ProductRemoveDialog product={p} onClose={() => setConfirming(false)} onDone={onClose} />}
       </DialogContent>
     </Dialog>
   )

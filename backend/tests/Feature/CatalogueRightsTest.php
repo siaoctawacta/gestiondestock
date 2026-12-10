@@ -93,7 +93,7 @@ class CatalogueRightsTest extends TestCase
         $migration->up();
         $this->assertFalse(DB::table('role_permissions')->where('permission', 'products.edit')->exists());
         $this->assertFalse(DB::table('role_permissions')->where('permission', 'products.delete')->exists());
-        $this->assertTrue(DB::table('role_permissions')->where(['role_id' => 'store_admin', 'permission' => 'catalog.settings'])->exists());
+        $this->assertTrue(DB::table('role_permissions')->where(['role_id' => 'store_admin', 'permission' => 'inventory.move'])->exists());
     }
 
     public function test_migration_keeps_rights_granted_to_a_person(): void
@@ -156,5 +156,48 @@ class CatalogueRightsTest extends TestCase
         $this->as('admin')->putJson("/api/products/{$id}", ['is_active' => false])->assertOk();
         $this->as('admin')->deleteJson("/api/products/{$id}")->assertOk()->assertJsonPath('result', 'deleted');
         $this->assertNull(Product::find($id));
+    }
+
+    public function test_only_super_admin_manages_categories_and_suppliers_by_default(): void
+    {
+        $this->assertSame(['super_admin'], Permissions::DEFAULTS['catalog.settings']);
+        $this->assertSame(['Catégories et fournisseurs : créer, modifier, supprimer', 'Catalogue'], Permissions::LABELS['catalog.settings']);
+        $cat = $this->p1->category_id;
+        foreach (['storeadmin', 'stock'] as $key) {
+            $this->assertNotContains('catalog.settings', Permissions::effective($this->u[$key]));
+            $this->as($key)->postJson('/api/categories', ['name' => 'Test', 'code' => 'TST'])->assertForbidden();
+            $this->as($key)->putJson("/api/categories/{$cat}", ['name' => 'Renommée'])->assertForbidden();
+            $this->as($key)->deleteJson("/api/categories/{$cat}")->assertForbidden();
+            $this->as($key)->postJson('/api/suppliers', ['name' => 'Fournisseur X'])->assertForbidden();
+        }
+        $this->as('admin')->postJson('/api/categories', ['name' => 'Test', 'code' => 'TST'])->assertCreated();
+    }
+
+    public function test_granted_person_manages_categories_and_suppliers(): void
+    {
+        $this->grant('stock', ['catalog.settings' => true]);
+        $cat = $this->as('stock')->postJson('/api/categories', ['name' => 'Test', 'code' => 'TST'])->assertCreated()->json('id');
+        $this->as('stock')->deleteJson("/api/categories/{$cat}")->assertNoContent();
+        $sup = $this->as('stock')->postJson('/api/suppliers', ['name' => 'Fournisseur X'])->assertCreated()->json('id');
+        $this->as('stock')->putJson("/api/suppliers/{$sup}", ['name' => 'Fournisseur Y'])->assertOk();
+        $this->as('stock')->deleteJson("/api/suppliers/{$sup}")->assertNoContent();
+        $this->as('stock')->deleteJson("/api/categories/{$this->p1->category_id}")->assertStatus(422)
+            ->assertJsonPath('message', 'Catégorie utilisée par des produits.');
+        $this->as('storeadmin')->postJson('/api/suppliers', ['name' => 'Z'])->assertForbidden();
+    }
+
+    public function test_migration_removes_category_rights_from_roles_and_keeps_personal_grants(): void
+    {
+        $migration = require database_path('migrations/2026_12_10_001100_categories_super_admin.php');
+        $migration->down();
+        foreach (['store_admin', 'stock_manager'] as $role) {
+            $this->assertTrue(DB::table('role_permissions')->where(['role_id' => $role, 'permission' => 'catalog.settings'])->exists());
+        }
+        DB::table('user_permissions')->insert(['user_id' => $this->u['storeadmin']->id, 'permission' => 'catalog.settings', 'granted' => true]);
+        $migration->up();
+        $this->assertFalse(DB::table('role_permissions')->where('permission', 'catalog.settings')->exists());
+        Permissions::flush();
+        $this->assertContains('catalog.settings', Permissions::effective($this->u['storeadmin']->fresh()));
+        $this->assertNotContains('catalog.settings', Permissions::effective($this->u['stock']->fresh()));
     }
 }

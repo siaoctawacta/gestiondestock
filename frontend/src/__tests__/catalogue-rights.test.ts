@@ -79,19 +79,57 @@ describe('Catalogue réservé au Super Admin — mode démo', () => {
     const id = await userId(STOCK)
     const raw = JSON.parse(localStorage.getItem('mmcg-demo-db')!)
     raw.version = 13
+    raw.role_permissions.stock_manager.push('catalog.settings')
     raw.role_permissions.store_admin.push('products.edit')
     raw.role_permissions.stock_manager.push('products.edit')
-    raw.role_permissions.store_admin.push('catalog.settings')
     raw.user_permissions = { ...(raw.user_permissions ?? {}), [id]: { 'products.edit': true } }
     localStorage.setItem('mmcg-demo-db', JSON.stringify(raw))
     reloadDemoData()
     await as(ADMIN)
     const after = JSON.parse(localStorage.getItem('mmcg-demo-db')!)
-    expect(after.version).toBe(14)
+    expect(after.version).toBe(15)
+    expect(after.role_permissions.stock_manager).not.toContain('catalog.settings')
     expect(after.role_permissions.store_admin).not.toContain('products.edit')
     expect(after.role_permissions.stock_manager).not.toContain('products.edit')
-    expect(after.role_permissions.store_admin).toContain('catalog.settings')
+    expect(after.role_permissions.store_admin).toContain('inventory.move')
     await as(STOCK)
     await expect(fresh()).resolves.toBeTruthy()
+  })
+
+  it('catégories et fournisseurs : Super Admin seul par défaut, accordable à la personne', async () => {
+    expect(DEFAULT_MATRIX['catalog.settings']).toEqual(['super_admin'])
+    expect(PERMISSION_CATALOG.find((p) => p.key === 'catalog.settings')).toMatchObject({
+      label: 'Catégories et fournisseurs : créer, modifier, supprimer', group: 'Catalogue',
+    })
+    for (const email of [STORE_ADMIN, STOCK]) {
+      await as(email)
+      await expect(demoApi.saveCategory({ name: 'Test', code: 'TST' })).rejects.toThrow()
+      await expect(demoApi.saveSupplier({ name: 'Fournisseur X' })).rejects.toThrow()
+    }
+    await as(ADMIN)
+    await demoApi.saveUserPermissions(await userId(STOCK), { 'catalog.settings': true })
+    await as(STOCK)
+    const c = await demoApi.saveCategory({ name: 'Test', code: 'TST' })
+    await demoApi.deleteCategory(c.id)
+    const s = await demoApi.saveSupplier({ name: 'Fournisseur X' })
+    await demoApi.deleteSupplier(s.id)
+    await as(STORE_ADMIN)
+    await expect(demoApi.saveSupplier({ name: 'Z' })).rejects.toThrow()
+  })
+
+  it('migration de la démo 14 → 15 : catégories et fournisseurs retirés des rôles', async () => {
+    const raw = JSON.parse(localStorage.getItem('mmcg-demo-db')!)
+    raw.version = 14
+    raw.role_permissions.store_admin.push('catalog.settings')
+    raw.role_permissions.stock_manager.push('catalog.settings')
+    raw.role_permissions.store_admin.push('products.edit')
+    localStorage.setItem('mmcg-demo-db', JSON.stringify(raw))
+    reloadDemoData()
+    await as(ADMIN)
+    const after = JSON.parse(localStorage.getItem('mmcg-demo-db')!)
+    expect(after.version).toBe(15)
+    expect(after.role_permissions.store_admin).not.toContain('catalog.settings')
+    expect(after.role_permissions.stock_manager).not.toContain('catalog.settings')
+    expect(after.role_permissions.store_admin).toContain('products.edit')
   })
 })
