@@ -111,7 +111,7 @@ class CustomerController extends Controller
         $c = Customer::where('phone', $phone)->whereNull('erased_at')->first();
 
         return response()->json($c
-            ? ['found' => true, 'name' => $c->name, 'points' => (int) $c->points, 'contact_consent' => (bool) $c->contact_consent]
+            ? ['found' => true, 'name' => $c->name, 'points' => (int) $c->points, 'contact_consent' => (bool) $c->contact_consent, 'do_not_call' => $c->do_not_call_at !== null]
             : ['found' => false]);
     }
 
@@ -135,12 +135,27 @@ class CustomerController extends Controller
         Permissions::require($user, 'customers.edit');
         $c = $this->visible($user)->whereKey($id)->firstOrFail();
         $data = $this->validated($request, $c->id);
+        if ($data['contact_consent'] && $c->do_not_call_at) {
+            throw new BusinessException('Ce client a demandé à ne plus être appelé');
+        }
         if ($data['contact_consent'] !== $c->contact_consent) {
             $data['consent_at'] = $data['contact_consent'] ? now() : null;
         }
         $c->update($data);
         Audit::log('UPDATE', 'customers', $c->id, 'Fiche client modifiée : '.($c->name ?: Phone::mask($c->phone))
             .($c->wasChanged('contact_consent') ? ($c->contact_consent ? ' (accord donné)' : ' (accord retiré)') : ''));
+
+        return response()->json(self::present($c->fresh()));
+    }
+
+    /** Lève le refus d'être appelé (« Clients : modifier ») et remet l'accord de recontact. */
+    public function allowContact(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'customers.edit');
+        $c = $this->visible($user)->whereKey($id)->whereNull('erased_at')->firstOrFail();
+        $c->update(['do_not_call_at' => null, 'do_not_call_by' => null, 'contact_consent' => true, 'consent_at' => now()]);
+        Audit::log('CUSTOMER_ALLOW_CONTACT', 'customers', $c->id, 'Refus d’être appelé levé : '.($c->name ?: Phone::mask($c->phone)));
 
         return response()->json(self::present($c->fresh()));
     }
@@ -235,6 +250,7 @@ class CustomerController extends Controller
             'phone' => $c->phone,
             'contact_consent' => (bool) $c->contact_consent,
             'consent_at' => $c->consent_at ? Present::dt($c->consent_at) : null,
+            'do_not_call_at' => $c->do_not_call_at ? Present::dt($c->do_not_call_at) : null,
             'points' => (int) $c->points,
             'created_store_id' => $c->created_store_id,
             'created_at' => Present::dt($c->created_at),

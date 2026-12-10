@@ -97,6 +97,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::put('/customers/{id}', [CustomerController::class, 'update']);
     Route::post('/customers/{id}/points', [CustomerController::class, 'adjustPoints']);
     Route::post('/customers/{id}/erase', [CustomerController::class, 'erase']);
+    Route::post('/customers/{id}/allow-contact', [CustomerController::class, 'allowContact']);
     Route::get('/sales', [SaleController::class, 'index']);
     Route::post('/sales', [SaleController::class, 'store']);
     Route::post('/sales/{id}/returns', [ReturnController::class, 'store']);
