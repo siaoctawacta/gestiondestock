@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordLink;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,7 +15,7 @@ class User extends Authenticatable
     use HasApiTokens, HasUuids, Notifiable;
 
     protected $fillable = [
-        'first_name', 'last_name', 'email', 'phone', 'password', 'role_id', 'store_id', 'is_active', 'last_login_at', 'deleted_at',
+        'first_name', 'last_name', 'email', 'phone', 'whatsapp_notifications', 'password', 'role_id', 'store_id', 'is_active', 'last_login_at', 'deleted_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -27,6 +28,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'whatsapp_notifications' => 'boolean',
             'last_login_at' => 'datetime',
             'deleted_at' => 'datetime',
         ];
@@ -51,6 +53,6 @@ class User extends Authenticatable
     /** Lien de réinitialisation : pointe vers la page /reset-password du frontend. */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new \App\Notifications\ResetPasswordLink($token));
+        $this->notify(new ResetPasswordLink($token));
     }
 }

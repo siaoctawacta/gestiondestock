@@ -25,7 +25,7 @@
     <li><span class="n">1</span>Bordereau de livraison<span class="d">ce qui est remis, à cocher à réception</span></li>
     <li><span class="n">2</span>Notes de version 1.0<span class="d">fonctionnalités, environnement, limites connues</span></li>
     <li><span class="n">3</span>Fiche de mise en service<span class="d">hébergement, adresses, comptes, sauvegarde</span></li>
-    <li><span class="n">4</span>Cahier de recette<span class="d">52 cas de test à dérouler avant l'ouverture</span></li>
+    <li><span class="n">4</span>Cahier de recette<span class="d">55 cas de test à dérouler avant l'ouverture</span></li>
     <li><span class="n">5</span>Fiche de suivi des anomalies<span class="d">relevé des écarts constatés</span></li>
     <li><span class="n">6</span>Procès-verbal de réception<span class="d">décision, réserves, signatures</span></li>
     <li><span class="n">7</span>Registre des comptes utilisateurs<span class="d">comptes créés à l'ouverture</span></li>
@@ -101,7 +101,7 @@
 <table>
   <thead><tr><th style="width:22%">Domaine</th><th>Ce que permet la version 1.0</th></tr></thead>
   <tbody>
-    <tr><td><b>Caisse</b></td><td>Ajout au panier par scan du code-barres (EAN13) ou recherche ; remise en % ou en XOF ; remise de plus de 15 % soumise à l'accord d'un superviseur (Responsable Boutique, Admin Boutique ou Super Admin) qui saisit lui-même ses identifiants ; paiement en espèces avec calcul de la monnaie, Mobile Money (Wave, Orange Money, MTN MoMo) ou carte ; ticket au format 80 mm ; numéro de ticket par boutique (ex. TK-AGB-000001). Totaux recalculés par le serveur.</td></tr>
+    <tr><td><b>Caisse</b></td><td>Ajout au panier par scan du code-barres (EAN13) ou recherche ; remise en % ou en XOF ; remise de plus de 15 % soumise à l'accord d'un superviseur (Responsable Boutique, Admin Boutique ou Super Admin) qui saisit lui-même ses identifiants ; paiement en espèces avec calcul de la monnaie, Mobile Money (Mixx by Yas, Moov Money) ou carte ; ticket au format 80 mm ; numéro de ticket par boutique (ex. TK-AGB-000001). Totaux recalculés par le serveur.</td></tr>
     <tr><td><b>Historique des ventes</b></td><td>Recherche par ticket, produit ou caissier, filtre par dates et mode de paiement, réimpression du ticket, export PDF et Excel. Un caissier ne voit que ses propres ventes.</td></tr>
     <tr><td><b>Catalogue</b></td><td>Produits avec SKU généré selon la catégorie, EAN13 contrôlé, prix d'achat HT, prix de vente TTC, TVA (18 % par défaut), marge et taux de marque, seuil minimum, photo, QR code ; catégories et fournisseurs. Un produit se désactive (il quitte la caisse, son historique reste).</td></tr>
     <tr><td><b>Stocks</b></td><td>État des stocks par boutique (OK, Faible, Rupture) ; entrées avec numéro de lot obligatoire, date de péremption et référence du bon de réception ; ajustements avec motif obligatoire (casse, vol, péremption, testeur, correction d'inventaire, autre) ; seuil d'alerte propre à chaque boutique ; journal des mouvements non modifiable, exportable. Le stock ne peut jamais devenir négatif.</td></tr>
@@ -109,7 +109,7 @@
     <tr><td><b>Déclarations de fin de journée</b></td><td>Saisie par le Chef de Pôle : montant théorique calculé, montant compté, dépenses, écart. Circuit brouillon → envoyé → validé ou rejeté avec motif. Une déclaration par boutique et par jour. Alerte aux administrateurs au-delà de 2 % d'écart.</td></tr>
     <tr><td><b>Tableaux de bord et rapports</b></td><td>Tableau de bord adapté à chaque rôle ; centre de reporting (ventes, stock et couverture, marges, performance des employés) sur 7, 30, 90 jours ou dates précises ; exports PDF et Excel.</td></tr>
     <tr><td><b>Administration</b></td><td>Boutiques, utilisateurs et six rôles (Super Admin, Admin Boutique, Responsable Boutique, Chef de Pôle, Caissier, Gestionnaire Stock) ; droits de chaque rôle réglables par le Super Admin, droits ajoutés ou retirés à une personne (par exemple Caissier + Gestionnaire Stock) ; désactivation et suppression logique des comptes ; protection du dernier Super Admin et de son propre compte.</td></tr>
-    <tr><td><b>Notifications et audit</b></td><td>Notifications dans l'application : rupture, stock faible, nouvel arrivage, transfert en transit ou réceptionné, nouvelle déclaration, écart de caisse, déclaration validée ou rejetée. Alertes de stock et arrivages envoyés aussi par email à la direction et aux Chefs de Pôle. Bilan de fin de journée chaque soir (notification, email et page « Bilan du jour ») : chiffre d'affaires, marge, ventes par boutique, meilleures ventes, ruptures, produits à réapprovisionner. Journal d'audit des actions sensibles (prix, comptes, boutiques, ajustements, remises de plus de 15 %, validations), non modifiable, exportable.</td></tr>
+    <tr><td><b>Notifications et audit</b></td><td>Notifications dans l'application : rupture, stock faible, nouvel arrivage, transfert en transit ou réceptionné, nouvelle déclaration, écart de caisse, déclaration validée ou rejetée. Alertes de stock et arrivages envoyés aussi par email à la direction et aux Chefs de Pôle. Bilan de fin de journée chaque soir (notification, email avec fichier Excel joint, page « Bilan du jour ») : chiffre d'affaires, marge, ventes par boutique, meilleures ventes, ruptures, produits à réapprovisionner. <b>WhatsApp</b> (API officielle de Meta) : bilan du soir avec le fichier Excel et ruptures de stock, pour les personnes dont la case « Recevoir sur WhatsApp » est cochée. Journal d'audit des actions sensibles (prix, comptes, boutiques, ajustements, remises de plus de 15 %, validations), non modifiable, exportable.</td></tr>
     <tr><td><b>Compte</b></td><td>Mot de passe oublié par email (lien valable une heure) ; modification du profil et du mot de passe ; liste des habilitations du rôle.</td></tr>
     <tr><td><b>Ergonomie</b></td><td>Interface en français, montants en XOF ; adaptée au PC, à la tablette et au téléphone ; thème clair ou sombre ; raccourcis clavier en caisse (<kbd>F2</kbd> recherche, <kbd>F9</kbd> encaisser).</td></tr>
   </tbody>
@@ -134,8 +134,9 @@
   <tbody>
     <tr><td>Connexion Internet indispensable</td><td>Pas de mode hors ligne : sans connexion, la caisse ne peut pas enregistrer de vente. Prévoir une connexion de secours (partage de connexion d'un téléphone).</td></tr>
     <tr><td>Une vente validée est définitive</td><td>Pas de modification, d'annulation ni de retour client dans l'application. Le responsable consigne et régularise (ajustement de stock avec motif).</td></tr>
-    <tr><td>Mobile Money et carte non reliés aux opérateurs</td><td>Le paiement se fait sur le téléphone ou le terminal ; le caissier valide la vente après confirmation. L'application n'interroge pas Wave, Orange Money, MTN MoMo ni la banque.</td></tr>
+    <tr><td>Mobile Money et carte non reliés aux opérateurs</td><td>Le paiement se fait sur le téléphone ou le terminal ; le caissier valide la vente après confirmation. L'application n'interroge pas Mixx by Yas, Moov Money ni la banque.</td></tr>
     <tr><td>Emails limités au mot de passe oublié, aux alertes de stock et au bilan du soir</td><td>Les écarts de caisse et les transferts expédiés restent visibles dans l'application seulement. Le bilan du soir nécessite la tâche planifiée décrite dans le Guide technique (8.7).</td></tr>
+    <tr><td>WhatsApp : configuration Meta et coût</td><td>WhatsApp nécessite un compte Meta Business, un numéro dédié et deux modèles de message validés par Meta (Guide technique, 8.8). Chaque message est facturé par Meta. Le message WhatsApp du bilan est un résumé d'une ligne avec le fichier Excel ; le détail complet est dans l'email et dans l'application. Seules les ruptures de stock partent sur WhatsApp (pas les stocks faibles ni les arrivages).</td></tr>
     <tr><td>Sauvegardes manuelles</td><td>La base s'exporte depuis phpMyAdmin et les images depuis le gestionnaire de fichiers (Guide technique, exploitation courante). Prévoir une personne responsable et un calendrier.</td></tr>
     <tr><td>Données de formation locales</td><td>Sur le site de formation, les données fictives sont conservées dans le navigateur de chaque poste : elles ne sont pas partagées entre postes et disparaissent si l'on vide le navigateur.</td></tr>
     <tr><td>Catégorie d'un produit figée</td><td>La catégorie détermine le SKU et ne peut plus être changée après la création : en cas d'erreur, désactiver le produit et en créer un nouveau.</td></tr>
@@ -221,7 +222,7 @@
 <!-- ===================================================== 4 -->
 <span class="chapter-no">Chapitre 4</span>
 <h1 class="chapter">Cahier de recette</h1>
-<p class="lead">52 vérifications à dérouler sur l'application installée, avant de l'ouvrir au personnel. Chaque cas indique le rôle à utiliser, l'action et le résultat attendu.</p>
+<p class="lead">55 vérifications à dérouler sur l'application installée, avant de l'ouvrir au personnel. Chaque cas indique le rôle à utiliser, l'action et le résultat attendu.</p>
 
 <h2>Préparer la recette</h2>
 <p>La recette se fait sur la production, avec des comptes et des produits de test. Deux façons de procéder :</p>
@@ -259,7 +260,7 @@
     <tr><td class="no">13</td><td>CA</td><td>Augmenter la quantité au-delà du stock disponible.</td><td>Impossible : la quantité est plafonnée au stock ; un produit en rupture est grisé.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">14</td><td>CA</td><td>Vente de 2 articles en espèces, montant remis supérieur au total.</td><td>Monnaie à rendre exacte ; validation impossible si le montant reçu est insuffisant ; stock diminué aussitôt.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">15</td><td>CA</td><td>Imprimer le ticket de la vente.</td><td>Ticket 80 mm : logo, articles, TVA, coordonnées de la boutique, numéro TK-… de la boutique.</td><td class="okko"></td><td class="obs"></td></tr>
-    <tr><td class="no">16</td><td>CA</td><td>Vente payée en Mobile Money (Wave), puis une vente par carte.</td><td>Opérateur demandé ; ventes enregistrées avec le bon mode de paiement.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">16</td><td>CA</td><td>Vente payée en Mobile Money (Moov Money), puis une vente par carte.</td><td>Opérateur demandé ; ventes enregistrées avec le bon mode de paiement.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">17</td><td>CA</td><td>Remise de 10 % sur le panier, encaisser.</td><td>Total recalculé ; aucune validation superviseur demandée.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">18</td><td>CA + RB</td><td>Remise de 20 %, encaisser ; le Responsable saisit d'abord un mauvais mot de passe, puis le bon.</td><td>Validation superviseur exigée ; refus avec le mauvais mot de passe ; vente validée ensuite.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">19</td><td>CA</td><td>Avec un panier en cours, recharger la page.</td><td>Le panier est retrouvé sur le même poste.</td><td class="okko"></td><td class="obs"></td></tr>
@@ -316,6 +317,11 @@
     <tr><td class="no">50</td><td>SA</td><td>Rôles et droits : décocher « Historique des ventes » pour le rôle Caissier, enregistrer ; se connecter en Caissier ; revenir et cliquer « Défaut ».</td><td>Le menu Historique ventes disparaît pour les caissiers puis revient ; le journal d'audit trace les deux modifications.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">51</td><td>SA + CA</td><td>Fiche d'un caissier → Droits individuels → « Ajouter les droits d'un rôle… » Gestionnaire Stock → Enregistrer les droits ; se connecter avec ce caissier, faire une entrée de stock dans sa boutique.</td><td>Pastille « droits personnalisés » ; menus Stocks, Transferts et Mouvements visibles pour lui seul ; entrée acceptée dans sa boutique, refusée dans l'autre.</td><td class="okko"></td><td class="obs"></td></tr>
     <tr><td class="no">52</td><td>SA</td><td>Tenter de cocher « Journal d'audit » pour un autre rôle ; changer le rôle du caissier de 51 sans cocher « Conserver les droits individuels ».</td><td>Case verrouillée (cadenas) ; droits individuels effacés et inscrits au journal d'audit.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>WhatsApp et fichier Excel du bilan</b> (après la configuration Meta du Guide technique, 8.8)</td></tr>
+    <tr><td class="no">53</td><td>SA</td><td>Paramètres → WhatsApp : vérifier « Configuré », puis « Envoyer un message WhatsApp de test ».</td><td>Message « Hello World » reçu sur le téléphone de la fiche du Super Admin.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">54</td><td>SA + CA</td><td>Cocher « Recevoir sur WhatsApp » sur la fiche du Super Admin ; en caisse, vendre la dernière unité d'un produit.</td><td>La vente se termine normalement ; message « Rupture de stock : … » reçu sur WhatsApp.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">55</td><td>SA</td><td>Lancer <code>php artisan mm:daily-summary --force</code> (ou attendre 21 h).</td><td>Email du bilan avec <code>Bilan-AAAA-MM-JJ.xlsx</code> joint ; message WhatsApp avec le même fichier ; le fichier s'ouvre dans Excel avec les onglets Résumé, Par boutique, Meilleures ventes, À réapprovisionner, Ruptures et stocks faibles.</td><td class="okko"></td><td class="obs"></td></tr>
   </tbody>
 </table>
 
@@ -324,7 +330,7 @@
   <tbody>
     <tr><td class="l">Dates de la recette</td><td class="v"></td></tr>
     <tr><td class="l">Méthode choisie</td><td class="v"><span class="cb"></span>A. recette puis remise à zéro &nbsp; <span class="cb"></span>B. boutique de test</td></tr>
-    <tr><td class="l">Cas OK / cas KO</td><td class="v">………… OK &nbsp;&nbsp; ………… KO sur 52</td></tr>
+    <tr><td class="l">Cas OK / cas KO</td><td class="v">………… OK &nbsp;&nbsp; ………… KO sur 55</td></tr>
     <tr><td class="l">Données de test supprimées ou base réinitialisée</td><td class="v"><span class="cb"></span>oui, le ……………………</td></tr>
   </tbody>
 </table>
@@ -376,7 +382,7 @@
 
 <h2>Objet</h2>
 <p>Réception de l'application <b>MM Cosmétiques Stock Pro, version 1.0</b>, installée à l'adresse <code>https://stockpro.mmconsultingtg.com</code> sur l'hébergement LWS du client, avec sa version de formation et sa documentation, telles que décrites au bordereau de livraison (chapitre 1).</p>
-<p>La recette a été réalisée du …………………… au …………………… selon le cahier de recette (chapitre 4) : ………… cas conformes sur 52. Les anomalies relevées figurent dans la fiche de suivi (chapitre 5).</p>
+<p>La recette a été réalisée du …………………… au …………………… selon le cahier de recette (chapitre 4) : ………… cas conformes sur 55. Les anomalies relevées figurent dans la fiche de suivi (chapitre 5).</p>
 
 <h2>Décision</h2>
 <ul class="check">

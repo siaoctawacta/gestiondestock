@@ -8,6 +8,7 @@ use App\Models\StockMovement;
 use App\Models\Store;
 use App\Support\Notify;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 /**
  * Seul point d'écriture des quantités en stock. À appeler dans une transaction :
@@ -26,7 +27,7 @@ class StockService
         ?string $reference = null,
     ): void {
         InventoryItem::query()->insertOrIgnore([
-            'id' => (string) \Illuminate\Support\Str::uuid7(),
+            'id' => (string) Str::uuid7(),
             'store_id' => $storeId,
             'product_id' => $productId,
             'quantity' => 0,
@@ -90,7 +91,7 @@ class StockService
 
         if ($after === 0 && $before > 0) {
             Notify::send('out_of_stock', 'critical', 'Rupture de stock', "{$product->name} est épuisé à {$store->name}.",
-                $store->id, Notify::ALL_ROLES, null, Notify::MAIL_ROLES, '/inventory?filter=out');
+                $store->id, Notify::ALL_ROLES, null, Notify::MAIL_ROLES, '/inventory?filter=out', ['product' => $product->name, 'store' => $store->name]);
         } elseif ($after <= $min && $before > $min) {
             Notify::send('low_stock', 'warning', 'Stock faible', "{$product->name} : {$after} unité(s) restante(s) à {$store->name} (seuil : {$min}).",
                 $store->id, Notify::ALL_ROLES, null, Notify::MAIL_ROLES, '/inventory?filter=alert');

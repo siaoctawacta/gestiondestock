@@ -497,6 +497,14 @@ export const demoApi: DataApi = {
     commit('users', 'audit_logs')
     return delay(strip(u))
   },
+  async getWhatsAppStatus() {
+    guard(me(), 'users.manage')
+    return { enabled: false }
+  },
+  async sendWhatsAppTest(): Promise<{ sent_to: string }> {
+    guard(me(), 'users.manage')
+    throw new Error('Non disponible en mode démo : WhatsApp fonctionne avec le serveur Laravel une fois Meta configuré.')
+  },
 
   /* ---------------- Référentiels ---------------- */
   async listCategories() {
@@ -752,6 +760,8 @@ export const demoApi: DataApi = {
     const map = new Map(db.products.map((p) => [p.id, p]))
     const t = computeSaleTotals(input.items, map, input.discount_amount)
     if (!t.items.length) throw new Error('Le panier est vide.')
+    if (input.payments.some((p) => p.method === 'mobile_money' && p.provider && !['mixx', 'moov'].includes(p.provider)))
+      throw new Error('Opérateur Mobile Money non reconnu : Mixx by Yas ou Moov Money.')
     const pct = discountPercent(t.subtotal, t.discount_amount)
     if (pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user, 'discount.approve')) {
       const sup = db.users.find((u) => u.id === input.supervisor_id)

@@ -29,7 +29,7 @@
     <li><span class="n">5</span>Installer les fichiers<span class="d">remplacer le Laravel d'exemple, fichier .env</span></li>
     <li><span class="n">6</span>Installer la base et le premier compte<span class="d">commandes artisan</span></li>
     <li><span class="n">7</span>Mise en service<span class="d">liste de contrôle</span></li>
-    <li><span class="n">8</span>Exploitation courante<span class="d">mises à jour, sauvegardes, journaux, alertes et bilan du soir</span></li>
+    <li><span class="n">8</span>Exploitation courante<span class="d">mises à jour, sauvegardes, journaux, alertes, bilan du soir, WhatsApp</span></li>
     <li><span class="n">9</span>Site de formation<span class="d">l'application en mode démo, sur un sous-domaine à part</span></li>
     <li><span class="n">10</span>Sécurité<span class="d">secrets, accès, bonnes pratiques</span></li>
     <li><span class="n">11</span>Référence technique<span class="d">code, données, API, règles métier, configuration</span></li>
@@ -385,7 +385,7 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
     <tr><td>Super Admin oublié ou bloqué</td><td><code>php artisan mm:create-admin email --first=… --last=…</code> (crée le compte ou redéfinit son mot de passe)</td></tr>
     <tr><td>Prise en compte d'une modification du <code>.env</code></td><td><code>php artisan optimize</code></td></tr>
     <tr><td>Maintenance</td><td><code>php artisan down</code> / <code>php artisan up</code></td></tr>
-    <tr><td>Renvoyer le bilan d'un jour</td><td><code>php artisan mm:daily-summary --date=2026-12-09 --force</code> (<code>--no-mail</code> : notification seule)</td></tr>
+    <tr><td>Renvoyer le bilan d'un jour</td><td><code>php artisan mm:daily-summary --date=2026-12-09 --force</code> (<code>--no-mail</code> : sans email ; <code>--no-whatsapp</code> : sans WhatsApp)</td></tr>
     <tr><td>État des migrations</td><td><code>php artisan migrate:status</code></td></tr>
   </tbody>
 </table>
@@ -417,9 +417,10 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
   <tbody>
     <tr><td>Rupture de stock, stock faible</td><td>Toute l'équipe de la boutique concernée, la direction et le Gestionnaire Stock</td><td>Super Admin, Admin Boutique et Chef de Pôle de la boutique</td></tr>
     <tr><td>Nouvel arrivage (entrée de stock), retour en stock, transfert réceptionné</td><td>Idem</td><td>Idem</td></tr>
-    <tr><td>Bilan de fin de journée</td><td>Super Admin (tout le réseau) et Admin Boutique (ses boutiques)</td><td>Idem, chaque soir</td></tr>
+    <tr><td>Bilan de fin de journée</td><td>Super Admin (tout le réseau) et Admin Boutique (ses boutiques)</td><td>Idem, chaque soir, avec le fichier Excel du bilan en pièce jointe</td></tr>
   </tbody>
 </table>
+<p>Les ruptures de stock et le bilan du soir peuvent aussi partir <b>sur WhatsApp</b> (8.8).</p>
 <p>Les emails partent par la boîte configurée en 4.4, uniquement si l'opération a réussi. Un échec d'envoi n'empêche jamais une vente ou une entrée de stock : il est noté dans <code>storage/logs/</code>.</p>
 
 <h3>Déclencher le bilan chaque soir</h3>
@@ -434,6 +435,63 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
 <p>Pour tester tout de suite, ouvrez l'adresse ci-dessus dans un navigateur : la réponse <code>{"status":"ok","message":"Bilan du … envoyé : CA …"}</code> confirme l'envoi. Le bilan reste consultable à tout moment dans l'application, menu <b>Pilotage → Bilan du jour</b>, pour n'importe quelle date.</p>
 <div class="box info"><span class="t">Réglages facultatifs du <code>.env</code></span>
 <code>MM_ALERT_MAIL_TYPES</code> : alertes envoyées par email (<code>out_of_stock,low_stock,stock_in</code> ; vide = aucun email d'alerte). <code>MM_DAILY_SUMMARY_TIME</code> : heure du bilan pour <code>schedule:run</code> (<code>21:00</code>). <code>MM_DAILY_SUMMARY_ROLES</code> : destinataires (<code>super_admin,store_admin</code>). <code>MM_DAILY_SUMMARY_MAIL</code> : <code>false</code> pour la notification seule. Après modification : <code>php artisan optimize</code>.
+</div>
+
+
+<h2>8.8 Notifications WhatsApp</h2>
+<p>Chaque soir, les personnes dont la case <b>« Recevoir sur WhatsApp »</b> est cochée (fiche utilisateur, Super Admin seulement) reçoivent sur WhatsApp le résumé du bilan <b>avec le fichier Excel</b> <code>Bilan-AAAA-MM-JJ.xlsx</code> en pièce jointe, et chaque rupture de stock de leurs boutiques. La case est cochée d'office pour les Super Admin qui avaient un téléphone dans leur fiche. Le numéro utilisé est le champ <b>Téléphone</b> de la fiche (un numéro à 8 chiffres reçoit l'indicatif +228).</p>
+<p>L'application passe par la voie officielle : l'<b>API WhatsApp Cloud de Meta</b>. La configuration se fait une fois, en environ une heure, plus 1 à 2 jours de validation des modèles de message par Meta.</p>
+<div class="box warn"><span class="t">Avant de commencer</span>
+Prévoir un <b>numéro de téléphone dédié</b> à l'application, capable de recevoir un SMS ou un appel, et qui <b>n'est pas déjà utilisé</b> dans l'application WhatsApp ou WhatsApp Business (sinon, supprimer d'abord ce compte WhatsApp du téléphone). Prévoir aussi une carte bancaire : Meta facture chaque message « Utilitaire » à l'unité, selon le pays du destinataire.
+</div>
+
+<h3>Étape 1 — Compte Meta Business et application</h3>
+<ol class="steps">
+  <li>Sur <code>business.facebook.com</code>, créer le portefeuille d'entreprise <b>MM Cosmétiques</b> (connexion avec un compte Facebook de la direction).</li>
+  <li>Sur <code>developers.facebook.com</code>, menu <b>Mes apps → Créer une app</b>, type <b>Entreprise</b> (ou cas d'usage « Se connecter avec les clients via WhatsApp »), puis rattacher l'app au portefeuille.</li>
+  <li>Dans l'app, ajouter le produit <b>WhatsApp</b>. Meta crée un compte WhatsApp Business et un numéro de test.</li>
+</ol>
+
+<h3>Étape 2 — Numéro d'envoi</h3>
+<ol class="steps">
+  <li>Menu <b>WhatsApp → Configuration de l'API</b> (API Setup) : <b>Ajouter un numéro de téléphone</b>, saisir le nom affiché « MM Cosmétiques » et le numéro dédié, valider le code reçu par SMS ou appel.</li>
+  <li>Noter l'<b>Identifiant du numéro de téléphone</b> (Phone number ID) affiché pour ce numéro : c'est <code>WHATSAPP_PHONE_NUMBER_ID</code>.</li>
+  <li>Dans le <b>WhatsApp Manager</b>, rubrique <b>Paiements</b>, ajouter le moyen de paiement.</li>
+</ol>
+
+<h3>Étape 3 — Jeton permanent</h3>
+<ol class="steps">
+  <li>Dans <b>Paramètres de l'entreprise → Utilisateurs → Utilisateurs système</b>, ajouter un utilisateur système « stockpro », rôle <b>Administrateur</b>.</li>
+  <li><b>Attribuer des éléments</b> : l'app (contrôle total) et le compte WhatsApp (contrôle total).</li>
+  <li><b>Générer un jeton</b> : choisir l'app, expiration <b>Jamais</b>, autorisations <code>whatsapp_business_messaging</code> et <code>whatsapp_business_management</code>. Copier le jeton : c'est <code>WHATSAPP_TOKEN</code>. Il ne s'affiche qu'une fois ; le conserver comme un mot de passe.</li>
+</ol>
+
+<h3>Étape 4 — Modèles de message</h3>
+<p>Dans le <b>WhatsApp Manager → Modèles de message → Créer un modèle</b>, créer les deux modèles ci-dessous, catégorie <b>Utilitaire</b>, langue <b>Français</b>. Les noms doivent être <b>exactement</b> ceux-ci. Recopier le texte tel quel ; Meta demande un exemple pour chaque variable.</p>
+<table>
+  <thead><tr><th style="width:22%">Nom</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td><code>mm_bilan_jour</code></td><td><b>En-tête : Document</b> (exemple : le fichier Excel exporté depuis Pilotage → Bilan du jour ; si Meta n'accepte qu'un PDF comme exemple, joindre un PDF quelconque, l'exemple sert seulement à la validation).<br><b>Corps</b> : <code>Bilan MM Cosmétiques du {{1}} ({{2}}) : chiffre d'affaires {{3}}, {{4}} vente(s), marge {{5}}, {{6}} rupture(s), {{7}} produit(s) à réapprovisionner. Détail : {{8}}</code><br>Exemples : 10/12/2026 · Tout le réseau · 250 000 FCFA · 42 · 61 000 FCFA · 3 · 5 · https://stockpro.mmconsultingtg.com/daily-summary?date=2026-12-10</td></tr>
+    <tr><td><code>mm_rupture_stock</code></td><td><b>Corps</b> : <code>Rupture de stock : {{1}} est épuisé à {{2}}. Voir les stocks : {{3}}</code><br>Exemples : Crème éclaircissante 250 ml · Boutique Agbalépédo · https://stockpro.mmconsultingtg.com/inventory?filter=out</td></tr>
+  </tbody>
+</table>
+<p>Le message de test utilise le modèle <code>hello_world</code> que Meta fournit avec chaque compte (en anglais).</p>
+
+<h3>Étape 5 — Réglages du serveur et essai</h3>
+<pre># Dans le fichier .env (chapitre 5.2), puis enregistrer
+WHATSAPP_TOKEN=le_jeton_permanent
+WHATSAPP_PHONE_NUMBER_ID=123456789012345
+# Puis, dans le terminal :
+cd ~/htdocs/stockpro.mmconsultingtg.com
+php artisan migrate --force
+php artisan optimize</pre>
+<ol class="steps">
+  <li>Dans l'application, <b>Paramètres → WhatsApp</b> doit afficher <b>Configuré</b>. Vérifier que votre fiche a un numéro, puis cliquer sur <b>Envoyer un message WhatsApp de test</b> : le message « Hello World » arrive sur votre téléphone.</li>
+  <li>Dans <b>Administration → Utilisateurs</b>, cocher <b>Recevoir sur WhatsApp</b> pour chaque destinataire (le patron, et éventuellement un Admin Boutique ou un Chef de Pôle : chacun reçoit les chiffres de ses boutiques).</li>
+  <li>Une fois les modèles validés par Meta, tester le bilan : <code>php artisan mm:daily-summary --force</code>. La dernière ligne indique « WhatsApp : <i>n</i> » (nombre de messages acceptés par Meta).</li>
+</ol>
+<div class="box info"><span class="t">Fiabilité</span>
+Une panne de WhatsApp n'empêche jamais une vente : le message part après la réponse à la caisse, Meta a 5 secondes pour répondre, et après une première panne l'application n'insiste pas. « Après la réponse » suppose que PHP tourne en mode <b>PHP-FPM</b> (ou LiteSpeed) : le vérifier dans LWS Panel, rubrique de configuration PHP. Dans un autre mode, une vente qui épuise un produit peut attendre jusqu'à 5 secondes quand Meta ne répond pas. Une case cochée sans numéro valide est signalée dans <code>storage/logs/</code>. Le soir, les emails partent <b>avant</b> les messages WhatsApp. Chaque échec est noté dans <code>storage/logs/</code>, sans le jeton. Réglages facultatifs : <code>WHATSAPP_TEMPLATE_SUMMARY</code>, <code>WHATSAPP_TEMPLATE_OUT_OF_STOCK</code> (autres noms de modèles), <code>WHATSAPP_LANG</code> (<code>fr</code>), <code>WHATSAPP_DEFAULT_COUNTRY</code> (<code>228</code>), <code>WHATSAPP_API_VERSION</code> (<code>v21.0</code>). Option <code>--no-whatsapp</code> de <code>mm:daily-summary</code> : pas de WhatsApp pour cet envoi.
 </div>
 
 <!-- ===================================================== 9 -->
@@ -571,6 +629,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Transferts</td><td><code>GET</code> et <code>POST /transfers</code> ; <code>POST /transfers/{id}/receive</code>, <code>/transfers/{id}/cancel</code></td></tr>
     <tr><td>Ventes</td><td><code>GET</code> et <code>POST /sales</code></td></tr>
     <tr><td>Déclarations</td><td><code>GET /daily-reports</code>, <code>/daily-reports/theoretical</code> ; <code>POST /daily-reports</code>, <code>/{id}/submit</code>, <code>/{id}/validate</code>, <code>/{id}/reject</code></td></tr>
+    <tr><td>WhatsApp (Super Admin)</td><td><code>GET /whatsapp/status</code> (configuré ou non) ; <code>POST /whatsapp/test</code> (message de test au téléphone du Super Admin connecté, 5 par minute)</td></tr>
     <tr><td>Tâche planifiée</td><td><code>GET /cron/daily-summary?key=…</code> (sans jeton, clé <code>MM_CRON_KEY</code> obligatoire, 5 appels par minute)</td></tr>
     <tr><td>Rôles et droits</td><td><code>GET /permissions</code> ; <code>PUT /roles/{role}/permissions</code> ; <code>POST /roles/{role}/permissions/reset</code> ; <code>PUT /users/{id}/permissions</code> (Super Admin)</td></tr>
     <tr><td>Alertes, audit</td><td><code>GET /notifications</code> ; <code>POST /notifications/read-all</code>, <code>/notifications/{id}/read</code> ; <code>GET /audit-logs</code></td></tr>
@@ -606,6 +665,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td><code>SESSION_DRIVER</code>, <code>CACHE_STORE</code>, <code>QUEUE_CONNECTION</code></td><td><code>database</code>, <code>database</code>, <code>sync</code> (aucun service supplémentaire requis)</td></tr>
     <tr><td><code>MM_CRON_KEY</code></td><td>Clé secrète de l'adresse <code>/api/cron/daily-summary</code> (48 caractères conseillés)</td></tr>
     <tr><td><code>MM_ALERT_MAIL_TYPES</code>, <code>MM_DAILY_SUMMARY_*</code></td><td>Emails d'alerte et bilan du soir (8.7)</td></tr>
+    <tr><td><code>WHATSAPP_TOKEN</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code></td><td>Jeton permanent et identifiant du numéro Meta (8.8) ; vides = WhatsApp désactivé. Autres réglages <code>WHATSAPP_*</code> facultatifs</td></tr>
     <tr><td><code>MAIL_*</code></td><td>Boîte d'envoi des emails (mot de passe oublié, alertes, bilan) : <code>MAIL_HOST</code>, <code>MAIL_PORT</code> 465, <code>MAIL_SCHEME</code> smtps, identifiant, mot de passe, expéditeur</td></tr>
   </tbody>
 </table>
@@ -635,6 +695,9 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Images produits non affichées</td><td>Droits d'écriture ou <code>APP_URL</code> erroné</td><td><code>chmod -R 775 public/uploads</code> ; vérifier <code>APP_URL</code></td></tr>
     <tr><td>Pas de bilan le soir</td><td>Tâche planifiée absente, ou clé de l'adresse différente de <code>MM_CRON_KEY</code> (réponse 404)</td><td>Vérifier la tâche (8.7) ; ouvrir l'adresse dans un navigateur ; <code>php artisan optimize</code> après modification du <code>.env</code></td></tr>
     <tr><td>Emails non reçus</td><td>Identifiants SMTP, port, spam</td><td>Tester la boîte dans le Webmail ; vérifier <code>MAIL_*</code> puis <code>php artisan optimize</code></td></tr>
+    <tr><td>Paramètres → WhatsApp : « Non configuré »</td><td><code>WHATSAPP_TOKEN</code> ou <code>WHATSAPP_PHONE_NUMBER_ID</code> vide, ou configuration en cache</td><td>Compléter le <code>.env</code> (8.8) puis <code>php artisan optimize</code></td></tr>
+    <tr><td>Test WhatsApp : « Meta a refusé l'envoi »</td><td>Jeton expiré ou sans les autorisations, numéro du destinataire non autorisé (numéro de test Meta), moyen de paiement absent</td><td>Lire le motif dans <code>storage/logs/</code> ; refaire l'étape 3 de 8.8 (expiration « Jamais ») ; utiliser le numéro dédié ajouté à l'étape 2</td></tr>
+    <tr><td>Bilan WhatsApp non reçu alors que le test fonctionne</td><td>Modèle <code>mm_bilan_jour</code> pas encore validé, nom ou langue différents, case non cochée, fiche sans téléphone</td><td>Vérifier le statut du modèle dans le WhatsApp Manager ; vérifier la fiche ; relancer <code>php artisan mm:daily-summary --force</code></td></tr>
     <tr><td>« Session expirée » fréquente</td><td>Durée de connexion courte</td><td>Augmenter <code>TOKEN_DAYS</code></td></tr>
     <tr><td>Modification du <code>.env</code> sans effet</td><td>Configuration en cache</td><td><code>php artisan optimize</code></td></tr>
   </tbody>

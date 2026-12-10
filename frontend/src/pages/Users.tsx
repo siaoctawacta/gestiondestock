@@ -270,6 +270,24 @@ function UserForm({ initial, onClose }: { initial: UserInput; onClose: () => voi
           <Field label={u.id ? 'Nouveau mot de passe (optionnel)' : 'Mot de passe initial *'} hint="8 caractères minimum" className="sm:col-span-2">
             <Input type="password" value={u.password ?? ''} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" required={!u.id} minLength={8} />
           </Field>
+          {me.role === 'super_admin' && api.mode !== 'supabase' && (
+            <div className="sm:col-span-2">
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4"
+                  checked={!!u.whatsapp_notifications}
+                  onChange={(e) => set('whatsapp_notifications', e.target.checked)}
+                />
+                <span>
+                  <b>Recevoir sur WhatsApp</b> le bilan du soir (avec le fichier Excel) et les ruptures de stock
+                </span>
+              </label>
+              {u.whatsapp_notifications && !u.phone?.trim() && (
+                <p className="ml-6 mt-1 text-xs text-amber-700 dark:text-amber-300">Ajoutez un numéro de téléphone : sans lui, rien ne sera envoyé.</p>
+              )}
+            </div>
+          )}
           {roleChanged && overrideCount > 0 && (
             <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2 dark:bg-amber-500/10 dark:text-amber-200">
               <input

@@ -62,6 +62,12 @@ export function usePermissionMatrix() {
   return useQuery({ queryKey: qk.permissions, queryFn: api.getPermissions, enabled: can(user, 'roles.manage') })
 }
 
+/** WhatsApp configuré sur le serveur (Super Admin). */
+export function useWhatsAppStatus() {
+  const user = useAuth((s) => s.user)
+  return useQuery({ queryKey: ['whatsapp-status'], queryFn: api.getWhatsAppStatus, enabled: can(user, 'users.manage') && api.mode !== 'supabase' })
+}
+
 export function useInventory() {
   const user = useAuth((s) => s.user)
   return useQuery({

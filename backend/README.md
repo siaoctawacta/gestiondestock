@@ -77,4 +77,11 @@ routes/api.php            toutes les routes, préfixe /api
 
 - `App\Support\Notify` crée la notification (table `app_notifications`, filtrée par rôle et boutique) et, pour les types de `MM_ALERT_MAIL_TYPES` (`out_of_stock,low_stock,stock_in`), envoie un email à Super Admin, Admin Boutique et Chef de Pôle de la boutique, **après** validation de la transaction. Un échec d'envoi est journalisé sans faire échouer l'opération.
 - Ruptures et stocks faibles (`StockService`), entrées de stock et transferts réceptionnés (`TransferService`) sont notifiés à toute l'équipe de la boutique.
-- `php artisan mm:daily-summary [--date=] [--force] [--no-mail]` : bilan du jour (CA, ventes, marge, comparaisons, boutiques, top produits et vendeurs, ruptures, réapprovisionnement à 7 jours de couverture, arrivages, pertes, transferts, déclarations) envoyé une seule fois par jour aux rôles `MM_DAILY_SUMMARY_ROLES`. Planifié dans `routes/console.php` à `MM_DAILY_SUMMARY_TIME` (21:00) pour `schedule:run`, ou appelé par l'adresse `/api/cron/daily-summary`.
+- `php artisan mm:daily-summary [--date=] [--force] [--no-mail] [--no-whatsapp]` : bilan du jour (CA, ventes, marge, comparaisons, boutiques, top produits et vendeurs, ruptures, réapprovisionnement à 7 jours de couverture, arrivages, pertes, transferts, déclarations) envoyé une seule fois par jour aux rôles `MM_DAILY_SUMMARY_ROLES`. Planifié dans `routes/console.php` à `MM_DAILY_SUMMARY_TIME` (21:00) pour `schedule:run`, ou appelé par l'adresse `/api/cron/daily-summary`. L'email porte le fichier Excel du bilan (`App\Services\DailySummaryExcel`, écrivain `App\Support\Xlsx` sans dépendance).
+
+## WhatsApp
+
+- `App\Support\WhatsApp` appelle l'API Cloud de Meta (modèles validés) : délais 3 s / 5 s, disjoncteur par requête, aucune exception remontée, jeton jamais journalisé. Actif si `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` sont renseignés.
+- Destinataires : comptes actifs avec `users.whatsapp_notifications` (case réglée par le Super Admin), un téléphone valide et la boutique dans leur périmètre. Indépendant des réglages email.
+- Ruptures : modèle `mm_rupture_stock`, envoyé après commit et après la réponse HTTP (`defer()`). Bilan : modèle `mm_bilan_jour` avec en-tête document (fichier Excel téléversé via `/media`), envoyé après les emails, un fichier par périmètre.
+- `GET /api/whatsapp/status`, `POST /api/whatsapp/test` (Super Admin). Mise en place côté Meta : Guide technique, 8.8.

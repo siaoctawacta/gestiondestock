@@ -48,6 +48,9 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   card: 'Carte bancaire',
 }
 export const PROVIDER_LABELS: Record<string, string> = {
+  mixx: 'Mixx by Yas',
+  moov: 'Moov Money',
+  // Anciennes ventes
   wave: 'Wave',
   orange_money: 'Orange Money',
   mtn: 'MTN MoMo',

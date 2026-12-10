@@ -26,8 +26,9 @@ final class Notify
     /**
      * @param  array<string>|null  $roles  rôles qui voient la notification (null = tous)
      * @param  array<string>  $mailRoles  rôles qui la reçoivent aussi par email (si l'envoi est activé pour ce type)
+     * @param  array{product?: string, store?: string}  $whatsapp  variables du modèle WhatsApp (rupture)
      */
-    public static function send(string $type, string $severity, string $title, string $message, ?string $storeId, ?array $roles, ?string $userId = null, array $mailRoles = [], ?string $link = null): void
+    public static function send(string $type, string $severity, string $title, string $message, ?string $storeId, ?array $roles, ?string $userId = null, array $mailRoles = [], ?string $link = null, array $whatsapp = []): void
     {
         AppNotification::create([
             'type' => $type,
@@ -44,6 +45,59 @@ final class Notify
             // et une panne du serveur d'emails ne bloque jamais une vente ou une réception.
             DB::afterCommit(fn () => self::mail(self::recipients($mailRoles, $storeId), new AlertMail($title, $message, $severity, $link)));
         }
+
+        // WhatsApp : ruptures seulement, indépendant des réglages email. Après validation de la transaction,
+        // puis après l'envoi de la réponse au navigateur : une vente n'attend jamais Meta.
+        if ($type === 'out_of_stock' && app(WhatsApp::class)->enabled()) {
+            $params = [$whatsapp['product'] ?? $title, $whatsapp['store'] ?? '', self::url($link ?? '/')];
+            DB::afterCommit(fn () => defer(fn () => self::whatsapp((string) config('mm.whatsapp.templates.out_of_stock'), $params, $storeId)));
+        }
+    }
+
+    /**
+     * Comptes ayant coché « Recevoir sur WhatsApp », actifs, avec un numéro valide et la boutique dans leur périmètre.
+     *
+     * @return Collection<int, User>
+     */
+    public static function whatsappRecipients(?string $storeId): Collection
+    {
+        return User::query()
+            ->where('whatsapp_notifications', true)
+            ->where('is_active', true)
+            ->whereNull('deleted_at')
+            ->get()
+            ->filter(fn (User $u) => $storeId === null || Permissions::inScope($u, $storeId))
+            ->filter(function (User $u) {
+                if (WhatsApp::normalize($u->phone) !== null) {
+                    return true;
+                }
+                // Case cochée mais numéro absent ou invalide : on le signale (sans le numéro) pour le dépannage
+                try {
+                    Log::warning("WhatsApp : compte {$u->id} ({$u->email}) sans numéro de téléphone valide, message non envoyé.");
+                } catch (\Throwable) {
+                }
+
+                return false;
+            })
+            ->values();
+    }
+
+    /** Envoie un modèle WhatsApp aux destinataires concernés ; renvoie le nombre de messages acceptés par Meta. */
+    public static function whatsapp(string $template, array $params, ?string $storeId): int
+    {
+        $wa = app(WhatsApp::class);
+        $sent = 0;
+        foreach (self::whatsappRecipients($storeId) as $u) {
+            $sent += $wa->sendTemplate((string) WhatsApp::normalize($u->phone), $template, $params) ? 1 : 0;
+        }
+
+        return $sent;
+    }
+
+    /** Adresse complète d'une page du frontend. */
+    public static function url(string $path): string
+    {
+        return rtrim((string) config('mm.frontend_url'), '/').$path;
     }
 
     /**

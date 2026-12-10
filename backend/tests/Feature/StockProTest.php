@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\InventoryItem;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\User;
 use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -75,6 +76,21 @@ class StockProTest extends TestCase
             'supervisor_id' => $supervisor,
             'payments' => [['method' => 'cash', 'amount' => $total, 'amount_received' => $total, 'change_given' => 0]],
         ]);
+    }
+
+    public function test_mobile_money_operators_are_mixx_by_yas_and_moov_money(): void
+    {
+        $p = $this->product(0);
+        $pay = fn (string $provider) => $this->postJson('/api/sales', [
+            'store_id' => $this->agb->id, 'items' => [['product_id' => $p->id, 'quantity' => 1]], 'discount_amount' => 0,
+            'payments' => [['method' => 'mobile_money', 'provider' => $provider, 'amount' => $p->selling_price]],
+        ]);
+        $this->as('caisseagb');
+        $pay('mixx')->assertCreated()->assertJsonPath('payments.0.provider', 'mixx');
+        $pay('moov')->assertCreated()->assertJsonPath('payments.0.provider', 'moov');
+        foreach (['wave', 'orange_money', 'mtn'] as $old) {
+            $pay($old)->assertStatus(422);
+        }
     }
 
     /* ------------------------------------------------------------ Authentification */
@@ -306,12 +322,12 @@ class StockProTest extends TestCase
     {
         $this->as('stock')->postJson('/api/stock/adjustments', ['store_id' => $this->agb->id, 'product_id' => $this->product()->id, 'quantity' => -1, 'reason' => 'tester'])->assertCreated();
         $this->expectException(\LogicException::class);
-        \App\Models\StockMovement::firstOrFail()->update(['quantity' => 999]);
+        StockMovement::firstOrFail()->update(['quantity' => 999]);
     }
 
     public function test_product_creation_generates_sku_and_validates_ean13(): void
     {
-        $cat = \App\Models\Category::where('code', 'PAR')->firstOrFail();
+        $cat = Category::where('code', 'PAR')->firstOrFail();
         $base = ['name' => 'Parfum test', 'category_id' => $cat->id, 'purchase_price' => 1000, 'selling_price' => 2000];
         $this->as('stock')->postJson('/api/products', $base + ['barcode' => '4006381333932'])->assertStatus(422);
         $res = $this->postJson('/api/products', $base + ['barcode' => '4006381333931'])->assertCreated();

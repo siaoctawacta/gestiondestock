@@ -46,6 +46,7 @@ class UserController extends Controller
                 'role_id' => $data['role'],
                 'store_id' => $this->primaryStore($data),
                 'is_active' => $data['is_active'] ?? true,
+                'whatsapp_notifications' => $data['whatsapp_notifications'] ?? false,
             ]);
             $user->extraStores()->sync($this->extraStores($data));
             Audit::log('INSERT', 'users', $user->id, "Création du compte {$user->email} ({$user->role_id})");
@@ -69,7 +70,7 @@ class UserController extends Controller
 
         $oldRole = $user->role_id;
         DB::transaction(function () use ($user, $data, $oldRole) {
-            $fields = array_intersect_key($data, array_flip(['first_name', 'last_name', 'phone']));
+            $fields = array_intersect_key($data, array_flip(['first_name', 'last_name', 'phone', 'whatsapp_notifications']));
             if (isset($data['email'])) {
                 $fields['email'] = mb_strtolower(trim($data['email']));
             }
@@ -158,6 +159,7 @@ class UserController extends Controller
             'password' => [$creating ? 'required' : 'nullable', 'string', PasswordRule::min(8)],
             'is_active' => ['sometimes', 'boolean'],
             'keep_permissions' => ['sometimes', 'boolean'],
+            'whatsapp_notifications' => ['sometimes', 'boolean'],
         ], [
             'email.unique' => 'Cet email est déjà utilisé.',
             'password.min' => 'Mot de passe : 8 caractères minimum.',

@@ -196,6 +196,12 @@ export const supabaseApi: DataApi = {
   async saveUserPermissions() {
     throw new Error(UNSUPPORTED_RIGHTS)
   },
+  async getWhatsAppStatus() {
+    return { enabled: false }
+  },
+  async sendWhatsAppTest(): Promise<{ sent_to: string }> {
+    throw new Error('WhatsApp n’est disponible qu’avec l’API Laravel.')
+  },
   async deleteUser(id) {
     await fnCall('admin-users', { id, delete: true })
   },

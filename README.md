@@ -176,7 +176,7 @@ Catalogue de formation (facultatif, à **ne pas** lancer sur une base réelle d�
 3. `https://stockpro.mmconsultingtg.com` → écran de connexion **sans** bandeau « Mode démo » ; connexion avec le Super Admin.
 4. **Boutiques** : adresses et téléphones ; **Catalogue** : un produit avec image ; **Utilisateurs** : comptes du personnel.
 5. **Mot de passe oublié** depuis l'écran de connexion : l'email arrive avec un lien vers `stockpro.mmconsultingtg.com/reset-password`.
-6. **Bilan du soir** : générez une clé avec `php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`, mettez-la dans `.env` (`MM_CRON_KEY=…`), lancez `php artisan optimize`, puis créez dans LWS Panel une tâche planifiée (Cron) **chaque jour à 21 h 00** qui appelle `https://stockpro.mmconsultingtg.com/api/cron/daily-summary?key=<MM_CRON_KEY>` (ou, si le panneau exécute des commandes : `cd ~/htdocs/stockpro.mmconsultingtg.com && php artisan mm:daily-summary`). Ouvrir cette adresse dans un navigateur envoie le bilan tout de suite : réponse `{"status":"ok",…}`.
+6. **Bilan du soir** : générez une clé avec `php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`, mettez-la dans `.env` (`MM_CRON_KEY=…`), lancez `php artisan optimize`, puis créez dans LWS Panel une tâche planifiée (Cron) **chaque jour à 21 h 00** qui appelle `https://stockpro.mmconsultingtg.com/api/cron/daily-summary?key=<MM_CRON_KEY>` (ou, si le panneau exécute des commandes : `cd ~/htdocs/stockpro.mmconsultingtg.com && php artisan mm:daily-summary`). Ouvrir cette adresse dans un navigateur envoie le bilan tout de suite : réponse `{"status":"ok",…}`. Le bilan part par email avec son fichier Excel ; pour le recevoir aussi **sur WhatsApp**, suivre le Guide technique, section 8.8 (compte Meta Business, numéro, modèles, `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` dans `.env`).
 7. Tout fonctionne : supprimez l'ancienne installation.
    ```bash
    cd ~/htdocs && rm -rf stockpro-ancien
@@ -205,7 +205,7 @@ Catalogue de formation (facultatif, à **ne pas** lancer sur une base réelle d�
 | Restaurer | phpMyAdmin → **Importer** le fichier `.sql`. |
 | Journaux d'erreurs | `storage/logs/` (un fichier par jour, 14 jours conservés). |
 | Mettre l'API en maintenance | `php artisan down` puis `php artisan up`. |
-| Renvoyer le bilan d'un jour | `php artisan mm:daily-summary --date=AAAA-MM-JJ --force` (`--no-mail` : notification seule). |
+| Renvoyer le bilan d'un jour | `php artisan mm:daily-summary --date=AAAA-MM-JJ --force` (`--no-mail` : sans email, `--no-whatsapp` : sans WhatsApp). |
 | Compte Super Admin perdu | `php artisan mm:create-admin email@… --first=… --last=…` (crée ou réinitialise le compte). |
 
 > **Autre hébergeur (cPanel, VPS)** : si la racine du sous-domaine peut pointer directement sur le dossier `public/`, faites-le ; le `.htaccess` racine est alors simplement ignoré. Les étapes 5 et 6 sont identiques.
@@ -261,7 +261,7 @@ backend-supabase/              variante Supabase (migrations, RLS, Edge Function
 | 5 | Stocks, lots & péremption, ajustements, transferts en 2 étapes, journal | `/inventory`, `/transfers`, `/movements` |
 | 6 | Caisse POS (scan, remises avec validation superviseur > 15 %, espèces/Mobile Money/carte, ticket PDF) | `/pos`, `/sales` |
 | 7 | Déclarations journalières (écart de caisse, Brouillon → Envoyé → Validé/Rejeté) | `/daily-reports` |
-| 8 | Alertes (rupture, stock faible, arrivage, transfert, déclaration, écart > 2 %), emails à la direction et aux Chefs de Pôle, bilan de fin de journée à 21 h | cloche + `/notifications`, `/daily-summary` |
+| 8 | Alertes (rupture, stock faible, arrivage, transfert, déclaration, écart > 2 %), emails à la direction et aux Chefs de Pôle, bilan de fin de journée à 21 h (email avec fichier Excel, WhatsApp) | cloche + `/notifications`, `/daily-summary` |
 | 9 | Tableaux de bord par rôle | `/` |
 | 10 | Rapports ventes / stock / marges / employés, export PDF & Excel | `/reports` |
 | 11–12 | Schéma de base de données, contrôles d'accès, audit | `backend/database/`, `backend/app/` |
