@@ -98,7 +98,7 @@ class AuthController extends Controller
         return response()->json(Present::user($user));
     }
 
-    /** Remise > 15 % : vérifie les identifiants d'un superviseur sans ouvrir de session. */
+    /** Remise au-delà du seuil : vérifie les identifiants d'un superviseur sans ouvrir de session. */
     public function verifySupervisor(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => 'required|email', 'password' => 'required|string']);

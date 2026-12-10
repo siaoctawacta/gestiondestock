@@ -51,7 +51,7 @@ class SaleController extends Controller
             'supervisor_id' => 'nullable|uuid',
             'payments' => 'required|array|min:1',
             'payments.*.method' => ['required', Rule::in(['cash', 'mobile_money', 'card'])],
-            'payments.*.provider' => ['nullable', Rule::in(['mixx', 'moov'])],
+            'payments.*.provider' => 'nullable|string|max:30',
             'payments.*.amount' => 'required|numeric|min:0',
             'payments.*.amount_received' => 'nullable|numeric|min:0',
             'payments.*.change_given' => 'nullable|numeric|min:0',

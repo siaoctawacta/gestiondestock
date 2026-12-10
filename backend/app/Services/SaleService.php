@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Audit;
 use App\Support\Counter;
 use App\Support\Permissions;
+use App\Support\SalesSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -60,11 +61,22 @@ class SaleService
         $ratio = $subtotal > 0 ? $total / $subtotal : 0;
         $pct = $subtotal > 0 ? $discount / $subtotal * 100 : 0;
 
-        if ($pct > Permissions::DISCOUNT_SUPERVISOR_THRESHOLD && ! Permissions::can($cashier, 'discount.approve')) {
+        // Plafond : personne ne le dépasse, Super Admin compris. Au-delà du seuil : un superviseur valide.
+        $threshold = SalesSettings::threshold();
+        $max = SalesSettings::max();
+        if ($pct > $max + 1e-9) {
+            throw new BusinessException('Remise maximale autorisée : '.SalesSettings::pct($max).' %');
+        }
+        $overThreshold = $pct > $threshold + 1e-9;
+        if ($overThreshold && ! Permissions::can($cashier, 'discount.approve')) {
             $sup = $supervisorId ? User::find($supervisorId) : null;
             if (! $sup || ! $sup->isUsable() || ! Permissions::can($sup, 'discount.approve')) {
-                throw new BusinessException('Remise supérieure à 15 % : validation superviseur requise.');
+                throw new BusinessException('Remise supérieure à '.SalesSettings::pct($threshold).' % : validation superviseur requise.');
             }
+        }
+
+        foreach ($payments as $p) {
+            SalesSettings::assertPayment($store->id, $p);
         }
 
         $paid = array_sum(array_map(fn ($p) => (float) ($p['amount'] ?? 0), $payments));
@@ -72,7 +84,7 @@ class SaleService
             throw new BusinessException('Le montant réglé ne correspond pas au total.');
         }
 
-        return DB::transaction(function () use ($cashier, $store, $qty, $products, $subtotal, $discount, $total, $ratio, $pct, $payments, $supervisorId) {
+        return DB::transaction(function () use ($cashier, $store, $qty, $products, $subtotal, $discount, $total, $ratio, $pct, $overThreshold, $payments, $supervisorId) {
             $code = str_replace('BTQ-', '', $store->code);
             $reference = sprintf('TK-%s-%06d', $code, Counter::next('sale'));
 
@@ -97,7 +109,7 @@ class SaleService
                 'reference' => $reference,
                 'store_id' => $store->id,
                 'cashier_id' => $cashier->id,
-                'supervisor_id' => $pct > Permissions::DISCOUNT_SUPERVISOR_THRESHOLD ? $supervisorId : null,
+                'supervisor_id' => $overThreshold ? $supervisorId : null,
                 'subtotal' => $subtotal,
                 'discount_amount' => $discount,
                 'tax_amount' => round($tax),
@@ -117,7 +129,7 @@ class SaleService
                 $this->stock->apply($store->id, $pid, -$q, 'sale', null, null, null, $reference);
             }
 
-            if ($pct > Permissions::DISCOUNT_SUPERVISOR_THRESHOLD) {
+            if ($overThreshold) {
                 Audit::log('DISCOUNT', 'sales', $sale->id, sprintf('Remise de %s %% sur %s', number_format($pct, 1, ',', ' '), $reference));
             }
 

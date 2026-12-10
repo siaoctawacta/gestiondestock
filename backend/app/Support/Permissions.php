@@ -17,9 +17,6 @@ final class Permissions
 {
     public const ROLES = ['super_admin', 'store_admin', 'store_manager', 'pole_chief', 'cashier', 'stock_manager'];
 
-    /** Remise (en %) au-delà de laquelle un superviseur doit valider. */
-    public const DISCOUNT_SUPERVISOR_THRESHOLD = 15;
-
     /** Tolérance d'écart de caisse (en %) avant alerte. */
     public const CASH_VARIANCE_TOLERANCE = 2;
 
@@ -47,6 +44,7 @@ final class Permissions
         'audit' => ['super_admin'],
         'discount.approve' => ['super_admin', 'store_admin', 'store_manager'],
         'roles.manage' => ['super_admin'],
+        'settings.manage' => ['super_admin'],
     ];
 
     /** Libellé et groupe de chaque droit (mêmes textes que l'application). */
@@ -55,7 +53,7 @@ final class Permissions
         'analytics' => ['Rapports, bilan du jour et exports', 'Pilotage'],
         'pos' => ['Caisse : encaisser', 'Ventes'],
         'sales.view' => ['Historique des ventes', 'Ventes'],
-        'discount.approve' => ['Autoriser les remises de plus de 15 %', 'Ventes'],
+        'discount.approve' => ['Autoriser les remises au-delà du seuil', 'Ventes'],
         'products.view' => ['Catalogue : consulter', 'Catalogue'],
         'products.edit' => ['Catalogue : créer et modifier', 'Catalogue'],
         'catalog.settings' => ['Catégories et fournisseurs', 'Catalogue'],
@@ -74,10 +72,11 @@ final class Permissions
         'users.manage' => ['Utilisateurs : créer, modifier, supprimer', 'Administration'],
         'audit' => ['Journal d’audit', 'Administration'],
         'roles.manage' => ['Rôles et droits', 'Administration'],
+        'settings.manage' => ['Paramètres de la caisse', 'Administration'],
     ];
 
     /** Droits réservés au Super Admin : jamais accordés à un autre rôle ni à une personne. */
-    public const RESERVED = ['users.manage', 'stores.edit', 'audit', 'roles.manage'];
+    public const RESERVED = ['users.manage', 'stores.edit', 'audit', 'roles.manage', 'settings.manage'];
 
     /** Droits accordés à tous les rôles, non décochables. */
     public const ALWAYS = ['dashboard', 'products.view'];
