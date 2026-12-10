@@ -1,3 +1,4 @@
+import { useStockBeep } from '@/hooks/useStockBeep'
 import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -40,6 +41,7 @@ export function AppLayout() {
   const collapsed = useUi((s) => s.collapsed)
   const location = useLocation()
   useRealtimeSync()
+  useStockBeep()
 
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
 
