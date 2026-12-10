@@ -92,10 +92,10 @@ export interface PermissionInfo {
   always: boolean
 }
 
-/** Droits réservés au Super Admin (identique à Permissions::RESERVED côté API). */
-export const RESERVED: Permission[] = ['users.manage', 'stores.edit', 'audit', 'roles.manage', 'settings.manage']
-/** Droits accordés à tous les rôles. */
-export const ALWAYS: Permission[] = ['dashboard', 'products.view']
+/** Droit réservé au Super Admin : Rôles et droits (identique à Permissions::RESERVED côté API). */
+export const RESERVED: Permission[] = ['roles.manage']
+/** Droits accordés à tous les rôles, non décochables : aucun, le Super Admin peut tout retirer. */
+export const ALWAYS: Permission[] = []
 
 const LABELS: [Permission, string, string][] = [
   ['dashboard', 'Tableau de bord', 'Pilotage'],
