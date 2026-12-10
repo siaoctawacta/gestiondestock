@@ -12,6 +12,7 @@ import {
   ShoppingCart,
   Smartphone,
   Trash2,
+  UserRound,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -24,14 +25,27 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { useCart } from '@/store/cart'
 import { useAuth } from '@/store/auth'
 import { qk, useAction, useCategories, useInventory, useLookups, useProducts, useSalesSettings, useStores } from '@/hooks/queries'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/data'
 import { computeSaleTotals, discountFromInput, discountPercent } from '@/data/logic'
 import { can, storeScope } from '@/lib/permissions'
-import { activeProviders, allowedModes, DEFAULT_SALES_SETTINGS, discountCheck, pctLabel } from '@/lib/salesSettings'
+import {
+  activeProviders,
+  allowedModes,
+  approvalCovers,
+  type Approval,
+  DEFAULT_SALES_SETTINGS,
+  discountCheck,
+  effectivePointsUsed,
+  maskPhone,
+  normalizePhone,
+  normalizeReference,
+  pctLabel,
+  pointsNeedApproval,
+} from '@/lib/salesSettings'
 import { cn, formatMoney, formatPct } from '@/lib/utils'
 import { generateReceiptPdf } from '@/lib/receipt'
-import type { MobileProvider, Payment, PaymentMethod, Profile, Sale, SalesSettings } from '@/types'
+import type { CustomerLookup, FieldLevel, MobileProvider, Payment, PaymentMethod, Profile, Sale, SalesSettings } from '@/types'
 
 function normalize(s: string) {
   return s
@@ -79,8 +93,12 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
   const [category, setCategory] = useState<string | null>(null)
   const [payOpen, setPayOpen] = useState(false)
   const [supervisorOpen, setSupervisorOpen] = useState(false)
-  const [supervisor, setSupervisor] = useState<Profile | null>(null)
+  const [supervisor, setSupervisor] = useState<{ profile: Profile; approved: Approval } | null>(null)
   const [completed, setCompleted] = useState<Sale | null>(null)
+  const [client, setClient] = useState<ClientDraft>(EMPTY_CLIENT)
+  const [pointsUsed, setPointsUsed] = useState(0)
+  const [pointsOpen, setPointsOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const stockMap = useMemo(() => {
@@ -102,26 +120,63 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
 
   const subtotal = cart.lines.reduce((a, l) => a + (productMap.get(l.product_id)?.selling_price ?? 0) * l.quantity, 0)
   const discount = discountFromInput(subtotal, cart.discountMode, cart.discountValue)
+  const { data: settings = DEFAULT_SALES_SETTINGS } = useSalesSettings()
+  const loyalty = settings.loyalty
+  const phoneLevel = settings.fields.customer_phone
+  const sentPoints = effectivePointsUsed(pointsUsed, loyalty, phoneLevel)
+  const pointsDiscount = sentPoints * loyalty.point_value
   const totals = useMemo(() => {
     try {
       return computeSaleTotals(
         cart.lines.filter((l) => productMap.has(l.product_id)),
         productMap,
         discount,
+        pointsDiscount,
       )
     } catch {
       return null
     }
-  }, [cart.lines, productMap, discount])
-  const { data: settings = DEFAULT_SALES_SETTINGS } = useSalesSettings()
+  }, [cart.lines, productMap, discount, pointsDiscount])
   const qc = useQueryClient()
   const pct = discountPercent(subtotal, discount)
   const rule = discountCheck(settings, pct)
   const threshold = pctLabel(settings.discount.supervisor_threshold)
-  const needsSupervisor = !rule.overMax && rule.overThreshold && !can(user, 'discount.approve')
+  const approver = can(user, 'discount.approve')
+  const discountNeedsSupervisor = !rule.overMax && rule.overThreshold && !approver
+  const pointsNeedSupervisor = pointsNeedApproval(sentPoints, loyalty) && !approver
+  const needsSupervisor = discountNeedsSupervisor || pointsNeedSupervisor
+  // Une autorisation ne vaut que pour la remise et les points que le responsable a vus
+  const current: Approval = { discount, points: sentPoints }
+  const approvedBy = supervisor && approvalCovers(supervisor.approved, current) ? supervisor.profile : null
   const itemsCount = cart.lines.reduce((a, l) => a + l.quantity, 0)
 
-  // Le superviseur ne vaut que pour la remise en cours
+  // Client : recherche en arrière-plan (un échec n'empêche jamais d'encaisser)
+  const nameLevel = settings.fields.customer_name
+  const phone = normalizePhone(client.phone)
+  const lookup = useQuery({
+    queryKey: ['customer-lookup', phone],
+    queryFn: () => api.lookupCustomer(phone!),
+    enabled: phoneLevel !== 'hidden' && !!phone,
+    staleTime: 30_000,
+    retry: false,
+  })
+  const found: CustomerLookup | undefined = phone ? lookup.data : undefined
+  const balance = found?.found ? found.points ?? 0 : 0
+  const afterDiscount = Math.max(0, subtotal - discount)
+
+  // Les points ne valent que pour ce client et ce panier
+  useEffect(() => {
+    setPointsUsed(0)
+  }, [phone])
+  useEffect(() => {
+    if (pointsDiscount > afterDiscount) setPointsUsed(0)
+  }, [afterDiscount, pointsDiscount])
+  // Fidélité coupée ou téléphone masqué entre-temps : on oublie les points choisis
+  useEffect(() => {
+    if (sentPoints === 0 && pointsUsed > 0) setPointsUsed(0)
+  }, [sentPoints, pointsUsed])
+
+  // Le superviseur ne vaut que pour la remise ou les points en cours
   useEffect(() => {
     if (!needsSupervisor) setSupervisor(null)
   }, [needsSupervisor])
@@ -167,15 +222,69 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     return () => window.removeEventListener('keydown', h)
   })
 
+  /** Contrôles du bloc Client avant d'encaisser (le serveur refait les mêmes). */
+  const clientError = (): string | null => {
+    if (phoneLevel === 'hidden') return null
+    if (!client.phone.trim()) return phoneLevel === 'required' ? 'Téléphone du client obligatoire' : null
+    if (!phone) return 'Numéro de téléphone invalide'
+    const knownName = found?.found ? found.name : null
+    if (nameLevel === 'required' && !knownName && client.name.trim().length < 2) return 'Nom du client obligatoire'
+    return null
+  }
+
+  const submitSale = async (payments: Payment[], approver: Profile | null = approvedBy) => {
+    const sale = await api
+      .createSale({
+        store_id: storeId,
+        items: cart.lines,
+        discount_amount: discount,
+        payments,
+        supervisor_id: approver?.id ?? null,
+        customer: phoneLevel !== 'hidden' && phone
+          ? { phone, name: nameLevel !== 'hidden' && client.name.trim() ? client.name.trim() : null, contact_consent: client.consent }
+          : null,
+        points_used: sentPoints,
+      })
+      .catch((e) => {
+        // Réglages ou solde peut-être changés depuis l'ouverture de la caisse : on les relit
+        void qc.invalidateQueries({ queryKey: qk.salesSettings })
+        void qc.invalidateQueries({ queryKey: ['customer-lookup'] })
+        throw e
+      })
+    cart.clear()
+    setSupervisor(null)
+    setClient(EMPTY_CLIENT)
+    setPointsUsed(0)
+    setPayOpen(false)
+    void qc.invalidateQueries({ queryKey: ['customer-lookup'] })
+    setCompleted(sale)
+  }
+
+  const paidByPoints = !!totals && totals.total === 0 && sentPoints > 0
+
+  const proceed = async (approver: Profile | null = approvedBy) => {
+    if (!paidByPoints) return setPayOpen(true)
+    setBusy(true)
+    try {
+      await submitSale([], approver)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const startPayment = () => {
     if (!cart.lines.length) return
     if (rule.overMax) return void toast.error(rule.maxMessage)
-    if (needsSupervisor && !supervisor) return setSupervisorOpen(true)
-    setPayOpen(true)
+    const err = clientError()
+    if (err) return void toast.error(err)
+    if (needsSupervisor && !approvedBy) return setSupervisorOpen(true)
+    void proceed()
   }
 
   return (
-    <div className="-m-4 grid h-[calc(100dvh-4rem-var(--banner-h,0px))] grid-rows-[1fr_auto] sm:-m-6 lg:-m-8 lg:grid-cols-[1fr_420px] lg:grid-rows-1">
+    <div className="-m-4 grid h-[calc(100dvh-4rem-var(--banner-h,0px))] grid-cols-1 grid-rows-[1fr_auto] sm:-m-6 lg:-m-8 lg:grid-cols-[1fr_420px] lg:grid-rows-1">
       {/* Catalogue */}
       <section className="flex min-h-0 flex-col">
         <div className="space-y-3 border-b bg-card p-4">
@@ -317,6 +426,23 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
         </div>
 
         <div className="space-y-3 border-t p-5">
+          {phoneLevel !== 'hidden' && (
+            <ClientBlock
+              client={client}
+              onChange={setClient}
+              phoneLevel={phoneLevel}
+              nameLevel={nameLevel}
+              lookup={found}
+              searching={!!phone && lookup.isFetching}
+              phoneValid={!!phone}
+              loyaltyOn={loyalty.enabled}
+              canUsePoints={loyalty.enabled && !!found?.found && balance >= Math.max(1, loyalty.min_redeem) && afterDiscount > 0}
+              pointsUsed={pointsUsed}
+              pointsDiscount={pointsDiscount}
+              onPoints={() => setPointsOpen(true)}
+              onClearPoints={() => setPointsUsed(0)}
+            />
+          )}
           <div className="flex items-center gap-2">
             <div className="flex rounded-lg border p-0.5 text-xs">
               {(['percent', 'amount'] as const).map((m) => (
@@ -345,11 +471,13 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
             </p>
           )}
           {needsSupervisor && (
-            <p className={cn('flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px]', supervisor ? 'bg-emerald-500/10 text-emerald-700' : 'bg-amber-500/10 text-amber-700')}>
+            <p className={cn('flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px]', approvedBy ? 'bg-emerald-500/10 text-emerald-700' : 'bg-amber-500/10 text-amber-700')}>
               <ShieldCheck className="size-3.5" />
-              {supervisor
-                ? `Remise autorisée par ${supervisor.first_name} ${supervisor.last_name}`
-                : `Remise > ${threshold} % : validation superviseur requise`}
+              {approvedBy
+                ? `${discountNeedsSupervisor ? 'Remise' : 'Points'} ${discountNeedsSupervisor && pointsNeedSupervisor ? 'et points autorisés' : 'autorisé' + (discountNeedsSupervisor ? 'e' : 's')} par ${approvedBy.first_name} ${approvedBy.last_name}`
+                : discountNeedsSupervisor
+                  ? `Remise > ${threshold} % : validation superviseur requise`
+                  : `Plus de ${loyalty.supervisor_points} points : validation d'un responsable requise`}
             </p>
           )}
           <dl className="space-y-1.5 text-sm">
@@ -363,6 +491,12 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
                 <dd className="tabular text-primary">− {formatMoney(discount)}</dd>
               </div>
             )}
+            {pointsDiscount > 0 && (
+              <div className="flex justify-between text-muted-foreground">
+                <dt>Points utilisés ({pointsUsed})</dt>
+                <dd className="tabular text-primary">− {formatMoney(pointsDiscount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-xs text-muted-foreground">
               <dt>dont TVA</dt>
               <dd className="tabular">{formatMoney(totals?.tax_amount ?? 0)}</dd>
@@ -372,20 +506,39 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
               <dd className="text-2xl font-semibold tracking-tight tabular">{formatMoney(totals?.total ?? 0)}</dd>
             </div>
           </dl>
-          <Button size="xl" className="w-full" disabled={!cart.lines.length} onClick={startPayment}>
-            Encaisser <kbd className="ml-1 rounded bg-white/20 px-1.5 font-mono text-xs">F9</kbd>
+          <Button size="xl" className="w-full" disabled={!cart.lines.length} loading={busy} onClick={startPayment}>
+            {paidByPoints ? 'Valider (réglé en points)' : 'Encaisser'} <kbd className="ml-1 rounded bg-white/20 px-1.5 font-mono text-xs">F9</kbd>
           </Button>
         </div>
       </aside>
 
+      <PointsDialog
+        open={pointsOpen}
+        onOpenChange={setPointsOpen}
+        balance={balance}
+        minRedeem={loyalty.min_redeem}
+        pointValue={loyalty.point_value}
+        maxByTotal={Math.floor(afterDiscount / loyalty.point_value)}
+        initial={pointsUsed}
+        onConfirm={(n) => {
+          setPointsUsed(n)
+          setPointsOpen(false)
+        }}
+      />
       <SupervisorDialog
-        threshold={threshold}
+        description={
+          discountNeedsSupervisor && pointsNeedSupervisor
+            ? `La remise dépasse ${threshold} % et plus de ${loyalty.supervisor_points} points sont utilisés : un responsable doit autoriser la vente.`
+            : discountNeedsSupervisor
+              ? `Une remise supérieure à ${threshold} % doit être autorisée par un responsable.`
+              : `L'utilisation de plus de ${loyalty.supervisor_points} points doit être autorisée par un responsable.`
+        }
         open={supervisorOpen}
         onOpenChange={setSupervisorOpen}
         onApproved={(p) => {
-          setSupervisor(p)
+          setSupervisor({ profile: p, approved: current })
           setSupervisorOpen(false)
-          setPayOpen(true)
+          void proceed(p)
         }}
       />
       {totals && (
@@ -395,25 +548,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
           total={totals.total}
           settings={settings}
           storeId={storeId}
-          onConfirm={async (payments) => {
-            const sale = await api
-              .createSale({
-                store_id: storeId,
-                items: cart.lines,
-                discount_amount: discount,
-                payments,
-                supervisor_id: supervisor?.id ?? null,
-              })
-              .catch((e) => {
-                // Réglages peut-être changés depuis l'ouverture de la caisse : on les relit
-                void qc.invalidateQueries({ queryKey: qk.salesSettings })
-                throw e
-              })
-            cart.clear()
-            setSupervisor(null)
-            setPayOpen(false)
-            setCompleted(sale)
-          }}
+          onConfirm={(payments) => submitSale(payments)}
         />
       )}
       <ReceiptDialog sale={completed} onClose={() => {
@@ -428,12 +563,12 @@ function SupervisorDialog({
   open,
   onOpenChange,
   onApproved,
-  threshold,
+  description,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   onApproved: (p: Profile) => void
-  threshold: string
+  description: string
 }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -445,7 +580,7 @@ function SupervisorDialog({
   })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm" title="Validation superviseur" description={`Une remise supérieure à ${threshold} % doit être autorisée par un responsable.`}>
+      <DialogContent size="sm" title="Validation superviseur" description={description}>
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -501,6 +636,9 @@ function PaymentDialog({
   const [received, setReceived] = useState('')
   const [txRef, setTxRef] = useState('')
   const [busy, setBusy] = useState(false)
+  const refLevel: FieldLevel = settings.fields.mobile_money_reference
+  const ref = normalizeReference(txRef)
+  const refOk = refLevel === 'hidden' || (ref !== null && (ref !== '' || refLevel === 'optional'))
 
   useEffect(() => {
     if (open) {
@@ -517,7 +655,7 @@ function PaymentDialog({
     .filter((v) => v >= total)
     .slice(0, 4)
   const available = methods.some((m) => m.key === method)
-  const canPay = available && (method === 'mobile_money' ? !!provider : method !== 'cash' || receivedNum >= total)
+  const canPay = available && (method === 'mobile_money' ? !!provider && refOk : method !== 'cash' || receivedNum >= total)
 
   const confirm = async () => {
     if (!canPay) return
@@ -530,6 +668,7 @@ function PaymentDialog({
           amount: total,
           amount_received: method === 'cash' ? receivedNum : null,
           change_given: method === 'cash' ? change : null,
+          reference: method === 'mobile_money' && refLevel !== 'hidden' ? ref || null : null,
         },
       ])
     } catch (e) {
@@ -614,9 +753,14 @@ function PaymentDialog({
                   </button>
                 ))}
               </div>
-              <Field label="Référence de transaction (optionnel)">
-                <Input value={txRef} onChange={(e) => setTxRef(e.target.value)} placeholder="Ex. MP2611…" />
-              </Field>
+              {refLevel !== 'hidden' && (
+                <Field
+                  label={refLevel === 'required' ? 'Référence de transaction' : 'Référence de transaction (facultatif)'}
+                  error={txRef.trim() && ref === null ? '4 à 40 lettres, chiffres, tirets ou points' : undefined}
+                >
+                  <Input value={txRef} onChange={(e) => setTxRef(e.target.value)} placeholder="Ex. MP2611…" autoCapitalize="characters" />
+                </Field>
+              )}
               <p className="text-xs text-muted-foreground">Confirmez la réception du paiement sur le terminal marchand avant de valider.</p>
             </div>
           )}
@@ -675,6 +819,22 @@ function ReceiptDialog({ sale, onClose }: { sale: Sale | null; onClose: () => vo
               <span>−{formatMoney(sale.discount_amount, false)}</span>
             </div>
           )}
+          {(sale.points_discount ?? 0) > 0 && (
+            <div className="flex justify-between">
+              <span>Points utilisés ({sale.points_used})</span>
+              <span>−{formatMoney(sale.points_discount ?? 0, false)}</span>
+            </div>
+          )}
+          {sale.customer && (
+            <div className="border-t pt-1">
+              Client : {sale.customer.name || maskPhone(sale.customer.phone)}
+              {settings?.loyalty.enabled || (sale.points_earned ?? 0) > 0 ? (
+                <span className="block">
+                  Points gagnés : {sale.points_earned ?? 0} — solde : {sale.customer.points}
+                </span>
+              ) : null}
+            </div>
+          )}
         </div>
         <DialogFooter className="sm:justify-between">
           <Button variant="outline" onClick={() => generateReceiptPdf(sale, store, user ?? undefined, true, settings)}>
@@ -682,6 +842,165 @@ function ReceiptDialog({ sale, onClose }: { sale: Sale | null; onClose: () => vo
           </Button>
           <Button onClick={onClose}>Nouvelle vente</Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/* ------------------------------------------------------------------ Client */
+
+interface ClientDraft {
+  phone: string
+  name: string
+  consent: boolean
+}
+
+const EMPTY_CLIENT: ClientDraft = { phone: '', name: '', consent: false }
+
+function ClientBlock({
+  client,
+  onChange,
+  phoneLevel,
+  nameLevel,
+  lookup,
+  searching,
+  phoneValid,
+  loyaltyOn,
+  canUsePoints,
+  pointsUsed,
+  pointsDiscount,
+  onPoints,
+  onClearPoints,
+}: {
+  client: ClientDraft
+  onChange: (c: ClientDraft) => void
+  phoneLevel: FieldLevel
+  nameLevel: FieldLevel
+  lookup: CustomerLookup | undefined
+  searching: boolean
+  phoneValid: boolean
+  loyaltyOn: boolean
+  canUsePoints: boolean
+  pointsUsed: number
+  pointsDiscount: number
+  onPoints: () => void
+  onClearPoints: () => void
+}) {
+  const known = lookup?.found ? lookup : null
+  const showName = nameLevel !== 'hidden' && phoneValid && !searching && !known?.name
+  return (
+    <div className="space-y-2 rounded-xl border bg-muted/30 p-2.5" aria-label="Client">
+      <div className="flex items-center gap-2">
+        <UserRound className="size-4 shrink-0 text-muted-foreground" />
+        <Input
+          type="tel"
+          inputMode="tel"
+          value={client.phone}
+          onChange={(e) => onChange({ ...client, phone: e.target.value })}
+          placeholder={phoneLevel === 'required' ? 'Téléphone du client (obligatoire)' : 'Téléphone du client'}
+          aria-label="Téléphone du client"
+          className="h-8"
+        />
+      </div>
+      {client.phone.trim() && !phoneValid && <p className="pl-6 text-[11px] text-destructive">Numéro incomplet ou invalide</p>}
+      {phoneValid && searching && <p className="pl-6 text-[11px] text-muted-foreground">Recherche du client…</p>}
+      {known && (
+        <p className="pl-6 text-xs">
+          <span className="font-medium">{known.name || 'Client sans nom'}</span>
+          {loyaltyOn && <span className="text-muted-foreground"> · {known.points ?? 0} points</span>}
+        </p>
+      )}
+      {phoneValid && !searching && lookup && !lookup.found && <p className="pl-6 text-[11px] text-muted-foreground">Nouveau client</p>}
+      {showName && (
+        <Input
+          value={client.name}
+          onChange={(e) => onChange({ ...client, name: e.target.value })}
+          placeholder={nameLevel === 'required' ? 'Nom du client (obligatoire)' : 'Nom du client'}
+          aria-label="Nom du client"
+          className="h-8"
+        />
+      )}
+      {phoneValid && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pl-6">
+          {known?.contact_consent ? (
+            <span className="text-[11px] text-emerald-700">Accepte d’être recontacté</span>
+          ) : (
+            <label className="flex items-center gap-1.5 text-[11px]">
+              <input type="checkbox" className="size-3.5 accent-primary" checked={client.consent} onChange={(e) => onChange({ ...client, consent: e.target.checked })} />
+              Accepte d’être recontacté
+            </label>
+          )}
+          {pointsUsed > 0 ? (
+            <button type="button" onClick={onClearPoints} className="text-[11px] font-medium text-primary hover:underline">
+              {pointsUsed} points (−{formatMoney(pointsDiscount)}) · retirer
+            </button>
+          ) : (
+            canUsePoints && (
+              <Button type="button" size="sm" variant="outline" className="h-7 text-[11px]" onClick={onPoints}>
+                Utiliser des points
+              </Button>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PointsDialog({
+  open,
+  onOpenChange,
+  balance,
+  minRedeem,
+  pointValue,
+  maxByTotal,
+  initial,
+  onConfirm,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  balance: number
+  minRedeem: number
+  pointValue: number
+  maxByTotal: number
+  initial: number
+  onConfirm: (n: number) => void
+}) {
+  const max = Math.min(balance, maxByTotal)
+  const [value, setValue] = useState('')
+  useEffect(() => {
+    if (open) setValue(String(initial || max))
+  }, [open])
+  const n = Math.floor(Number(value) || 0)
+  const error =
+    n <= 0 ? 'Indiquez un nombre de points'
+      : n < minRedeem ? `Minimum ${minRedeem} points pour les utiliser`
+        : n > balance ? 'Solde de points insuffisant'
+          : n > maxByTotal ? 'La réduction par points dépasse le montant à payer'
+            : null
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="sm" title="Utiliser des points" description={`Solde : ${balance} points · 1 point = ${formatMoney(pointValue)}`}>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!error) onConfirm(n)
+          }}
+        >
+          <Field label="Nombre de points" error={value ? error ?? undefined : undefined}>
+            <Input type="number" inputMode="numeric" min={0} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+          </Field>
+          <p className="text-sm">
+            Réduction : <span className="font-semibold tabular">{formatMoney(error ? 0 : n * pointValue)}</span>
+            <span className="block text-xs text-muted-foreground">Au plus {max} points pour ce panier.</span>
+          </p>
+          <DialogFooter>
+            <Button type="submit" disabled={!!error}>
+              Appliquer
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

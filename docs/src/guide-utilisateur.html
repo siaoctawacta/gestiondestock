@@ -25,7 +25,7 @@
     <li><span class="n">1</span>Présentation et rôles<span class="d">qui fait quoi</span></li>
     <li><span class="n">2</span>Premiers pas<span class="d">connexion, écran principal, notifications</span></li>
     <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable</span></li>
-    <li><span class="n">4</span>Historique des ventes et tickets<span class="d">tous les vendeurs</span></li>
+    <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; fichier clients</span></li>
     <li><span class="n">5</span>Catalogue produits<span class="d">consultation, création</span></li>
     <li><span class="n">6</span>Gérer les stocks<span class="d">entrées, ajustements, seuils, mouvements</span></li>
     <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
@@ -76,6 +76,8 @@
   <tbody>
     <tr><td>Caisse</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td></tr>
     <tr><td>Historique des ventes</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓ <span class="small">(les siennes)</span></td><td class="c no">—</td></tr>
+    <tr><td>Clients : consulter la liste et les fiches</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>Clients : ajouter, modifier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Consulter le catalogue</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
     <tr><td>Créer / modifier un produit</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Entrées et ajustements de stock</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
@@ -176,6 +178,31 @@ Ne communiquez jamais votre mot de passe et ne travaillez jamais sur la session 
 Si la page est fermée ou rechargée par erreur, le panier en cours est retrouvé à la réouverture sur le même poste.
 </div>
 
+<h2>Le client et ses points</h2>
+<p>Au-dessus du total, le bloc <b>Client</b> sert à noter le client. Le Super Admin décide de ce qui est demandé (chapitre 10, « Caisse et paiements ») : une information peut être absente, facultative ou obligatoire. Si le bloc n'apparaît pas, rien n'est demandé au client.</p>
+<ol class="steps">
+  <li>Tapez le numéro dans <b>Téléphone du client</b> (8 chiffres suffisent, par exemple <code>90 11 22 33</code>). Un numéro incomplet affiche « Numéro incomplet ou invalide ».</li>
+  <li>L'application cherche le client pendant la saisie. S'il est connu, son <b>nom</b> et son <b>solde de points</b> s'affichent. Sinon, « Nouveau client » s'affiche, avec le champ <b>Nom du client</b> si le Super Admin l'a prévu. La fiche sera créée avec la vente.</li>
+  <li>Demandez au client s'il accepte d'être recontacté par la boutique (offres, nouveautés). <b>Seulement s'il dit oui</b>, cochez <b>Accepte d’être recontacté</b>. Si le client a déjà donné son accord, la mention s'affiche en vert à la place de la case.</li>
+</ol>
+<div class="box info"><span class="t">Ce que le caissier voit du client</span>
+À la caisse, vous ne voyez que le nom, le solde de points et l'accord du numéro saisi. Un nom tapé à la caisse complète une fiche sans nom ; il ne remplace jamais un nom existant. Une erreur sur une fiche se signale au responsable. Si la recherche ne répond pas (réseau lent), vous pouvez encaisser quand même : le client est retrouvé ou créé à l'enregistrement de la vente.
+</div>
+<h3>Utiliser des points</h3>
+<p>Quand le programme de fidélité est actif, chaque vente avec un client lui rapporte des points. Le client peut ensuite les utiliser comme <b>réduction</b> sur un achat.</p>
+<ol class="steps">
+  <li>Le bouton <b>Utiliser des points</b> apparaît sous le numéro quand le client a assez de points (100 à l'origine).</li>
+  <li>Dans la fenêtre <b>Utiliser des points</b>, indiquez le nombre de points. La réduction en XOF s'affiche, avec le maximum possible pour ce panier. Cliquez sur <b>Appliquer</b>.</li>
+  <li>La ligne <b>Points utilisés</b> s'ajoute au total. Pour l'annuler, touchez « retirer » à côté du nombre de points.</li>
+</ol>
+<p>La réduction ne peut pas dépasser le montant à payer ni le solde du client. Elle n'est pas une remise : elle ne compte pas dans le seuil de remise.</p>
+<div class="box warn"><span class="t">Beaucoup de points : un responsable valide</span>
+Au-delà d'un nombre de points fixé par le Super Admin (500 à l'origine), l'utilisation doit être autorisée par un responsable, comme une remise importante : au moment d'encaisser, il saisit lui-même son email et son mot de passe. Une seule validation suffit si la remise et les points dépassent tous deux leur seuil. L'opération est inscrite au journal d'audit.
+</div>
+<div class="box tip"><span class="t">Tout payé en points</span>
+Si les points couvrent tout le montant, le total passe à 0 et le bouton devient <b>Valider (réglé en points)</b> : la vente s'enregistre directement, sans fenêtre de paiement.
+</div>
+
 <h2>Appliquer une remise</h2>
 <p>Sous le panier, choisissez <b>%</b> (pourcentage) ou <b>XOF</b> (montant), puis saisissez la remise. Le total, la TVA incluse et le montant de la remise se recalculent aussitôt.</p>
 <div class="box warn"><span class="t">Remise au-delà du seuil</span>
@@ -193,12 +220,16 @@ Si le Super Admin a fixé une <b>remise maximale</b>, la caisse l'affiche en rou
   <thead><tr><th style="width:22%">Mode</th><th>Ce qu'il faut faire</th></tr></thead>
   <tbody>
     <tr><td><b>Espèces</b></td><td>Saisissez le montant remis par le client, ou touchez un des montants proposés. La <b>monnaie à rendre</b> s'affiche. Le bouton de validation reste inactif tant que le montant reçu est insuffisant.</td></tr>
-    <tr><td><b>Mobile Money</b></td><td>Choisissez l'opérateur (à l'origine Mixx by Yas et Moov Money ; la liste est tenue par le Super Admin). <b>Attendez la confirmation du paiement</b> sur le téléphone ou le terminal marchand avant de valider.</td></tr>
+    <tr><td><b>Mobile Money</b></td><td>Choisissez l'opérateur (à l'origine Mixx by Yas et Moov Money ; la liste est tenue par le Super Admin). <b>Attendez la confirmation du paiement</b> sur le téléphone ou le terminal marchand avant de valider. Recopiez ensuite la <b>Référence de transaction</b> lue dans le message de confirmation (4 à 40 lettres, chiffres, tirets ou points), si le Super Admin l'a prévue ; « (facultatif) » s'affiche quand elle n'est pas obligatoire.</td></tr>
     <tr><td><b>Carte</b></td><td>Faites payer sur le terminal de paiement (TPE), puis validez une fois le paiement accepté.</td></tr>
   </tbody>
 </table>
 <p>Seuls les modes de paiement proposés dans votre boutique apparaissent (chapitre 10, « Caisse et paiements »).</p>
 <p>Cliquez sur <b>Valider la vente</b> : le stock de la boutique diminue immédiatement.</p>
+<div class="box warn"><span class="t">Référence Mobile Money déjà utilisée</span>
+Une même référence ne peut servir qu'une fois pour un même opérateur, dans tout le réseau. Si elle a déjà été saisie, la vente est refusée avec le message « Référence déjà utilisée sur le ticket TK-… ». Vérifiez la référence avec le client : c'est peut-être une double saisie, ou un ancien message de paiement présenté une deuxième fois. N'encaissez pas tant que le doute n'est pas levé ; prévenez votre responsable.
+</div>
+<p>La vente est aussi refusée si une information obligatoire manque : « Téléphone du client obligatoire », « Nom du client obligatoire » ou « Référence Mobile Money obligatoire ».</p>
 
 <h2>Remettre le ticket</h2>
 <div class="two">
@@ -206,7 +237,7 @@ Si le Super Admin a fixé une <b>remise maximale</b>, la caisse l'affiche en rou
   <div>
     <p>L'écran de confirmation rappelle le montant et, pour les espèces, la <b>monnaie à rendre</b>.</p>
     <ul>
-      <li><b>Imprimer le ticket</b> ouvre un ticket au format imprimante thermique (80 mm), avec le logo, le détail des articles, la TVA et les coordonnées de la boutique.</li>
+      <li><b>Imprimer le ticket</b> ouvre un ticket au format imprimante thermique (80 mm), avec le logo, le détail des articles, la TVA et les coordonnées de la boutique. Selon la vente, il indique aussi le client (nom et téléphone masqué, ex. <code>90 •• •• 33</code>), la ligne « Points utilisés », la référence Mobile Money, et « Points gagnés : N — solde : M ».</li>
       <li><b>Nouvelle vente</b> vide l'écran pour le client suivant ; le curseur revient dans la recherche.</li>
     </ul>
     <div class="box info"><span class="t">Une vente est définitive</span>
@@ -223,16 +254,42 @@ Mettez un produit au panier et appliquez une remise de 20 %. Cliquez sur Encaiss
 
 <!-- ===================================================== 4 -->
 <span class="chapter-no">Chapitre 4</span>
-<h1 class="chapter">Historique des ventes et tickets</h1>
-<p class="lead"><span class="pill">Caissier</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Retrouver une vente, réimprimer un ticket, exporter le journal des ventes.</p>
+<h1 class="chapter">Historique des ventes, tickets et clients</h1>
+<p class="lead"><span class="pill">Caissier</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Retrouver une vente, réimprimer un ticket, exporter le journal des ventes, suivre les clients.</p>
 <figure><img src="img/09-historique-ventes.jpg" alt="Historique des ventes" /><figcaption>Figure 4.1 — Historique des ventes.</figcaption></figure>
 <ul>
   <li>Par défaut, la liste affiche les <b>7 derniers jours</b>. Modifiez les dates en haut du tableau, et filtrez par mode de paiement.</li>
-  <li>La recherche trouve une vente par <b>numéro de ticket</b> (ex. <code>TK-AGB-002703</code>), par produit ou par caissier.</li>
-  <li>Cliquez sur une vente pour voir son détail et <b>réimprimer le ticket</b>.</li>
-  <li>Un caissier ne voit que <b>ses propres ventes</b> ; les responsables voient celles de leurs boutiques.</li>
-  <li><b>Exporter</b> produit le journal des ventes en PDF (mis en page) ou en Excel (une feuille des ventes et une feuille du détail des lignes).</li>
+  <li>La recherche trouve une vente par <b>numéro de ticket</b> (ex. <code>TK-AGB-002703</code>), par produit, par caissier, par <b>nom du client</b> ou par <b>référence Mobile Money</b>. Les responsables et les administrateurs peuvent aussi chercher par <b>téléphone du client</b>.</li>
+  <li>La colonne <b>Client</b> donne le nom du client (ou son téléphone s'il n'a pas de nom). Une vente réglée en partie avec des points affiche la réduction sous le total.</li>
+  <li>Cliquez sur une vente pour voir son détail (client, points utilisés et gagnés, référence Mobile Money) et <b>réimprimer le ticket</b>.</li>
+  <li>Un caissier ne voit que <b>ses propres ventes</b> ; les responsables voient celles de leurs boutiques. Pour le caissier, le téléphone du client est toujours <b>masqué</b> (ex. <code>90 •• •• 33</code>).</li>
+  <li><b>Exporter</b> produit le journal des ventes en PDF (mis en page) ou en Excel (une feuille des ventes et une feuille du détail des lignes). Le journal indique le client et les réductions par points, à part des remises.</li>
 </ul>
+
+<h2>Les clients</h2>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> Menu <b>Ventes → Clients</b>. Le caissier n'a pas accès à cette page.</p>
+<p>Un client est enregistré dès qu'un numéro est saisi à la caisse. La page liste les clients qui ont acheté dans vos boutiques, ou qui y ont été enregistrés ; ses tickets se limitent à vos boutiques.</p>
+<h3>La liste</h3>
+<ul>
+  <li>Colonnes : <b>Client</b> (nom et téléphone), <b>Accord</b> (Oui ou Non), <b>Achats</b>, <b>Total dépensé</b>, <b>Dernier achat</b>, <b>Points</b>. Les clients qui ont acheté le plus récemment sont en haut.</li>
+  <li>La recherche trouve un client par son nom ou son numéro (« Nom ou numéro… »).</li>
+  <li>Filtres : <b>Tous les clients</b>, <b>Acceptent d’être recontactés</b> ou <b>Sans accord</b> ; et, si vous avez plusieurs boutiques, <b>A acheté à …</b> une boutique précise.</li>
+  <li><b>Excel</b> exporte la liste telle qu'elle est filtrée.</li>
+</ul>
+<h3>La fiche d'un client</h3>
+<p>Cliquez sur un client pour ouvrir sa fiche : nombre d'achats, total dépensé, points, accord (avec sa date), liste de ses tickets (chaque ticket se réimprime) et historique des points (gagnés, utilisés, ajustements, avec le ticket, l'auteur et le motif).</p>
+<div class="box warn"><span class="t">Recontacter un client : seulement avec son accord</span>
+Les boutons <b>Appeler</b> et <b>WhatsApp</b> n'apparaissent que si le client a accepté d'être recontacté. Ils ouvrent l'appel ou la conversation WhatsApp sur votre téléphone ; l'application n'envoie elle-même aucun message. Sans accord, la fiche affiche « N’a pas accepté d’être recontacté : pas d’appel ni de message ». C'est une obligation de la loi togolaise sur les données personnelles (loi n° 2019-014).
+</div>
+<table>
+  <thead><tr><th style="width:30%">Action</th><th>Effet</th><th style="width:22%">Qui</th></tr></thead>
+  <tbody>
+    <tr><td><b>Nouveau client</b> (en haut de la liste)</td><td>Enregistre un client sans vente : téléphone, nom (facultatif), case <b>Accepte d’être recontacté</b>. Un numéro déjà enregistré est refusé : « Ce numéro appartient déjà à un client ».</td><td>Super Admin, Admin Boutique</td></tr>
+    <tr><td><b>Modifier</b> (fiche)</td><td>Corrige le nom ou le téléphone ; donne ou retire l'accord. C'est ici, et non à la caisse, qu'on retire un accord.</td><td>Super Admin, Admin Boutique</td></tr>
+    <tr><td><b>Ajuster</b> (historique des points)</td><td>Ajoute ou retire des points (ex. <code>50</code> ou <code>-20</code>) avec un <b>motif obligatoire</b> (geste commercial, correction…). Le solde ne peut pas devenir négatif. L'ajustement est inscrit au journal d'audit.</td><td>Super Admin</td></tr>
+    <tr><td><b>Effacer les données personnelles</b> (bas de la fiche)</td><td>À la demande du client : le nom et le numéro sont supprimés, l'accord est retiré et le solde de points remis à 0. Les ventes restent, sans nom. L'action est <b>définitive</b> et inscrite au journal d'audit.</td><td>Super Admin</td></tr>
+  </tbody>
+</table>
 
 <!-- ===================================================== 5 -->
 <span class="chapter-no">Chapitre 5</span>
@@ -529,6 +586,7 @@ Le Super Admin a toujours tous les droits. Gérer les comptes, modifier les bout
   <thead><tr><th style="width:26%">Section</th><th>Ce qu'on y règle</th></tr></thead>
   <tbody>
     <tr><td><b>Remises et modes de paiement</b></td><td><b>Validation superviseur au-delà de</b> : le pourcentage à partir duquel un responsable doit autoriser la remise (15 % à l'origine). <b>Remise maximale</b> : la remise que personne ne peut dépasser, Super Admin compris (100 % = pas de plafond). Le seuil ne peut pas dépasser la remise maximale. Les cases <b>Espèces</b> et <b>Carte bancaire</b> retirent un mode de tout le réseau. Bouton <b>Enregistrer les remises et modes</b>.</td></tr>
+    <tr><td><b>Informations saisies à la caisse et fidélité</b></td><td>Pour <b>Téléphone du client</b>, <b>Nom du client</b> et <b>Référence Mobile Money</b>, choisissez <b>Masqué</b> (pas demandé), <b>Facultatif</b> ou <b>Obligatoire</b> (la vente est refusée sans lui) ; à l'origine, les trois sont facultatifs. Le nom n'est demandé que pour un nouveau client, la référence que pour un paiement Mobile Money. Section <b>Fidélité</b> : la case <b>Programme de fidélité actif</b> et les règles des points (tableau ci-dessous). Bouton <b>Enregistrer les informations et la fidélité</b>.</td></tr>
     <tr><td><b>Opérateurs Mobile Money</b></td><td><b>Ajouter un opérateur</b> : un nom (ex. Flooz) et une couleur de bouton ; son code est tiré du nom et ne change plus. Les flèches fixent l'ordre en caisse, le crayon renomme ou change la couleur, <b>Archiver</b> retire l'opérateur de la caisse. Un opérateur n'est jamais supprimé : les anciennes ventes gardent son nom. Les archivés (Wave, Orange Money, MTN MoMo à l'origine) se <b>réactivent</b> d'un clic ; si vous tapez le nom d'un opérateur archivé, l'application propose de le réactiver.</td></tr>
     <tr><td><b>Par boutique</b></td><td>Une ligne par boutique, une case par mode. Décochez pour retirer un mode à une seule boutique (ex. pas de carte à Agbalépédo faute de terminal). La pastille indique combien de modes sont retirés.</td></tr>
   </tbody>
@@ -536,9 +594,31 @@ Le Super Admin a toujours tous les droits. Gérer les comptes, modifier les bout
 <div class="box info"><span class="t">Toujours un moyen de payer</span>
 Chaque boutique, y compris une boutique fermée (marquée « fermée »), garde au moins un mode de paiement : la dernière case d'une boutique ne se décoche pas, et un réglage qui laisserait une boutique sans mode est refusé avec son nom.
 </div>
+<h3>Les règles de cohérence des informations</h3>
+<ul>
+  <li>Le nom ne peut être <b>Obligatoire</b> que si le téléphone l'est aussi.</li>
+  <li>Si le téléphone est <b>Masqué</b>, le nom doit l'être aussi.</li>
+  <li>La fidélité demande le téléphone : il ne peut pas être <b>Masqué</b> quand le programme est actif.</li>
+</ul>
+<p>Un réglage qui ne respecte pas ces règles s'affiche en rouge et ne peut pas être enregistré.</p>
+<h3>Les réglages de la fidélité</h3>
+<table>
+  <thead><tr><th style="width:40%">Réglage</th><th style="width:16%">À l'origine</th><th>Effet</th></tr></thead>
+  <tbody>
+    <tr><td><b>Programme de fidélité actif</b></td><td>non</td><td>Le Super Admin l'active. Inactif, les soldes sont conservés mais ne peuvent ni augmenter ni être utilisés.</td></tr>
+    <tr><td><b>Montant pour gagner 1 point (XOF)</b></td><td>1 000</td><td>Le client gagne 1 point par tranche de ce montant <b>réellement payé</b> (après remise et réduction par points). Ex. 25 000 XOF payés = 25 points.</td></tr>
+    <tr><td><b>Valeur d’un point (XOF)</b></td><td>10</td><td>Réduction accordée pour 1 point. Ex. 100 points = 1 000 XOF.</td></tr>
+    <tr><td><b>Minimum de points pour les utiliser</b></td><td>100</td><td>En dessous, le bouton <b>Utiliser des points</b> n'apparaît pas.</td></tr>
+    <tr><td><b>Validation d’un responsable au-delà de (points)</b></td><td>500</td><td>Au-delà, un responsable doit autoriser l'utilisation. <b>0</b> = toujours ; <b>vide</b> = jamais.</td></tr>
+  </tbody>
+</table>
+<p>Un exemple de calcul s'affiche sous les réglages. Un changement ne touche pas les points déjà acquis : une nouvelle valeur du point s'applique aux utilisations suivantes.</p>
+<div class="box info"><span class="t">Site de formation</span>
+Sur le site de formation, la fidélité est déjà active et six clients fictifs existent (Ama Koffi, Kodjo Amouzou, Essi Agbo, Mawuli Tetteh, un client sans nom et Dzifa Akakpo). Sur le site de production, le programme est inactif à l'installation.
+</div>
 
 <h2>Le journal d'audit</h2>
-<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
+<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, utilisations de points au-delà du seuil, fiches clients (création, modification, ajustement de points, effacement des données), validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
 
 <!-- ===================================================== 11 -->
 <span class="chapter-no">Chapitre 11</span>
@@ -573,6 +653,9 @@ Chaque boutique, y compris une boutique fermée (marquée « fermée »), garde 
     <tr><td>Je ne peux pas ajouter un produit au panier.</td><td>Il est en rupture dans votre boutique, ou la quantité demandée dépasse le stock. Vérifiez le stock et, si besoin, demandez un transfert.</td></tr>
     <tr><td>Je me suis trompé dans une vente validée.</td><td>Une vente validée ne se modifie pas en caisse. Prévenez votre responsable, qui régularise.</td></tr>
     <tr><td>Le paiement Mobile Money n'est pas arrivé.</td><td>Ne validez pas la vente : attendez la confirmation de l'opérateur, ou proposez un autre mode de paiement.</td></tr>
+    <tr><td>« Référence déjà utilisée sur le ticket TK-… »</td><td>Cette référence Mobile Money a déjà servi pour une autre vente. Relisez-la avec le client ; en cas de doute, n'encaissez pas et prévenez votre responsable, qui peut retrouver le ticket cité dans l'historique.</td></tr>
+    <tr><td>Le bouton « Utiliser des points » n'apparaît pas.</td><td>Le client n'est pas encore connu, n'a pas assez de points (100 à l'origine), ou le programme de fidélité n'est pas actif.</td></tr>
+    <tr><td>Un client ne veut plus être recontacté.</td><td>Prévenez un administrateur : il retire l'accord dans la fiche du client (<b>Ventes → Clients</b> → <b>Modifier</b>). La caisse peut donner l'accord, pas le retirer.</td></tr>
     <tr><td>Le stock affiché ne correspond pas au rayon.</td><td>Consultez les <b>Mouvements</b> du produit pour comprendre l'écart, puis faites un <b>ajustement</b> avec le motif « Correction d'inventaire ».</td></tr>
     <tr><td>Je ne vois pas un menu présent chez un collègue.</td><td>Les menus dépendent du rôle. Consultez <b>Paramètres → Mes habilitations</b> ; une modification de rôle se demande au Super Admin.</td></tr>
     <tr><td>Ma déclaration a été rejetée.</td><td>Ouvrez-la : le motif est affiché. Cliquez sur <b>Modifier</b>, corrigez, puis <b>Envoyer</b> à nouveau.</td></tr>
@@ -591,6 +674,7 @@ Chaque boutique, y compris une boutique fermée (marquée « fermée »), garde 
     <tr><td><b>Seuil minimum</b></td><td>Quantité en dessous de laquelle une alerte « stock faible » est envoyée.</td></tr>
     <tr><td><b>Panier moyen</b></td><td>Chiffre d'affaires divisé par le nombre de tickets.</td></tr>
     <tr><td><b>Écart de caisse</b></td><td>Différence entre l'argent compté (plus les dépenses) et les ventes enregistrées.</td></tr>
+    <tr><td><b>Points de fidélité</b></td><td>Points gagnés par un client à chaque achat et utilisables comme réduction ; règles fixées par le Super Admin.</td></tr>
     <tr><td><b>XOF</b></td><td>Code du franc CFA (BCEAO), devise utilisée dans l'application.</td></tr>
   </tbody>
 </table>

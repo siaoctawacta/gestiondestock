@@ -11,7 +11,8 @@ import { DataTable } from '@/components/common/DataTable'
 import { StatCard } from '@/components/common/StatCard'
 import { ExportMenu } from '@/components/common/ExportMenu'
 import { PAYMENT_LABELS } from '@/components/common/badges'
-import { providerLabel } from '@/lib/salesSettings'
+import { formatPhone, maskPhone, providerLabel } from '@/lib/salesSettings'
+import { can } from '@/lib/permissions'
 import { useLookups, useSales, useSalesSettings } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { summarize } from '@/lib/analytics'
@@ -35,6 +36,9 @@ export default function Sales() {
     [q.data, method],
   )
   const k = summarize(sales)
+  const seesCustomers = can(user, 'customers.view')
+  const clientLabel = (s: Sale) => (s.customer ? s.customer.name || (seesCustomers ? formatPhone(s.customer.phone) : maskPhone(s.customer.phone)) : '')
+  const refs = (s: Sale) => s.payments.map((p) => p.reference).filter(Boolean).join(', ')
   const cashierName = (id: string) => {
     const u = L.user.get(id)
     return u ? `${u.first_name} ${u.last_name}` : id === user.id ? `${user.first_name} ${user.last_name}` : '—'
@@ -44,9 +48,13 @@ export default function Sales() {
     { header: 'Date', value: (s: Sale) => formatDateTime(s.created_at) },
     { header: 'Boutique', value: (s: Sale) => L.store.get(s.store_id)?.name ?? '' },
     { header: 'Caissier', value: (s: Sale) => cashierName(s.cashier_id) },
+    { header: 'Client', value: (s: Sale) => clientLabel(s) },
+    ...(seesCustomers ? [{ header: 'Téléphone client', value: (s: Sale) => (s.customer ? formatPhone(s.customer.phone) : '') }] : []),
     { header: 'Articles', value: (s: Sale) => s.items.reduce((a, i) => a + i.quantity, 0), numeric: true },
     { header: 'Paiement', value: (s: Sale) => s.payments.map((p) => PAYMENT_LABELS[p.method]).join(', ') },
+    { header: 'Réf. Mobile Money', value: (s: Sale) => refs(s) },
     { header: 'Remise', value: (s: Sale) => pdfMoney(s.discount_amount), numeric: true },
+    { header: 'Points', value: (s: Sale) => pdfMoney(s.points_discount ?? 0), numeric: true },
     { header: 'Total TTC', value: (s: Sale) => pdfMoney(s.total), numeric: true },
   ]
 
@@ -65,6 +73,7 @@ export default function Sales() {
                   ['Transactions', String(k.count)],
                   ['Panier moyen', pdfMoney(k.basket)],
                   ['Remises', pdfMoney(k.discounts)],
+                  ['Réductions par points', pdfMoney(k.pointsDiscounts)],
                 ],
               })
             }
@@ -77,7 +86,9 @@ export default function Sales() {
                       ? { ...c, value: (s: Sale) => s.total }
                       : c.header === 'Remise'
                         ? { ...c, value: (s: Sale) => s.discount_amount }
-                        : c,
+                        : c.header === 'Points'
+                          ? { ...c, value: (s: Sale) => s.points_discount ?? 0 }
+                          : c,
                   ),
                   rows: sales,
                 },
@@ -108,8 +119,12 @@ export default function Sales() {
           loading={q.isLoading}
           rowKey={(s) => s.id}
           onRowClick={setSelected}
-          search={(s) => `${s.reference} ${s.items.map((i) => i.product_name).join(' ')} ${cashierName(s.cashier_id)}`}
-          searchPlaceholder="Ticket, produit, caissier…"
+          search={(s) =>
+            `${s.reference} ${s.items.map((i) => i.product_name).join(' ')} ${cashierName(s.cashier_id)} ${s.customer?.name ?? ''} ${refs(s)} ${refs(s).toLowerCase()}${
+              seesCustomers && s.customer ? ` ${s.customer.phone} ${s.customer.phone.slice(-8)}` : ''
+            }`
+          }
+          searchPlaceholder={seesCustomers ? 'Ticket, produit, client, téléphone, réf. Mobile Money…' : 'Ticket, produit, client, réf. Mobile Money…'}
           toolbar={
             <>
               <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-auto" />
@@ -139,6 +154,11 @@ export default function Sales() {
             },
             { key: 'store', header: 'Boutique', cell: (s) => <span className="text-muted-foreground">{L.store.get(s.store_id)?.name}</span> },
             { key: 'cashier', header: 'Caissier', cell: (s) => cashierName(s.cashier_id) },
+            {
+              key: 'client',
+              header: 'Client',
+              cell: (s) => (s.customer ? <span className="text-sm">{clientLabel(s)}</span> : <span className="text-muted-foreground">—</span>),
+            },
             { key: 'items', header: 'Articles', cell: (s) => <span className="tabular">{s.items.reduce((a, i) => a + i.quantity, 0)}</span> },
             {
               key: 'pay',
@@ -158,6 +178,7 @@ export default function Sales() {
                 <div>
                   <p className="font-semibold tabular">{formatMoney(s.total)}</p>
                   {s.discount_amount > 0 && <p className="text-[11px] text-primary tabular">−{formatMoney(s.discount_amount)}</p>}
+                  {(s.points_discount ?? 0) > 0 && <p className="text-[11px] text-primary tabular">−{formatMoney(s.points_discount ?? 0)} points</p>}
                 </div>
               ),
               sort: (s) => s.total,
@@ -171,6 +192,13 @@ export default function Sales() {
       <Dialog open={!!selected} onOpenChange={(v) => !v && setSelected(null)}>
         {selected && (
           <DialogContent title={`Ticket ${selected.reference}`} description={`${formatDateTime(selected.created_at)} · ${L.store.get(selected.store_id)?.name}`}>
+            {selected.customer && (
+              <p className="mb-3 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+                Client : <span className="font-medium">{selected.customer.name || 'sans nom'}</span>
+                <span className="text-muted-foreground"> · {seesCustomers ? formatPhone(selected.customer.phone) : maskPhone(selected.customer.phone)}</span>
+                {(selected.points_earned ?? 0) > 0 && <span className="block text-xs text-muted-foreground">Points gagnés : {selected.points_earned}</span>}
+              </p>
+            )}
             <div className="space-y-2 text-sm">
               {selected.items.map((i) => (
                 <div key={i.product_id} className="flex justify-between gap-3">
@@ -192,6 +220,12 @@ export default function Sales() {
                   <dd className="tabular">−{formatMoney(selected.discount_amount)}</dd>
                 </div>
               )}
+              {(selected.points_discount ?? 0) > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <dt>Points utilisés ({selected.points_used})</dt>
+                  <dd className="tabular">−{formatMoney(selected.points_discount ?? 0)}</dd>
+                </div>
+              )}
               <div className="flex justify-between text-muted-foreground">
                 <dt>dont TVA</dt>
                 <dd className="tabular">{formatMoney(selected.tax_amount)}</dd>
@@ -205,6 +239,7 @@ export default function Sales() {
                   <dt>
                     {PAYMENT_LABELS[p.method]}
                     {p.provider && ` · ${providerLabel(p.provider, settings)}`}
+                    {p.reference && ` · réf. ${p.reference}`}
                   </dt>
                   <dd className="tabular">
                     {p.amount_received !== null ? `Reçu ${formatMoney(p.amount_received)} · Rendu ${formatMoney(p.change_given ?? 0)}` : formatMoney(p.amount)}

@@ -148,6 +148,25 @@ export interface PaymentProviderInfo {
   sort: number
 }
 
+/** Niveau d'une information saisie à la caisse. */
+export type FieldLevel = 'hidden' | 'optional' | 'required'
+
+export interface CashierFields {
+  customer_phone: FieldLevel
+  customer_name: FieldLevel
+  mobile_money_reference: FieldLevel
+}
+
+/** Programme de fidélité : 1 point par xof_per_point payés, 1 point = point_value XOF de réduction. */
+export interface LoyaltySettings {
+  enabled: boolean
+  xof_per_point: number
+  point_value: number
+  min_redeem: number
+  /** Au-delà, un responsable valide (0 = toujours, null = jamais). */
+  supervisor_points: number | null
+}
+
 /** Paramètres de la caisse (lisibles par tous, modifiables par le Super Admin). */
 export interface SalesSettings {
   discount: { supervisor_threshold: number; max: number }
@@ -155,6 +174,8 @@ export interface SalesSettings {
   providers: PaymentProviderInfo[]
   /** Modes retirés par boutique : 'cash', 'card' ou code d'opérateur. */
   exclusions: Record<string, string[]>
+  fields: CashierFields
+  loyalty: LoyaltySettings
 }
 
 export interface SalesSettingsInput {
@@ -162,6 +183,67 @@ export interface SalesSettingsInput {
   max: number
   cash: boolean
   card: boolean
+  fields?: CashierFields
+  loyalty?: LoyaltySettings
+}
+
+/** Client vu sur une vente : téléphone masqué pour qui n'a pas « Clients : consulter ». */
+export interface SaleCustomer {
+  id: string
+  name: string | null
+  phone: string
+  /** Solde de points actuel. */
+  points: number
+}
+
+export interface Customer {
+  id: string
+  name: string | null
+  phone: string
+  contact_consent: boolean
+  consent_at: string | null
+  points: number
+  created_store_id: string | null
+  created_at: string
+  purchases: number
+  total_spent: number
+  last_purchase_at: string | null
+}
+
+export interface PointsEntry {
+  delta: number
+  balance_after: number
+  reason: 'earn' | 'redeem' | 'adjust'
+  note: string | null
+  sale_reference: string | null
+  user_name: string | null
+  created_at: string
+}
+
+export interface CustomerDetail extends Customer {
+  sales: Sale[]
+  points_history: PointsEntry[]
+}
+
+export interface CustomerFilter {
+  q?: string
+  consent?: boolean
+  store_id?: string
+}
+
+export interface CustomerInput {
+  id?: string
+  phone: string
+  name: string | null
+  contact_consent: boolean
+}
+
+/** Réponse réduite de la recherche de caisse. */
+export interface CustomerLookup {
+  found: boolean
+  name?: string | null
+  points?: number
+  contact_consent?: boolean
 }
 
 export interface Payment {
@@ -170,6 +252,8 @@ export interface Payment {
   amount: number
   amount_received: number | null
   change_given: number | null
+  /** Référence de la transaction Mobile Money (majuscules, sans espaces). */
+  reference?: string | null
 }
 
 export interface SaleItem {
@@ -195,6 +279,13 @@ export interface Sale {
   created_at: string
   items: SaleItem[]
   payments: Payment[]
+  customer?: SaleCustomer | null
+  /** Mode démo seulement : client enregistré sur la vente. */
+  customer_id?: string | null
+  points_used?: number
+  /** Réduction par points en XOF (distincte de la remise). */
+  points_discount?: number
+  points_earned?: number
 }
 
 export type ReportStatus = 'draft' | 'submitted' | 'validated' | 'rejected'
@@ -271,6 +362,8 @@ export interface CreateSaleInput {
   discount_amount: number
   payments: Payment[]
   supervisor_id?: string | null
+  customer?: { phone: string; name?: string | null; contact_consent?: boolean } | null
+  points_used?: number
 }
 
 export interface StockEntryInput {

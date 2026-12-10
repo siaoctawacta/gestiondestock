@@ -28,7 +28,7 @@ class SaleController extends Controller
         ]);
         $scope = Permissions::storeScope($user);
 
-        $rows = Sale::with('items', 'payments')
+        $rows = Sale::with('items', 'payments', 'customer')
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
             ->when($user->role_id === 'cashier', fn ($q) => $q->where('cashier_id', $user->id))
             ->when($f['store_id'] ?? null, fn ($q, $v) => $q->where('store_id', $v))
@@ -49,16 +49,22 @@ class SaleController extends Controller
             'items.*.quantity' => 'required|integer|min:1',
             'discount_amount' => 'nullable|numeric|min:0',
             'supervisor_id' => 'nullable|uuid',
-            'payments' => 'required|array|min:1',
+            'payments' => 'present|array',
             'payments.*.method' => ['required', Rule::in(['cash', 'mobile_money', 'card'])],
             'payments.*.provider' => 'nullable|string|max:30',
             'payments.*.amount' => 'required|numeric|min:0',
             'payments.*.amount_received' => 'nullable|numeric|min:0',
             'payments.*.change_given' => 'nullable|numeric|min:0',
+            'payments.*.reference' => 'nullable|string|max:60',
+            'customer' => 'nullable|array',
+            'customer.phone' => 'nullable|string|max:30',
+            'customer.name' => 'nullable|string|max:150',
+            'customer.contact_consent' => 'nullable|boolean',
+            'points_used' => 'nullable|integer|min:0|max:100000000',
         ]);
         $sale = $this->sales->create(
             $request->user(), $data['store_id'], $data['items'], (float) ($data['discount_amount'] ?? 0),
-            $data['payments'], $data['supervisor_id'] ?? null,
+            $data['payments'], $data['supervisor_id'] ?? null, $data['customer'] ?? null, (int) ($data['points_used'] ?? 0),
         );
 
         return response()->json(Present::sale($sale), 201);

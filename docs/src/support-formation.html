@@ -49,12 +49,12 @@
 <table>
   <thead><tr><th style="width:24%">Rôle</th><th>Objectifs</th></tr></thead>
   <tbody>
-    <tr><td><b>Caissier</b></td><td>se connecter et se déconnecter ; encaisser une vente par scan ou recherche ; encaisser en espèces, Mobile Money et carte ; appliquer une remise et faire autoriser une remise au-delà du seuil (15 % à l'origine) ; imprimer et réimprimer un ticket ; retrouver ses ventes.</td></tr>
+    <tr><td><b>Caissier</b></td><td>se connecter et se déconnecter ; encaisser une vente par scan ou recherche ; encaisser en espèces, Mobile Money et carte ; appliquer une remise et faire autoriser une remise au-delà du seuil (15 % à l'origine) ; noter le client, son accord et sa référence Mobile Money, utiliser ses points ; imprimer et réimprimer un ticket ; retrouver ses ventes.</td></tr>
     <tr><td><b>Responsable Boutique</b></td><td>tout ce que fait le caissier ; autoriser une remise ; réceptionner un transfert après comptage ; faire une entrée de stock et un ajustement motivé ; lire les alertes et le tableau de bord de sa boutique.</td></tr>
     <tr><td><b>Gestionnaire Stock</b></td><td>créer et compléter une fiche produit ; enregistrer une entrée avec lot et péremption ; déclarer une casse ou une perte ; régler un seuil d'alerte ; expédier et annuler un transfert ; expliquer un écart à l'aide des mouvements.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>saisir une déclaration de fin de journée avec dépenses ; interpréter l'écart ; corriger et renvoyer une déclaration rejetée ; consulter ventes et rapports.</td></tr>
     <tr><td><b>Admin Boutique</b></td><td>valider ou rejeter une déclaration avec un motif ; piloter le stock et les transferts de sa zone ; lire et exporter les rapports.</td></tr>
-    <tr><td><b>Super Admin</b></td><td>créer une boutique ; créer, modifier, désactiver et supprimer un compte avec le bon rôle et la bonne boutique ; consulter le journal d'audit.</td></tr>
+    <tr><td><b>Super Admin</b></td><td>créer une boutique ; créer, modifier, désactiver et supprimer un compte avec le bon rôle et la bonne boutique ; régler les informations demandées à la caisse et la fidélité ; ajuster les points d'un client ; consulter le journal d'audit.</td></tr>
   </tbody>
 </table>
 
@@ -235,7 +235,7 @@ Laisser sa session ouverte en quittant le poste ; prêter son mot de passe « po
 <h2>M1 — Encaisser à la caisse (45 min)</h2>
 <p><span class="pill">Caissier</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitre 3.</p>
 <h3>Objectifs</h3>
-<p>Constituer un panier, encaisser dans les trois modes de paiement, appliquer une remise, faire autoriser une remise au-delà du seuil, remettre le ticket.</p>
+<p>Constituer un panier, noter le client et utiliser ses points, encaisser dans les trois modes de paiement, appliquer une remise, faire autoriser une remise au-delà du seuil, remettre le ticket.</p>
 <figure class="md"><img src="img/05-caisse-panier.jpg" alt="La caisse" /><figcaption>La caisse : produits à gauche, panier à droite.</figcaption></figure>
 <h3>Démonstration</h3>
 <ol class="steps">
@@ -245,6 +245,8 @@ Laisser sa session ouverte en quittant le poste ; prêter son mot de passe « po
   <li><b>Encaisser</b> (<kbd>F9</kbd>), espèces : saisir le montant remis, lire la monnaie à rendre, <b>Valider la vente</b>, <b>Imprimer le ticket</b>, <b>Nouvelle vente</b>.</li>
   <li>Refaire une vente en Mobile Money : choisir l'opérateur, attendre la confirmation sur le téléphone avant de valider.</li>
   <li>Appliquer une remise de 10 %, puis de 20 % : montrer la fenêtre de validation par un superviseur.</li>
+  <li>Bloc <b>Client</b> : taper <code>90 11 22 33</code> (Ama Koffi) et montrer son nom et ses points ; taper un numéro inconnu et montrer « Nouveau client » et le champ du nom. Expliquer la case <b>Accepte d’être recontacté</b> : on la coche seulement si le client dit oui.</li>
+  <li><b>Utiliser des points</b> : montrer la réduction et la ligne « Points utilisés ». En Mobile Money, saisir la <b>Référence de transaction</b> ; montrer le refus d'une référence déjà utilisée.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 1.1 — Ma première vente (10 min)</span>
 Connecté en Caissier : vendez 2 produits différents, dont un en quantité 2. Payez en espèces avec un billet supérieur au total. Imprimez le ticket.<br />
@@ -258,12 +260,21 @@ Faites une vente payée par Moov Money, puis une vente payée par carte. Pour la
 Mettez un produit au panier, appliquez une remise de 20 %, cliquez sur <b>Encaisser</b>. Le formateur, dans le rôle du Responsable Boutique, saisit lui-même son email et son mot de passe dans la fenêtre. Terminez la vente.<br />
 <b>Résultat attendu :</b> la vente est validée ; avec une remise de 15 % ou moins, aucune autorisation n'est demandée.
 </div>
+<div class="box exercise"><span class="t">Exercice 1.4 — Client, points et référence Mobile Money (15 min)</span>
+Connecté en Caissier (<code>caisse.agbalepedo@mmcg.tg</code>) sur le site de formation :<br />
+1. Mettez au panier un produit d'au moins 1 000 XOF. Dans <b>Téléphone du client</b>, tapez <code>90 11 22 33</code> : Ama Koffi s'affiche avec son solde. Cliquez sur <b>Utiliser des points</b>, appliquez 100 points, puis encaissez en espèces.<br />
+2. Nouvelle vente pour un client inconnu : tapez un numéro qui n'existe pas (ex. <code>96 00 00 01</code>), saisissez son nom, cochez <b>Accepte d’être recontacté</b> seulement après lui avoir demandé. Payez en Moov Money avec la référence <code>MP-TEST-001</code>.<br />
+3. Refaites une vente en Moov Money avec la même référence <code>MP-TEST-001</code>.<br />
+<b>Résultat attendu :</b> 1. la ligne « Points utilisés (100) » retire 1 000 XOF ; le ticket indique le client, son téléphone masqué et « Points gagnés : N — solde : M ». 2. « Nouveau client » s'affiche ; la vente est enregistrée et la référence figure sur le ticket. 3. Vente refusée : « Référence déjà utilisée sur le ticket TK-… ».
+</div>
 <div class="box warn"><span class="t">Erreurs fréquentes</span>
 <ul style="margin-bottom:0">
   <li>Valider une vente Mobile Money avant d'avoir vu la confirmation de paiement.</li>
   <li>Demander au responsable son mot de passe pour le taper soi-même : c'est lui qui le saisit.</li>
   <li>Encaisser un produit dont le code n'est pas trouvé sous le nom d'un autre produit. On le cherche par son nom et on signale le code au Gestionnaire Stock.</li>
   <li>Croire qu'une vente validée se corrige en caisse : elle est définitive, on prévient son responsable.</li>
+  <li>Cocher « Accepte d’être recontacté » sans avoir posé la question au client.</li>
+  <li>Taper une référence Mobile Money « au hasard » pour débloquer la vente : la référence sert à retrouver le paiement.</li>
 </ul>
 </div>
 
@@ -395,7 +406,7 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
 <h2>M7 — Administration (45 min)</h2>
 <p><span class="pill">Super Admin</span> Guide, chapitre 10.</p>
 <h3>Objectifs</h3>
-<p>Gérer les boutiques ; créer et faire vivre les comptes (arrivée, mutation, absence, départ) ; régler les droits d'un rôle ou d'une personne ; régler la caisse (remises, modes de paiement, opérateurs Mobile Money) ; consulter le journal d'audit.</p>
+<p>Gérer les boutiques ; créer et faire vivre les comptes (arrivée, mutation, absence, départ) ; régler les droits d'un rôle ou d'une personne ; régler la caisse (remises, modes de paiement, opérateurs Mobile Money, informations demandées au client, fidélité) ; gérer les fiches clients ; consulter le journal d'audit.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Boutiques : fiche, code unique utilisé dans les numéros de ticket, boutique inactive, conditions de suppression.</li>
@@ -404,6 +415,8 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
   <li>Les garde-fous : impossible de se désactiver soi-même ou de retirer le dernier Super Admin.</li>
   <li><b>Rôles et droits</b> : le tableau par rôle, les cadenas, le lien « Défaut » ; dans la fiche d'une personne, les droits individuels et « Ajouter les droits d'un rôle… ».</li>
   <li><b>Caisse et paiements</b> : seuil de validation et remise maximale ; Espèces et Carte pour tout le réseau ; ajouter, ordonner, archiver et réactiver un opérateur Mobile Money ; retirer un mode à une boutique.</li>
+  <li><b>Informations saisies à la caisse et fidélité</b> : les niveaux Masqué, Facultatif, Obligatoire et leurs règles de cohérence ; activer le programme et lire l'exemple de calcul.</li>
+  <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler et WhatsApp seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles.</li>
   <li>Le journal d'audit et son export.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 7.1 — Arrivée et départ d'un employé (15 min)</span>
@@ -421,6 +434,13 @@ Le caissier <code>caisse.agbalepedo@mmcg.tg</code> est muté à Cacaveli. Modifi
 <div class="box exercise"><span class="t">Exercice 7.4 — Régler la caisse (10 min)</span>
 Connecté en Super Admin, menu <b>Caisse et paiements</b> : fixez la validation superviseur à 10 % et la remise maximale à 30 %, ajoutez l'opérateur « Flooz », retirez la Carte à Agbalépédo. Connectez-vous avec <code>caisse.agbalepedo@mmcg.tg</code> : tentez une remise de 35 %, puis encaissez une vente avec Flooz.<br />
 <b>Résultat attendu :</b> remise de 35 % refusée (« Remise maximale autorisée : 30 % ») ; pas de bouton Carte à Agbalépédo ; Flooz proposé et la vente enregistrée. Remettez ensuite 15 % et 100 %.
+</div>
+<div class="box exercise"><span class="t">Exercice 7.5 — Informations du client et fidélité (15 min)</span>
+Connecté en Super Admin, menu <b>Caisse et paiements</b>, carte <b>Informations saisies à la caisse et fidélité</b> :<br />
+1. Mettez le <b>Nom du client</b> sur Obligatoire en laissant le téléphone Facultatif : lisez le message. Mettez ensuite le <b>Téléphone du client</b> et la <b>Référence Mobile Money</b> sur Obligatoire, fixez la validation d'un responsable à 100 points, enregistrez.<br />
+2. Connectez-vous avec <code>caisse.agbalepedo@mmcg.tg</code> : tentez une vente sans téléphone, puis une vente d'au moins 1 500 XOF pour Kodjo Amouzou (<code>91 23 45 67</code>) avec 150 points.<br />
+3. Revenez en Super Admin, <b>Ventes → Clients</b> : ouvrez Kodjo Amouzou, puis Essi Agbo. Sur la fiche de Kodjo Amouzou, <b>Ajuster</b> : +50 points, motif « geste commercial ».<br />
+<b>Résultat attendu :</b> 1. « Le nom du client ne peut être obligatoire que si le téléphone l’est aussi » ; enregistrement refusé. 2. « Téléphone du client obligatoire » ; pour 150 points, la validation d'un responsable est demandée (<code>resp.agbalepedo@mmcg.tg</code>). 3. Appeler et WhatsApp visibles pour Kodjo Amouzou, absents pour Essi Agbo (pas d'accord) ; solde augmenté de 50 ; l'ajustement et l'utilisation des 150 points figurent au journal d'audit. Remettez ensuite les valeurs de départ (tout Facultatif, 500 points).
 </div>
 <div class="box warn"><span class="t">Points de vigilance</span>
 Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.
@@ -647,6 +667,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
   <table>
     <tbody>
       <tr><td style="width:40%">Remise de plus de 15 %</td><td>Mon responsable saisit lui-même son email et son mot de passe.</td></tr>
+      <tr><td>Client</td><td>Je tape son téléphone ; je coche « Accepte d’être recontacté » <b>seulement s'il dit oui</b>.</td></tr>
       <tr><td>Code-barres non trouvé</td><td>Je cherche par le nom ; je signale le code au Gestionnaire Stock.</td></tr>
       <tr><td>Produit grisé ou quantité refusée</td><td>Rupture ou stock insuffisant : je préviens mon responsable.</td></tr>
       <tr><td>Erreur dans une vente validée</td><td>Je ne refais rien moi-même : je préviens mon responsable.</td></tr>

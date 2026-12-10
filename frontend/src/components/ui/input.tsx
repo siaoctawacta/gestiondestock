@@ -67,10 +67,14 @@ export function Field({
   children: React.ReactNode
   className?: string
 }) {
+  // Relie le libellé au champ (lecteurs d'écran, clic sur le libellé)
+  const autoId = React.useId()
+  const child = React.isValidElement<{ id?: string }>(children) ? children : null
+  const id = child ? child.props.id ?? autoId : undefined
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label>{label}</Label>
-      {children}
+      <Label htmlFor={id}>{label}</Label>
+      {child ? React.cloneElement(child, { id }) : children}
       {error ? (
         <p className="text-xs text-destructive">{error}</p>
       ) : hint ? (

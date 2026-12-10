@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { Archive, ArrowDown, ArrowUp, Pencil, Plus, RotateCcw, Save } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { PageHeader } from '@/components/common/PageHeader'
 import { useAction, useSalesSettings, useStores } from '@/hooks/queries'
 import { api } from '@/data'
-import { activeProviders, allowedModes, pctLabel, providerCode, RESERVED_MODE_CODES } from '@/lib/salesSettings'
+import { activeProviders, allowedModes, customerSettingsError, FIELD_LEVEL_LABEL, pctLabel, providerCode, RESERVED_MODE_CODES } from '@/lib/salesSettings'
 import { cn } from '@/lib/utils'
-import type { PaymentProviderInfo, SalesSettings as Settings, Store } from '@/types'
+import type { CashierFields, FieldLevel, PaymentProviderInfo, SalesSettings as Settings, Store } from '@/types'
 
 const PALETTE = ['#facc15', '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#0ea5e9', '#f97316', '#db2777']
 
@@ -40,6 +40,7 @@ export default function SalesSettings() {
       />
       <div className="space-y-6">
         <DiscountAndMethods settings={q.data} />
+        <FieldsAndLoyalty settings={q.data} />
         <Providers settings={q.data} />
         <PerStore settings={q.data} stores={stores} />
       </div>
@@ -111,6 +112,119 @@ function DiscountAndMethods({ settings }: { settings: Settings }) {
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+/* ------------------------------------------------------------ Informations saisies et fidélité */
+
+const FIELD_ROWS: { key: keyof CashierFields; label: string; hint: string }[] = [
+  { key: 'customer_phone', label: 'Téléphone du client', hint: 'Identifie le client et ses achats.' },
+  { key: 'customer_name', label: 'Nom du client', hint: 'Demandé seulement pour un nouveau client.' },
+  { key: 'mobile_money_reference', label: 'Référence Mobile Money', hint: 'Demandée pour un paiement Mobile Money.' },
+]
+
+function FieldsAndLoyalty({ settings }: { settings: Settings }) {
+  const [fields, setFields] = useState<CashierFields>(settings.fields)
+  const [enabled, setEnabled] = useState(settings.loyalty.enabled)
+  const [xof, setXof] = useState(String(settings.loyalty.xof_per_point))
+  const [value, setValue] = useState(String(settings.loyalty.point_value))
+  const [minRedeem, setMinRedeem] = useState(String(settings.loyalty.min_redeem))
+  const [sup, setSup] = useState(settings.loyalty.supervisor_points === null ? '' : String(settings.loyalty.supervisor_points))
+  useEffect(() => {
+    setFields(settings.fields)
+    setEnabled(settings.loyalty.enabled)
+    setXof(String(settings.loyalty.xof_per_point))
+    setValue(String(settings.loyalty.point_value))
+    setMinRedeem(String(settings.loyalty.min_redeem))
+    setSup(settings.loyalty.supervisor_points === null ? '' : String(settings.loyalty.supervisor_points))
+  }, [settings])
+
+  const loyalty = {
+    enabled,
+    xof_per_point: Number(xof),
+    point_value: Number(value),
+    min_redeem: Number(minRedeem),
+    supervisor_points: sup.trim() === '' ? null : Number(sup),
+  }
+  const error = customerSettingsError(fields, loyalty)
+  const dirty = JSON.stringify([fields, loyalty]) !== JSON.stringify([settings.fields, settings.loyalty])
+  const save = useAction(
+    () =>
+      api.saveSalesSettings({
+        supervisor_threshold: settings.discount.supervisor_threshold,
+        max: settings.discount.max,
+        cash: settings.methods.cash,
+        card: settings.methods.card,
+        fields,
+        loyalty,
+      }),
+    { tables: ['sales_settings', 'audit_logs'], success: 'Informations de caisse et fidélité enregistrées' },
+  )
+  const setLevel = (key: keyof CashierFields, level: FieldLevel) => setFields((f) => ({ ...f, [key]: level }))
+  const example = loyalty.xof_per_point > 0 && loyalty.point_value > 0
+    ? `Exemple : un achat de 25 000 XOF rapporte ${Math.floor(25000 / loyalty.xof_per_point)} points ; 100 points valent ${(100 * loyalty.point_value).toLocaleString('fr-FR')} XOF de réduction.`
+    : ''
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Informations saisies à la caisse et fidélité</CardTitle>
+          <CardDescription>
+            Ce que le caissier doit demander au client, et les règles des points. Les points déjà acquis ne changent pas.
+          </CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="divide-y rounded-xl border">
+          {FIELD_ROWS.map((r) => (
+            <div key={r.key} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium">{r.label}</p>
+                <p className="text-xs text-muted-foreground">{r.hint}</p>
+              </div>
+              <Select value={fields[r.key]} onChange={(e) => setLevel(r.key, e.target.value as FieldLevel)} className="sm:w-44" aria-label={r.label}>
+                {(['hidden', 'optional', 'required'] as const).map((l) => (
+                  <option key={l} value={l}>
+                    {FIELD_LEVEL_LABEL[l]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          ))}
+        </div>
+
+        <fieldset className="space-y-4">
+          <legend className="mb-2 text-sm font-semibold">Fidélité</legend>
+          <Check label="Programme de fidélité actif" checked={enabled} onChange={setEnabled} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <IntField id="ly-xof" label="Montant pour gagner 1 point (XOF)" value={xof} onChange={setXof} />
+            <IntField id="ly-value" label="Valeur d’un point (XOF)" value={value} onChange={setValue} />
+            <IntField id="ly-min" label="Minimum de points pour les utiliser" value={minRedeem} onChange={setMinRedeem} />
+            <IntField id="ly-sup" label="Validation d’un responsable au-delà de (points)" value={sup} onChange={setSup}
+              hint="0 = toujours ; vide = jamais" />
+          </div>
+          {example && <p className="text-xs text-muted-foreground">{example}</p>}
+          {!enabled && <p className="text-xs text-muted-foreground">Programme inactif : les soldes sont conservés mais ne peuvent ni augmenter ni être utilisés.</p>}
+        </fieldset>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <div className="flex justify-end">
+          <Button onClick={() => save.mutate(undefined)} disabled={!dirty || !!error} loading={save.isPending}>
+            <Save /> Enregistrer les informations et la fidélité
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function IntField({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <Input id={id} type="number" inputMode="numeric" min={0} step="1" value={value} onChange={(e) => onChange(e.target.value)} />
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
   )
 }
 

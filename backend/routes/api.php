@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CronController;
+use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DailyReportController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermissionController;
@@ -88,6 +89,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/transfers/{id}/receive', [TransferController::class, 'receive']);
     Route::post('/transfers/{id}/cancel', [TransferController::class, 'cancel']);
 
+    Route::get('/customers/lookup', [CustomerController::class, 'lookup']);
+    Route::get('/customers', [CustomerController::class, 'index']);
+    Route::post('/customers', [CustomerController::class, 'store']);
+    Route::get('/customers/{id}', [CustomerController::class, 'show']);
+    Route::put('/customers/{id}', [CustomerController::class, 'update']);
+    Route::post('/customers/{id}/points', [CustomerController::class, 'adjustPoints']);
+    Route::post('/customers/{id}/erase', [CustomerController::class, 'erase']);
     Route::get('/sales', [SaleController::class, 'index']);
     Route::post('/sales', [SaleController::class, 'store']);
 

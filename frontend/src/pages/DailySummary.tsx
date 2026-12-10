@@ -215,7 +215,7 @@ export default function DailySummary() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Chiffre d'affaires TTC" value={formatMoney(k.revenue)} icon={Wallet} delta={s.previous.revenue ? s.deltaPrevious : null} hint="vs veille" loading={loading} />
         <StatCard label="Ventes" value={`${formatNumber(k.count)} tickets`} icon={Receipt} hint={`Panier moyen ${formatMoney(k.basket)}`} loading={loading} />
-        <StatCard label="Articles vendus" value={formatNumber(k.units)} icon={ShoppingBag} hint={k.discounts ? `Remises ${formatMoney(k.discounts)}` : undefined} loading={loading} />
+        <StatCard label="Articles vendus" value={formatNumber(k.units)} icon={ShoppingBag} hint={[k.discounts ? `Remises ${formatMoney(k.discounts)}` : '', k.pointsDiscounts ? `Points ${formatMoney(k.pointsDiscounts)}` : ''].filter(Boolean).join(' · ') || undefined} loading={loading} />
         <StatCard label="Marge brute HT" value={formatMoney(k.margin)} icon={Percent} tone="success" hint={`Taux de marge ${formatPct(k.marginRate)}`} loading={loading} />
       </div>
 

@@ -15,6 +15,7 @@ use App\Models\Store;
 use App\Models\Supplier;
 use App\Models\User;
 use DateTimeInterface;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Format JSON des réponses, identique aux types TypeScript du frontend
@@ -161,6 +162,16 @@ final class Present
             'total' => (float) $s->total,
             'status' => $s->status,
             'created_at' => self::dt($s->created_at),
+            // Client effacé : la vente redevient anonyme
+            'customer' => $s->customer && ! $s->customer->erased_at ? [
+                'id' => $s->customer->id,
+                'name' => $s->customer->name,
+                'phone' => Permissions::can(Auth::user(), 'customers.view') ? $s->customer->phone : Phone::mask($s->customer->phone),
+                'points' => (int) $s->customer->points,
+            ] : null,
+            'points_used' => (int) $s->points_used,
+            'points_discount' => (float) $s->points_discount,
+            'points_earned' => (int) $s->points_earned,
             'items' => $s->items->map(fn ($i) => [
                 'product_id' => $i->product_id,
                 'product_name' => $i->product_name,
@@ -176,6 +187,7 @@ final class Present
                 'amount' => (float) $p->amount,
                 'amount_received' => $p->amount_received === null ? null : (float) $p->amount_received,
                 'change_given' => $p->change_given === null ? null : (float) $p->change_given,
+                'reference' => $p->reference,
             ])->values()->all(),
         ];
     }

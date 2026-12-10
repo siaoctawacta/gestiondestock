@@ -1,7 +1,7 @@
 import { format, subDays, eachDayOfInterval, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import type { Category, InventoryItem, Product, Sale, Store } from '@/types'
-import { saleMargin } from '@/data/logic'
+import { saleMargin, saleReduction } from '@/data/logic'
 
 export const localDay = (iso: string) => format(parseISO(iso), 'yyyy-MM-dd')
 
@@ -18,7 +18,8 @@ export function summarize(sales: Sale[]) {
   const revenue = sales.reduce((a, s) => a + s.total, 0)
   const tax = sales.reduce((a, s) => a + s.tax_amount, 0)
   const discounts = sales.reduce((a, s) => a + s.discount_amount, 0)
-  const margin = sales.reduce((a, s) => a + saleMargin(s.items, s.discount_amount), 0)
+  const pointsDiscounts = sales.reduce((a, s) => a + (s.points_discount ?? 0), 0)
+  const margin = sales.reduce((a, s) => a + saleMargin(s.items, saleReduction(s)), 0)
   const units = sales.reduce((a, s) => a + s.items.reduce((b, i) => b + i.quantity, 0), 0)
   const count = sales.length
   return {
@@ -26,6 +27,7 @@ export function summarize(sales: Sale[]) {
     revenueHT: revenue - tax,
     tax,
     discounts,
+    pointsDiscounts,
     margin,
     marginRate: revenue - tax > 0 ? (margin / (revenue - tax)) * 100 : 0,
     count,
@@ -48,7 +50,7 @@ export function dailySeries(sales: Sale[], days: number, end = new Date()) {
     const d = localDay(s.created_at)
     const cur = byDay.get(d) ?? { revenue: 0, margin: 0, count: 0 }
     cur.revenue += s.total
-    cur.margin += saleMargin(s.items, s.discount_amount)
+    cur.margin += saleMargin(s.items, saleReduction(s))
     cur.count += 1
     byDay.set(d, cur)
   }
@@ -81,7 +83,7 @@ export function hourlySeries(sales: Sale[]) {
 export function topProducts(sales: Sale[], limit = 10) {
   const map = new Map<string, { product_id: string; name: string; quantity: number; revenue: number; margin: number }>()
   for (const s of sales) {
-    const ratio = s.subtotal > 0 ? (s.subtotal - s.discount_amount) / s.subtotal : 0
+    const ratio = s.subtotal > 0 ? (s.subtotal - saleReduction(s)) / s.subtotal : 0
     for (const i of s.items) {
       const cur = map.get(i.product_id) ?? { product_id: i.product_id, name: i.product_name, quantity: 0, revenue: 0, margin: 0 }
       const net = i.line_total * ratio
@@ -108,7 +110,7 @@ export function storeRanking(sales: Sale[], stores: Store[]) {
 export function byCategory(sales: Sale[], products: Map<string, Product>, categories: Category[]) {
   const totals = new Map<string, number>()
   for (const s of sales) {
-    const ratio = s.subtotal > 0 ? (s.subtotal - s.discount_amount) / s.subtotal : 0
+    const ratio = s.subtotal > 0 ? (s.subtotal - saleReduction(s)) / s.subtotal : 0
     for (const i of s.items) {
       const cat = products.get(i.product_id)?.category_id ?? 'none'
       totals.set(cat, (totals.get(cat) ?? 0) + i.line_total * ratio)

@@ -2,6 +2,11 @@ import type {
   AdjustmentInput,
   AppNotification,
   AuditLog,
+  Customer,
+  CustomerDetail,
+  CustomerFilter,
+  CustomerInput,
+  CustomerLookup,
   Category,
   CreateSaleInput,
   CreateTransferInput,
@@ -104,6 +109,19 @@ export interface DataApi {
   // Ventes
   listSales(filter?: SalesFilter): Promise<Sale[]>
   createSale(input: CreateSaleInput): Promise<Sale>
+
+  // Clients
+  /** Clients visibles dans le périmètre, avec achats et total dépensé (« Clients : consulter »). */
+  listCustomers(filter?: CustomerFilter): Promise<Customer[]>
+  getCustomer(id: string): Promise<CustomerDetail>
+  /** Recherche de la caisse : nom, solde et accord du numéro (droit « Caisse »). */
+  lookupCustomer(phone: string): Promise<CustomerLookup>
+  /** Crée (sans id) ou corrige une fiche (« Clients : modifier »). */
+  saveCustomer(input: CustomerInput): Promise<Customer>
+  /** Ajustement manuel du solde, motif obligatoire (Super Admin). */
+  adjustCustomerPoints(id: string, delta: number, note: string): Promise<Customer>
+  /** Efface les données personnelles du client (Super Admin). */
+  eraseCustomer(id: string): Promise<void>
 
   // Déclarations journalières
   listDailyReports(): Promise<DailyReport[]>

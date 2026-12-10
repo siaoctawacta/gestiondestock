@@ -177,17 +177,18 @@ class DailySummaryService
             'basket' => $count ? round($revenue / $count) : 0,
             'units' => (int) $sales->sum(fn (Sale $s) => $s->items->sum('quantity')),
             'discounts' => round((float) $sales->sum('discount_amount')),
+            'points_discounts' => round((float) $sales->sum('points_discount')),
             'margin' => round($margin),
             'margin_rate' => $revenue - $tax > 0 ? round($margin / ($revenue - $tax) * 100, 1) : 0,
             'payments' => array_map('round', $payments),
         ];
     }
 
-    /** Marge HT d'une vente, remise répartie au prorata (identique à saleMargin() du frontend). */
+    /** Marge HT d'une vente, remise et réduction par points réparties au prorata (identique à saleMargin() du frontend). */
     private function margin(Sale $s): float
     {
         $subtotal = (float) $s->items->sum('line_total');
-        $ratio = $subtotal > 0 ? ($subtotal - (float) $s->discount_amount) / $subtotal : 0;
+        $ratio = $subtotal > 0 ? ($subtotal - (float) $s->discount_amount - (float) $s->points_discount) / $subtotal : 0;
 
         return (float) $s->items->sum(fn ($i) => ((float) $i->line_total * $ratio) / (1 + (float) $i->vat_rate / 100) - (float) $i->purchase_price * $i->quantity);
     }
@@ -207,7 +208,7 @@ class DailySummaryService
         $rows = [];
         foreach ($sales as $s) {
             $subtotal = (float) $s->items->sum('line_total');
-            $ratio = $subtotal > 0 ? ($subtotal - (float) $s->discount_amount) / $subtotal : 0;
+            $ratio = $subtotal > 0 ? ($subtotal - (float) $s->discount_amount - (float) $s->points_discount) / $subtotal : 0;
             foreach ($s->items as $i) {
                 $r = $rows[$i->product_id] ?? ['name' => $i->product_name, 'quantity' => 0, 'revenue' => 0.0];
                 $r['quantity'] += $i->quantity;

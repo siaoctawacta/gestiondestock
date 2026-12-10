@@ -4,6 +4,7 @@ export interface SaleTotals {
   items: SaleItem[]
   subtotal: number
   discount_amount: number
+  points_discount: number
   tax_amount: number
   total: number
 }
@@ -16,6 +17,7 @@ export function computeSaleTotals(
   lines: CartLine[],
   products: Map<string, Product> | Record<string, Product>,
   discountAmount: number,
+  pointsDiscount = 0,
 ): SaleTotals {
   const get = (id: string) =>
     products instanceof Map ? products.get(id) : (products as Record<string, Product>)[id]
@@ -38,7 +40,9 @@ export function computeSaleTotals(
 
   const subtotal = items.reduce((a, i) => a + i.line_total, 0)
   const discount = Math.min(Math.max(0, Math.round(discountAmount)), subtotal)
-  const ratio = subtotal > 0 ? (subtotal - discount) / subtotal : 0
+  const points = Math.min(Math.max(0, Math.round(pointsDiscount)), subtotal - discount)
+  const total = subtotal - discount - points
+  const ratio = subtotal > 0 ? total / subtotal : 0
   const tax = items.reduce((a, i) => {
     const net = i.line_total * ratio
     return a + (net * i.vat_rate) / (100 + i.vat_rate)
@@ -48,8 +52,9 @@ export function computeSaleTotals(
     items,
     subtotal,
     discount_amount: discount,
+    points_discount: points,
     tax_amount: Math.round(tax),
-    total: subtotal - discount,
+    total,
   }
 }
 
@@ -57,6 +62,11 @@ export function discountFromInput(subtotal: number, mode: 'percent' | 'amount', 
   if (!value || value < 0) return 0
   if (mode === 'percent') return Math.round((subtotal * Math.min(value, 100)) / 100)
   return Math.min(Math.round(value), subtotal)
+}
+
+/** Remise + réduction par points d'une vente (pour la marge). */
+export function saleReduction(s: { discount_amount: number; points_discount?: number }) {
+  return s.discount_amount + (s.points_discount ?? 0)
 }
 
 export function discountPercent(subtotal: number, discount: number) {
@@ -70,7 +80,7 @@ export function computeVariance(theoretical: number, declared: number, expensesT
   return { variance, variance_pct: Math.round(pct * 100) / 100 }
 }
 
-/** Marge réalisée sur une ligne de vente (HT, remise incluse au prorata). */
+/** Marge réalisée sur une vente (HT, remise et réduction par points incluses au prorata). */
 export function saleMargin(items: SaleItem[], discount: number) {
   const subtotal = items.reduce((a, i) => a + i.line_total, 0)
   const ratio = subtotal > 0 ? (subtotal - discount) / subtotal : 0

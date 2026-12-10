@@ -19,7 +19,20 @@ final class SalesSettings
         'discount.max' => 100,
         'payment.cash_enabled' => true,
         'payment.card_enabled' => true,
+        'fields.customer_phone' => 'optional',
+        'fields.customer_name' => 'optional',
+        'fields.mobile_money_reference' => 'optional',
+        'loyalty.enabled' => false,
+        'loyalty.xof_per_point' => 1000,
+        'loyalty.point_value' => 10,
+        'loyalty.min_redeem' => 100,
+        'loyalty.supervisor_points' => 500,
     ];
+
+    /** Informations saisies à la caisse et leurs niveaux. */
+    public const FIELDS = ['customer_phone', 'customer_name', 'mobile_money_reference'];
+
+    public const LEVELS = ['hidden', 'optional', 'required'];
 
     /** Codes de mode réservés : jamais utilisés comme code d'opérateur. */
     public const RESERVED_CODES = ['cash', 'card', 'mobile_money'];
@@ -51,6 +64,28 @@ final class SalesSettings
     public static function cardEnabled(): bool
     {
         return (bool) self::get('payment.card_enabled');
+    }
+
+    /** Niveau d'une information saisie à la caisse : hidden, optional ou required. */
+    public static function field(string $name): string
+    {
+        $v = self::get("fields.$name");
+
+        return in_array($v, self::LEVELS, true) ? $v : 'optional';
+    }
+
+    /** @return array{enabled: bool, xof_per_point: int, point_value: int, min_redeem: int, supervisor_points: ?int} */
+    public static function loyalty(): array
+    {
+        $sp = self::get('loyalty.supervisor_points');
+
+        return [
+            'enabled' => (bool) self::get('loyalty.enabled'),
+            'xof_per_point' => max(1, (int) self::get('loyalty.xof_per_point')),
+            'point_value' => max(1, (int) self::get('loyalty.point_value')),
+            'min_redeem' => max(0, (int) self::get('loyalty.min_redeem')),
+            'supervisor_points' => $sp === null ? null : max(0, (int) $sp),
+        ];
     }
 
     /** @return Collection<int, PaymentProvider> opérateurs triés (ordre puis nom) */
