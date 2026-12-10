@@ -25,7 +25,7 @@ export function summarizeReturns(returns: SaleReturn[]) {
 /** Quantités rendues par produit (colonne « Rendus » des rapports). */
 export function returnedByProduct(returns: SaleReturn[]) {
   const m = new Map<string, number>()
-  returns.flatMap((r) => r.items).forEach((i) => m.set(i.product_id, (m.get(i.product_id) ?? 0) + i.quantity))
+  returns.flatMap((r) => r.items).forEach((i) => m.set(itemKey(i), (m.get(itemKey(i)) ?? 0) + i.quantity))
   return m
 }
 
@@ -114,17 +114,22 @@ export function hourlySeries(sales: Sale[]) {
   return hours
 }
 
+/** Clé d'une ligne de vente ou de retour : le produit, ou son nom s'il a été supprimé définitivement. */
+export function itemKey(i: { product_id: string | null; product_name: string }) {
+  return i.product_id ?? `supprimé:${i.product_name}`
+}
+
 export function topProducts(sales: Sale[], limit = 10) {
   const map = new Map<string, { product_id: string; name: string; quantity: number; revenue: number; margin: number }>()
   for (const s of sales) {
     const ratio = s.subtotal > 0 ? (s.subtotal - saleReduction(s)) / s.subtotal : 0
     for (const i of s.items) {
-      const cur = map.get(i.product_id) ?? { product_id: i.product_id, name: i.product_name, quantity: 0, revenue: 0, margin: 0 }
+      const cur = map.get(itemKey(i)) ?? { product_id: itemKey(i), name: i.product_name, quantity: 0, revenue: 0, margin: 0 }
       const net = i.line_total * ratio
       cur.quantity += i.quantity
       cur.revenue += net
       cur.margin += net / (1 + i.vat_rate / 100) - i.purchase_price * i.quantity
-      map.set(i.product_id, cur)
+      map.set(itemKey(i), cur)
     }
   }
   return [...map.values()].sort((a, b) => b.revenue - a.revenue).slice(0, limit)
@@ -146,7 +151,7 @@ export function byCategory(sales: Sale[], products: Map<string, Product>, catego
   for (const s of sales) {
     const ratio = s.subtotal > 0 ? (s.subtotal - saleReduction(s)) / s.subtotal : 0
     for (const i of s.items) {
-      const cat = products.get(i.product_id)?.category_id ?? 'none'
+      const cat = (i.product_id && products.get(i.product_id)?.category_id) || 'none'
       totals.set(cat, (totals.get(cat) ?? 0) + i.line_total * ratio)
     }
   }
@@ -201,10 +206,24 @@ export function stockStats(inventory: InventoryItem[], products: Map<string, Pro
   return { valueHT, retailValue, units, low, out }
 }
 
+/**
+ * Stock d'un produit sur les lignes données (boutique choisie ou périmètre) : quantité totale,
+ * au moins une boutique en rupture (out, avec leur nombre outStores sur stores) ou sous le seuil (low).
+ * Même règle que la carte « Ruptures » (stockStats) : sans ligne de stock, pas de rupture comptée.
+ */
+export function productStock(p: Product, inventory: InventoryItem[]) {
+  const rows = inventory.filter((i) => i.product_id === p.id)
+  const quantity = rows.reduce((n, i) => n + i.quantity, 0)
+  const outStores = rows.filter((i) => i.quantity <= 0).length
+  const out = outStores > 0
+  const low = !out && rows.some((i) => i.quantity <= effectiveMin(i, p))
+  return { quantity, out, low, outStores, stores: rows.length }
+}
+
 /** Rotation : unités vendues sur la période / stock moyen (approx. stock actuel). */
 export function stockRotation(sales: Sale[], inventory: InventoryItem[], products: Map<string, Product>, days: number) {
   const sold = new Map<string, number>()
-  sales.forEach((s) => s.items.forEach((i) => sold.set(i.product_id, (sold.get(i.product_id) ?? 0) + i.quantity)))
+  sales.forEach((s) => s.items.forEach((i) => sold.set(itemKey(i), (sold.get(itemKey(i)) ?? 0) + i.quantity)))
   const stock = new Map<string, number>()
   inventory.forEach((i) => stock.set(i.product_id, (stock.get(i.product_id) ?? 0) + i.quantity))
   return [...products.values()]

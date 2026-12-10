@@ -31,12 +31,11 @@ const Audit = lazy(() => import('@/pages/Audit'))
 const Notifications = lazy(() => import('@/pages/Notifications'))
 const Settings = lazy(() => import('@/pages/Settings'))
 
-const guarded: [string, Permission, React.ComponentType][] = [
+export const GUARDED_ROUTES: [string, Permission, React.ComponentType][] = [
   ['/pos', 'pos', Pos],
   ['/sales', 'sales.view', Sales],
   ['/customers', 'customers.view', Customers],
   ['/products', 'products.view', Products],
-  ['/inventory', 'inventory.view', Inventory],
   ['/transfers', 'transfers.view', Transfers],
   ['/movements', 'inventory.view', Movements],
   ['/daily-reports', 'reports.daily.view', DailyReports],
@@ -103,7 +102,7 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<AppLayout />}>
           <Route index element={<Home />} />
-          {guarded.map(([path, perm, C]) => (
+          {GUARDED_ROUTES.map(([path, perm, C]) => (
             <Route
               key={path}
               path={path}
@@ -114,6 +113,8 @@ export default function App() {
               }
             />
           ))}
+          {/* Ancienne page Stocks : renvoie vers Produits (filtre gardé), qui vérifie le droit. */}
+          <Route path="/inventory" element={<Inventory />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/forbidden" element={<ForbiddenPage />} />

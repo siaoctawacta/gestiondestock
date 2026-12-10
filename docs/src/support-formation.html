@@ -159,7 +159,7 @@ On ne fait <b>jamais</b> d'exercice sur le site de production : chaque vente fic
     <tr><td><b>M0</b></td><td>Tronc commun : rôles, connexion, écran, compte</td><td>30 min</td><td>Chapitres 1, 2, 11 et 12</td></tr>
     <tr><td><b>M1</b></td><td>Encaisser à la caisse</td><td>45 min</td><td>Chapitre 3</td></tr>
     <tr><td><b>M2</b></td><td>Historique des ventes, tickets et retours</td><td>15 min <span class="small">(+ 15 min Responsable)</span></td><td>Chapitre 4</td></tr>
-    <tr><td><b>M3</b></td><td>Catalogue et stocks</td><td>45 min</td><td>Chapitres 5 et 6</td></tr>
+    <tr><td><b>M3</b></td><td>Produits et stocks</td><td>45 min</td><td>Chapitres 5 et 6</td></tr>
     <tr><td><b>M4</b></td><td>Transferts entre boutiques</td><td>30 min</td><td>Chapitre 7</td></tr>
     <tr><td><b>M5</b></td><td>Déclarations de fin de journée</td><td>45 min</td><td>Chapitre 8</td></tr>
     <tr><td><b>M6</b></td><td>Tableaux de bord et rapports</td><td>45 min</td><td>Chapitre 9</td></tr>
@@ -300,10 +300,10 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
 </div>
 <div class="box exercise"><span class="t">Exercice 2.3 — Un retour partiel (15 min)</span>
 <span class="small">Responsables et Admins, pendant l'entraînement libre des caissiers.</span> Connecté en Responsable (<code>resp.agbalepedo@mmcg.tg</code>) :<br />
-1. Notez dans <b>État des stocks</b> le stock de deux produits A et B. En caisse, vendez <b>2 A et 1 B</b> à Ama Koffi (<code>90 11 22 33</code>), en espèces. Notez le ticket <code>TK-…</code> et les points gagnés.<br />
+1. Notez dans <b>Produits</b> le stock de deux produits A et B. En caisse, vendez <b>2 A et 1 B</b> à Ama Koffi (<code>90 11 22 33</code>), en espèces. Notez le ticket <code>TK-…</code> et les points gagnés.<br />
 2. <b>Historique des ventes</b> → ouvrez ce ticket → <b>Retour de produits</b>. A : quantité <b>1</b>, <b>Remis en vente</b>. B : quantité <b>1</b>, <b>Non revendable</b>. Motif : <b>Produit défectueux</b>. Lisez le montant et les points, puis <b>Rendre … XOF en espèces</b>, et imprimez le <b>Ticket de retour</b>.<br />
 3. Rouvrez <b>Retour de produits</b> sur le même ticket et essayez de rendre 2 A.<br />
-4. Vérifiez : <b>État des stocks</b> et <b>Mouvements</b> ; la fiche d'Ama Koffi (<b>Ventes → Clients</b>) ; <b>Pilotage → Bilan du jour</b>.<br />
+4. Vérifiez : <b>Produits</b> (colonne Stock) et <b>Mouvements</b> ; la fiche d'Ama Koffi (<b>Ventes → Clients</b>) ; <b>Pilotage → Bilan du jour</b>.<br />
 <b>Résultat attendu :</b> 2. le ticket de retour porte <code>RT-AGB-…</code>, le ticket d'origine, les deux produits avec leur état, le montant rendu en espèces, les points repris et la ligne « Signature du client » ; la vente porte le badge « Retour partiel ». 3. La ligne A indique « déjà rendu 1 » et la quantité ne dépasse pas 1 (« 0 à 1 ») ; la ligne B affiche « Déjà rendu en entier ». Fermez sans valider. 4. A : stock de départ − 2 + 1, avec un mouvement « Retour client » <code>RT-AGB-…</code> ; B : stock de départ − 1, aucun mouvement de retour. Dans la fiche, les points gagnés sur la part rendue sont repris (ligne avec le numéro du retour). Le bilan du jour affiche « Retours (1) » avec le montant rendu, « Pertes (non revendable) » égale au prix d'achat d'un B, le CA net des retours et les « Espèces nettes » diminuées du montant rendu.
 </div>
 <div class="box warn"><span class="t">Erreurs fréquentes</span>
@@ -316,22 +316,24 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
 </div>
 
 <!-- M3 -->
-<h2>M3 — Catalogue et stocks (45 min)</h2>
+<h2>M3 — Produits et stocks (45 min)</h2>
 <p><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitres 5 et 6.</p>
 <h3>Objectifs</h3>
 <p>Consulter une fiche produit (la créer : Super Admin, ou personne à qui il l'a accordé) ; enregistrer une entrée de stock ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Ouvrir une fiche produit : SKU, EAN13, prix, marge, QR code, stock par boutique.</li>
-  <li><b>Nouveau produit</b> (Super Admin par défaut) : catégorie (elle fixe le SKU et ne change plus), code-barres généré, prix d'achat HT, prix de vente TTC, TVA 18 %, seuil minimum, photo. Montrer qu'un prix de vente inférieur au prix d'achat est refusé.</li>
-  <li><b>État des stocks</b> : onglets Tous, Stock faible, Ruptures.</li>
+  <li><b>Ajouter un produit</b> (Super Admin par défaut) : catégorie (elle fixe le SKU et ne change plus), code-barres généré, prix d'achat HT, prix de vente TTC, TVA 18 %, seuil minimum, photo. Montrer qu'un prix de vente inférieur au prix d'achat est refusé.</li>
+  <li>L'écran <b>Produits</b> réunit catalogue et stock : chiffres en haut, onglets Tous, Stock faible, Ruptures, colonne Stock et état, icônes de ligne (Entrée de stock, Ajuster, Modifier, Supprimer).</li>
   <li><b>Entrée de stock</b> avec lot et date de péremption, puis <b>Ajustement</b> avec un motif.</li>
-  <li>Cliquer sur le seuil souligné d'une ligne pour fixer un seuil propre à la boutique.</li>
+  <li>Montrer le <b>Stock de départ</b> du formulaire : créer un produit et entrer son premier stock en une fois.</li>
+  <li>Dans la fiche d'un produit, cliquer sur le seuil souligné d'une boutique pour fixer un seuil propre à cette boutique.</li>
+  <li>Faire une entrée depuis un second poste : le premier entend le <b>bip</b> et voit le message (réglage : <b>Paramètres → Son des opérations</b>).</li>
   <li>Ouvrir les <b>Mouvements</b> : tout y est, rien ne s'y modifie.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 3.1 — Créer un produit (10 min)</span>
 <span class="small">Super Admin (ou personne à qui il a accordé « Catalogue : créer et modifier », voir l'exercice 7.8).</span> Créez un nouveau parfum : nom, marque, conditionnement, catégorie Parfum, code-barres généré, prix d'achat 8 000 XOF, prix de vente 15 000 XOF, seuil minimum 5.<br />
-<b>Résultat attendu :</b> le produit apparaît au catalogue avec un SKU du type <code>COSM-PAR-00xx</code>, un taux de marque calculé et un stock à 0 dans les deux boutiques.
+<b>Résultat attendu :</b> le produit apparaît dans <b>Produits</b> avec un SKU du type <code>COSM-PAR-00xx</code>, un taux de marque calculé et un stock à 0 dans les deux boutiques.
 </div>
 <div class="box exercise"><span class="t">Exercice 3.2 — Réception et perte (15 min)</span>
 Réceptionnez 24 flacons du parfum créé (ou d'un parfum existant) dans votre boutique, avec un numéro de lot, une date de péremption et la référence du bon de réception. Déclarez ensuite 1 flacon cassé (Sortie, motif « casse », commentaire).<br />
@@ -340,6 +342,10 @@ Réceptionnez 24 flacons du parfum créé (ou d'un parfum existant) dans votre b
 <div class="box exercise"><span class="t">Exercice 3.3 — Seuil et alerte (5 min)</span>
 Fixez pour votre boutique un seuil de 25 sur ce produit.<br />
 <b>Résultat attendu :</b> le produit passe à l'état <b>Faible</b> et apparaît dans l'onglet Stock faible.
+</div>
+<div class="box exercise"><span class="t">Exercice 3.4 — Le bip des opérations (5 min)</span>
+Deux postes : l'un connecté en Super Admin, l'autre en <code>stock@mmcg.tg</code>. Sur le premier, cliquez une fois dans la page puis <b>Paramètres → Son des opérations</b> → <b>Écouter une entrée</b>. Sur le second, faites une entrée de 2 unités.<br />
+<b>Résultat attendu :</b> en 20 secondes au plus, le premier poste émet le bip d'entrée et affiche « Entrée : +2 … (par Yao Gbédji) » ; le second n'entend rien pour sa propre opération.
 </div>
 <div class="box warn"><span class="t">Erreurs fréquentes</span>
 Corriger un stock « à la main » sans motif ; oublier le lot ou la péremption à la réception ; choisir une mauvaise catégorie (le SKU ne pourra plus changer). Pour retirer un produit de la vente, on décoche <b>Produit actif</b> au lieu de le supprimer.
@@ -485,18 +491,18 @@ Connecté en Super Admin :<br />
 </div>
 <div class="box exercise"><span class="t">Exercice 7.7 — Corriger des erreurs de saisie (15 min)</span>
 Connecté en Super Admin :<br />
-1. <b>Stocks</b> → <b>Entrée de stock</b> : 12 sérums à Agbalépédo, lot <code>LOT-FORM</code>. Le bon de livraison disait 21 : <b>Mouvements</b> → ligne de l'entrée → <b>Corriger</b> → quantité 21, raison « 21 reçus, 12 saisis ».<br />
+1. <b>Produits</b> → <b>Entrée de stock</b> : 12 sérums à Agbalépédo, lot <code>LOT-FORM</code>. Le bon de livraison disait 21 : <b>Mouvements</b> → ligne de l'entrée → <b>Corriger</b> → quantité 21, raison « 21 reçus, 12 saisis ».<br />
 2. <b>Transferts</b> : expédiez 3 sérums d'Agbalépédo vers Cacaveli. Ouvrez le bon → <b>Modifier</b> → 2, raison « 2 seulement ». Faites valider la réception par <code>resp.cacaveli@mmcg.tg</code>.<br />
 3. On s'aperçoit que les sérums devaient partir de Cacaveli : ouvrez le bon → <b>Corriger</b> → <b>Tout à 0</b>, raison « mauvaise boutique de départ » → <b>Refaire un transfert</b>.<br />
 4. <b>Pilotage → Bilan du jour</b>, rubrique Stock ; journal d'audit.<br />
 <b>Résultat attendu :</b> 1. Stock d'Agbalépédo +9 ; la ligne d'origine est barrée avec « → 21 » et « Corrigée par … », un mouvement <b>Correction</b> +9 porte la raison. 2. Aucun mouvement avant la réception ; badge <b>modifié</b>. 3. Les 2 sérums reviennent à Agbalépédo ; badge <b>corrigé</b> ; le nouveau bon est prérempli avec la note « Remplace TRF-… ». 4. « Corrections de stock : 2 (+11 / −2 unités) » ; trois lignes <b>CORRECT</b> au journal d'audit, avec avant → après et la raison.
 </div>
 <div class="box exercise"><span class="t">Exercice 7.8 — Catalogue : qui peut le modifier ? (10 min)</span>
-1. Connecté en <code>stock@mmcg.tg</code> (Gestionnaire Stock) : <b>Catalogue</b> → pas de bouton <b>Nouveau produit</b> ni <b>Modifier</b>.<br />
+1. Connecté en <code>stock@mmcg.tg</code> (Gestionnaire Stock) : <b>Produits</b> → pas de bouton <b>Ajouter un produit</b> ni d'icône <b>Modifier</b> (mais les icônes Entrée de stock et Ajuster sont là).<br />
 2. Connecté en Super Admin : <b>Administration → Utilisateurs</b> → Yao Gbédji → <b>Droits individuels</b> → cocher « Catalogue : créer et modifier » et « Catalogue : supprimer ou retirer un produit ».<br />
 2 bis. Le menu <b>Catégories &amp; fournisseurs</b> est lui aussi absent pour le Gestionnaire Stock tant que le Super Admin n'a pas coché « Catégories et fournisseurs : créer, modifier, supprimer ».<br />
 3. De nouveau en <code>stock@mmcg.tg</code> : créez « Doublon formation », ouvrez sa fiche → <b>Supprimer</b>. Ouvrez ensuite la fiche d'un produit déjà vendu → <b>Supprimer</b>.<br />
-<b>Résultat attendu :</b> 1. Catalogue en lecture seule. 3. Le doublon est « supprimé définitivement » ; le produit vendu est « retiré du catalogue » (badge Archivé, absent de la caisse, ses ventes restent dans les rapports). Retirez ensuite les droits accordés.
+<b>Résultat attendu :</b> 1. Fiches produits en lecture seule. 3. Le doublon est « supprimé définitivement » ; le produit vendu est « retiré du catalogue » (badge Archivé, absent de la caisse, ses ventes restent dans les rapports). Retirez ensuite les droits accordés.
 </div>
 <div class="box warn"><span class="t">Points de vigilance</span>
 Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.
@@ -906,7 +912,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
     <p class="att-name">...................................................................................</p>
     <p class="att-body">poste : <b>..................................</b> &nbsp; boutique : <b>..................................</b><br />a suivi la formation à l'utilisation de l'application <b>MM Cosmétiques Stock Pro</b><br />du .......................... au .........................., soit .......... heures,</p>
     <p class="att-body">et a réussi l'évaluation des modules suivants :</p>
-    <p class="att-mods">☐ M0 Tronc commun &nbsp; ☐ M1 Caisse &nbsp; ☐ M2 Historique et tickets<br />☐ M3 Catalogue et stocks &nbsp; ☐ M4 Transferts &nbsp; ☐ M5 Déclarations<br />☐ M6 Rapports &nbsp; ☐ M7 Administration</p>
+    <p class="att-mods">☐ M0 Tronc commun &nbsp; ☐ M1 Caisse &nbsp; ☐ M2 Historique et tickets<br />☐ M3 Produits et stocks &nbsp; ☐ M4 Transferts &nbsp; ☐ M5 Déclarations<br />☐ M6 Rapports &nbsp; ☐ M7 Administration</p>
     <div class="att-sign">
       <div>Fait à .................., le ..................<br /><br />Le formateur<br /><span class="small">signature</span></div>
       <div><br /><br />Pour MM Cosmétiques<br /><span class="small">nom, fonction, signature et cachet</span></div>

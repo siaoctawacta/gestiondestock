@@ -20,10 +20,10 @@ import type { Role } from '@/types'
 describe('droits effectifs', () => {
   const matrix = defaultRoleMatrix()
 
-  it('le catalogue couvre tous les droits, roles.manage réservé au Super Admin', () => {
+  it('le catalogue couvre tous les droits, roles.manage et system.reset réservés au Super Admin', () => {
     expect(PERMISSION_CATALOG.map((p) => p.key).sort()).toEqual(Object.keys(DEFAULT_MATRIX).sort())
     expect(DEFAULT_MATRIX['roles.manage']).toEqual(['super_admin'])
-    expect(RESERVED).toEqual(['roles.manage'])
+    expect(RESERVED).toEqual(['roles.manage', 'system.reset'])
     expect(ALWAYS).toEqual([])
   })
 
@@ -103,12 +103,13 @@ describe('droits configurables en mode démo', () => {
     await expect(demoApi.listMovements()).rejects.toThrow(/non autorisée/)
   })
 
-  it('seul Rôles et droits reste réservé ; tableau de bord et catalogue se retirent', async () => {
-    expect(RESERVED).toEqual(['roles.manage'])
+  it('seuls Rôles et droits et Repartir à zéro restent réservés ; tableau de bord et catalogue se retirent', async () => {
+    expect(RESERVED).toEqual(['roles.manage', 'system.reset'])
     expect(ALWAYS).toEqual([])
     await login('admin@mmcg.tg')
     const m = await demoApi.getPermissions()
     await expect(demoApi.saveRolePermissions('cashier', [...m.matrix.cashier, 'roles.manage'])).rejects.toThrow(/réservé/)
+    await expect(demoApi.saveRolePermissions('store_admin', [...m.matrix.store_admin, 'system.reset'])).rejects.toThrow(/réservé/)
     await expect(demoApi.saveRolePermissions('super_admin', ['dashboard'])).rejects.toThrow(/Super Admin/)
     await demoApi.saveRolePermissions('cashier', [...m.matrix.cashier.filter((p) => p !== 'dashboard'), 'audit'])
     const id = await userId('caisse.agbalepedo@mmcg.tg')

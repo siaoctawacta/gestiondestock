@@ -48,6 +48,7 @@ export type Permission =
   | 'customers.contact'
   | 'returns.create'
   | 'roles.manage'
+  | 'system.reset'
   | 'settings.manage'
 
 const ALL: Role[] = ROLES
@@ -84,6 +85,7 @@ export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   'customers.contact': ['super_admin', 'store_admin', 'store_manager'],
   'returns.create': ['super_admin', 'store_admin', 'store_manager'],
   'roles.manage': ['super_admin'],
+  'system.reset': ['super_admin'],
   'settings.manage': ['super_admin'],
 }
 
@@ -98,7 +100,7 @@ export interface PermissionInfo {
 }
 
 /** Droit réservé au Super Admin : Rôles et droits (identique à Permissions::RESERVED côté API). */
-export const RESERVED: Permission[] = ['roles.manage']
+export const RESERVED: Permission[] = ['roles.manage', 'system.reset']
 /** Droits accordés à tous les rôles, non décochables : aucun, le Super Admin peut tout retirer. */
 export const ALWAYS: Permission[] = []
 
@@ -132,6 +134,7 @@ const LABELS: [Permission, string, string][] = [
   ['users.manage', 'Utilisateurs : créer, modifier, supprimer', 'Administration'],
   ['audit', 'Journal d’audit', 'Administration'],
   ['roles.manage', 'Rôles et droits', 'Administration'],
+  ['system.reset', 'Système : repartir à zéro', 'Administration'],
   ['settings.manage', 'Paramètres de la caisse', 'Administration'],
 ]
 

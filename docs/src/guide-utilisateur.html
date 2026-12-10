@@ -26,13 +26,13 @@
     <li><span class="n">2</span>Premiers pas<span class="d">connexion, écran principal, notifications</span></li>
     <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable</span></li>
     <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients, meilleurs clients, relance</span></li>
-    <li><span class="n">5</span>Catalogue produits<span class="d">consultation, création</span></li>
+    <li><span class="n">5</span>Produits<span class="d">catalogue et stock sur un écran</span></li>
     <li><span class="n">6</span>Gérer les stocks<span class="d">entrées, ajustements, seuils, mouvements</span></li>
     <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
     <li><span class="n">8</span>Déclarations de fin de journée<span class="d">Chef de Pôle, validation</span></li>
     <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, bilan du jour, exports PDF / Excel</span></li>
     <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques, utilisateurs, rôles et droits, audit</span></li>
-    <li><span class="n">11</span>Mon compte<span class="d">profil, mot de passe</span></li>
+    <li><span class="n">11</span>Mon compte<span class="d">profil, mot de passe, son des opérations, repartir à zéro</span></li>
     <li><span class="n">12</span>Bonnes pratiques et questions fréquentes</li>
     <li><span class="n">13</span>S'entraîner sur le site de formation<span class="d">comptes, réinitialisation</span></li>
   </ol>
@@ -94,6 +94,7 @@
     <tr><td>Rapports et exports</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Boutiques, utilisateurs, rôles</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Journal d'audit</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>Repartir à zéro (tout effacer)</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
   </tbody>
 </table>
 <p class="small">L'Admin Boutique et le Chef de Pôle consultent aussi la liste des boutiques de leur périmètre, sans pouvoir la modifier. Ce tableau donne les <b>droits par défaut</b> : le Super Admin peut les modifier pour un rôle entier ou pour une personne (chapitre 10, « Rôles et droits »). Chacun voit ses droits réels dans <b>Paramètres → Mes habilitations</b>.</p>
@@ -147,6 +148,7 @@ Ne communiquez jamais votre mot de passe et ne travaillez jamais sur la session 
     </ul>
     <p>Les alertes de stock et les arrivages sont envoyés à toute l'équipe de la boutique ; la direction (Super Admin, Admin Boutique) et le Chef de Pôle les reçoivent <b>aussi par email</b>.</p>
     <p>Un clic sur une notification la marque comme lue et ouvre la page concernée. <b>Tout marquer lu</b> efface le compteur ; <b>Voir toutes les notifications</b> ouvre la liste complète, filtrable.</p>
+    <p><b>Le bip des opérations</b> : à chaque entrée ou sortie de stock (livraison, vente, ajustement, transfert envoyé ou reçu, retour, correction), l'application émet un <b>bip</b> et affiche un petit message en bas de l'écran, par exemple « Entrée : +12 Sérum Éclat — Agbalépédo (par Yao Gbédji) ». Deux notes montantes pour une entrée, une note descendante pour une sortie. Le bip est entendu par l'équipe de la boutique concernée et par la direction ; on n'entend pas ses propres opérations. Il arrive en 20 secondes au plus. Le son se règle ou se coupe dans <b>Paramètres → Son des opérations</b> (chapitre 11). Le navigateur n'autorise le son qu'après un premier clic dans la page.</p>
   </div>
 </div>
 
@@ -429,10 +431,12 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
 
 <!-- ===================================================== 5 -->
 <span class="chapter-no">Chapitre 5</span>
-<h1 class="chapter">Catalogue produits</h1>
+<h1 class="chapter">Produits</h1>
 <p class="lead"><span class="pill">Tous (consultation)</span> <span class="pill">Super Admin (création, modification, suppression), et les personnes à qui il l'a accordé</span></p>
+<p>Le menu <b>Stock → Produits</b> réunit sur un seul écran le catalogue et le stock (les anciens menus « Catalogue » et « Stocks » n'en font plus qu'un). En haut, les chiffres du stock : valeur, unités, stocks faibles, ruptures. Les onglets <b>Tous</b>, <b>Stock faible</b> et <b>Ruptures</b> filtrent la liste. Chaque ligne montre le prix, le <b>stock</b> (de la boutique choisie en haut, ou de tout le réseau) et l'<b>état</b> : <span class="pill">OK</span>, <span class="pill r">Faible</span>, <span class="pill r">Rupture</span>, « Non stocké » (jamais entré dans cette boutique) ou « Archivé ». En vue « Toutes les boutiques », « Rupture (1 bout.) » signale un produit épuisé dans une boutique seulement : ouvrez sa fiche pour voir laquelle.</p>
+<p>Au bout de chaque ligne, des icônes selon vos droits : <b>Entrée de stock</b> (flèche vers le bas), <b>Ajuster</b>, <b>Modifier</b> (crayon), <b>Supprimer</b> (corbeille rouge). En haut à droite : <b>Exporter</b>, <b>Ajustement</b>, <b>Entrée de stock</b> et <b>Ajouter un produit</b>.</p>
 
-<figure><img src="img/10-catalogue.jpg" alt="Catalogue" /><figcaption>Figure 5.1 — Catalogue : prix d'achat HT, prix de vente TTC, taux de marque et stock du réseau.</figcaption></figure>
+<figure><img src="img/10-catalogue.jpg" alt="Produits" /><figcaption>Figure 5.1 — Liste des produits : prix d'achat HT, prix de vente TTC, taux de marque et stock.</figcaption></figure>
 
 <h2>Consulter une fiche produit</h2>
 <div class="two">
@@ -443,7 +447,7 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
       <li>références : <b>SKU</b> (code interne) et <b>EAN13</b> (code-barres) ;</li>
       <li>prix, marge brute et taux de marque ;</li>
       <li><b>QR code</b> à imprimer pour l'inventaire avec un téléphone ;</li>
-      <li><b>stock par boutique</b>, avec l'état (OK, Faible, Rupture).</li>
+      <li><b>stock par boutique</b>, avec l'état (OK, Faible, Rupture) ; avec le droit d'ajuster, un clic sur le seuil d'une boutique le modifie.</li>
     </ul>
   </div>
 </div>
@@ -453,19 +457,21 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
   <figure><img src="img/11-produit-formulaire.jpg" alt="Formulaire produit" /><figcaption>Figure 5.3 — Formulaire produit.</figcaption></figure>
   <div>
     <ol class="steps">
-      <li><b>Nouveau produit</b> (ou l'icône crayon sur une ligne).</li>
+      <li><b>Ajouter un produit</b> (ou l'icône crayon sur une ligne).</li>
       <li>Renseignez le nom, la marque, le conditionnement et la <b>catégorie</b>. La catégorie détermine le SKU, créé automatiquement (ex. <code>COSM-PAR-0031</code>) ; elle ne peut plus être changée ensuite.</li>
       <li>Saisissez ou <b>générez</b> le code-barres EAN13 (bouton ↻). L'application vérifie la clé de contrôle.</li>
       <li>Saisissez le <b>prix d'achat HT</b>, le <b>prix de vente TTC</b> et le taux de TVA (18 % par défaut). La marge et le taux de marque s'affichent en direct. Le prix de vente ne peut pas être inférieur au prix d'achat.</li>
       <li>Réglez le <b>seuil de stock minimum</b> qui déclenche l'alerte, et ajoutez une photo.</li>
+      <li>Facultatif, pour un nouveau produit : <b>Stock de départ</b>. Choisissez la boutique, la quantité, le <b>numéro de lot</b> (obligatoire dès que la quantité dépasse 0) et la péremption. Le produit est créé et son stock entré en une seule fois (mouvement « Stock de départ »). Laissez la quantité vide pour créer le produit sans stock.</li>
     </ol>
   </div>
 </div>
 <p><b>Qui peut toucher au catalogue ?</b> Par défaut, seul le <b>Super Admin</b> crée, modifie et supprime les produits. Il peut donner ce pouvoir à quelques personnes de confiance : <b>Administration → Utilisateurs</b> → la personne → <b>Droits individuels</b> → cocher « Catalogue : créer et modifier » et/ou « Catalogue : supprimer ou retirer un produit » (ou pour tout un rôle : <b>Rôles et droits</b>, chapitre 10). Les autres consultent le catalogue sans le modifier.</p>
-<p><b>Supprimer un produit</b> : icône <b>corbeille</b> rouge sur la ligne du produit, dans le <b>Catalogue</b> ou dans <b>Stocks</b>, ou bouton <b>Supprimer</b> dans sa fiche. Le produit est supprimé ou retiré <b>dans toutes les boutiques</b>. La confirmation dit ce qui va se passer :</p>
+<p><b>Supprimer un produit</b> : icône <b>corbeille</b> rouge sur la ligne du produit, sur l'écran <b>Produits</b>, ou bouton <b>Supprimer</b> dans sa fiche. Le produit est supprimé ou retiré <b>dans toutes les boutiques</b>. La confirmation dit ce qui va se passer :</p>
 <ul>
   <li>produit <b>jamais utilisé</b> (doublon, faute dans le nom : aucune entrée, vente ni transfert) → <b>Supprimer définitivement</b> : il est effacé ;</li>
-  <li>produit <b>qui a déjà servi</b> → <b>Retirer du catalogue</b> : il disparaît de la caisse et des listes d'achat, mais ses ventes, mouvements, tickets et rapports passés restent justes. Il apparaît « Archivé » dans le catalogue ; pour le remettre en vente : <b>Modifier</b> → cocher <b>Produit actif</b>.</li>
+  <li>produit <b>qui a déjà servi</b> → <b>Retirer du catalogue</b> : il disparaît de la caisse et des listes d'achat, mais ses ventes, mouvements, tickets et rapports passés restent justes. Il apparaît « Archivé » dans la liste ; pour le remettre en vente : <b>Modifier</b> → cocher <b>Produit actif</b>.</li>
+  <li>produit <b>archivé</b> → la corbeille devient <b>Supprimer définitivement</b> : tapez le <b>nom du produit</b> pour confirmer. Sa fiche, son stock, ses mouvements et ses transferts sont effacés pour de bon, dans toutes les boutiques (un transfert qui ne contenait que lui disparaît). Ses <b>ventes passées restent</b> : tickets, chiffre d'affaires et rapports gardent le nom du produit et les montants ; une ligne de vente d'un produit effacé ne peut plus faire l'objet d'un retour. Inscrit au journal d'audit (« PURGE »).</li>
 </ul>
 <p>Pour retirer un produit de la caisse sans passer par Supprimer, on peut aussi décocher <b>Produit actif</b> dans sa fiche. Les <b>catégories et fournisseurs</b> se gèrent dans <b>Administration → Catégories &amp; fournisseurs</b> : par défaut le Super Admin seul les crée, les modifie et les supprime ; il peut accorder ce droit à une personne (<b>Droits individuels</b>, case « Catégories et fournisseurs : créer, modifier, supprimer »). Une catégorie ou un fournisseur encore utilisé par des produits ne se supprime pas.</p>
 
@@ -474,9 +480,9 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
 <h1 class="chapter">Gérer les stocks</h1>
 <p class="lead"><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Le stock ne bouge jamais « à la main » : chaque variation passe par une vente, une entrée, un ajustement ou un transfert, et laisse une trace.</p>
 
-<figure><img src="img/13-stocks.jpg" alt="Stocks" /><figcaption>Figure 6.1 — État des stocks : valeur, unités, stocks faibles et ruptures.</figcaption></figure>
+<figure><img src="img/13-stocks.jpg" alt="Stocks" /><figcaption>Figure 6.1 — Les chiffres du stock : valeur, unités, stocks faibles et ruptures.</figcaption></figure>
 <ul>
-  <li>Les onglets <b>Tous</b>, <b>Stock faible</b> et <b>Ruptures</b> filtrent la liste ; la liste est triée des quantités les plus faibles aux plus élevées.</li>
+  <li>Le stock se suit sur l'écran <b>Produits</b> (chapitre 5) : les onglets <b>Tous</b>, <b>Stock faible</b> et <b>Ruptures</b> filtrent la liste. Les liens des notifications de rupture et de stock faible y mènent directement.</li>
   <li>L'état <span class="pill r">Faible</span> apparaît quand la quantité atteint le <b>seuil</b> ; <span class="pill r">Rupture</span> à 0.</li>
   <li>Le sélecteur de boutique (en haut) limite l'affichage à une boutique.</li>
 </ul>
@@ -486,7 +492,7 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
   <figure><img src="img/14-entree-stock.jpg" alt="Entrée de stock" /><figcaption>Figure 6.2 — Entrée de stock.</figcaption></figure>
   <div>
     <ol class="steps">
-      <li><b>Entrée de stock</b>.</li>
+      <li><b>Produits</b> → <b>Entrée de stock</b> (en haut, ou l'icône sur la ligne du produit : il est alors déjà choisi).</li>
       <li>Choisissez la boutique, le produit et la <b>quantité reçue</b>.</li>
       <li>Saisissez le <b>numéro de lot</b> (obligatoire) et la <b>date de péremption</b>, indispensable pour les soins et le maquillage.</li>
       <li>Indiquez la référence du bon de réception du fournisseur, puis <b>Enregistrer l'entrée</b>.</li>
@@ -499,7 +505,7 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
   <figure><img src="img/15-ajustement.jpg" alt="Ajustement de stock" /><figcaption>Figure 6.3 — Ajustement de stock.</figcaption></figure>
   <div>
     <ol class="steps">
-      <li><b>Ajustement</b> (ou le lien <b>Ajuster</b> sur une ligne).</li>
+      <li><b>Produits</b> → <b>Ajustement</b> (ou l'icône <b>Ajuster</b> sur une ligne).</li>
       <li>Choisissez le sens : <b>Sortie (−)</b> pour une perte, <b>Correction (+)</b> après un comptage.</li>
       <li>Choisissez le <b>motif</b> : casse, vol / démarque, péremption, testeur magasin, correction d'inventaire, autre. Détaillez dans le commentaire.</li>
       <li>Vérifiez le stock avant / après affiché sous la quantité, puis validez.</li>
@@ -509,7 +515,7 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
 </div>
 
 <h2>Régler le seuil d'alerte d'une boutique</h2>
-<p>Dans la colonne <b>Seuil</b>, cliquez sur le chiffre souligné pour fixer un seuil propre à la boutique (par exemple plus élevé dans une grande boutique). Laissez vide pour reprendre le seuil défini dans le catalogue.</p>
+<p>Ouvrez la fiche du produit (clic sur sa ligne dans <b>Produits</b>) ; dans le tableau du stock par boutique, cliquez sur le seuil souligné pour fixer un seuil propre à la boutique (par exemple plus élevé dans une grande boutique). Laissez vide pour reprendre le seuil défini dans le catalogue.</p>
 
 <h2>Consulter les mouvements</h2>
 <figure><img src="img/19-mouvements.jpg" alt="Mouvements de stock" /><figcaption>Figure 6.4 — Journal des mouvements : entrées (+), ventes, ajustements, transferts, avec lot, péremption et opérateur.</figcaption></figure>
@@ -754,7 +760,7 @@ Le Super Admin a toujours tous les droits. Seul <b>Rôles et droits</b> lui rest
 </ul>
 <p>Donner ce droit donne aussi <b>Utilisateurs : consulter</b> (de même, <b>Boutiques : créer et modifier</b> donne <b>Boutiques : consulter</b>).</p>
 <h3>Retirer le tableau de bord</h3>
-<p>Sans le droit <b>Tableau de bord</b>, la personne arrive sur la première page du menu qui lui est ouverte (la caisse pour un caissier). <b>Notifications</b> et <b>Paramètres</b> (profil, mot de passe) restent toujours visibles. Sans aucune page, elle voit « Aucune page ne vous est ouverte : contactez le Super Admin ». Retirer <b>Catalogue : consulter</b> masque seulement la page Catalogue : la caisse, les stocks et les transferts affichent toujours les produits.</p>
+<p>Sans le droit <b>Tableau de bord</b>, la personne arrive sur la première page du menu qui lui est ouverte (la caisse pour un caissier). <b>Notifications</b> et <b>Paramètres</b> (profil, mot de passe) restent toujours visibles. Sans aucune page, elle voit « Aucune page ne vous est ouverte : contactez le Super Admin ». Retirer <b>Catalogue : consulter</b> masque la page <b>Produits</b> (et donc l'état des stocks) : la caisse, les mouvements et les transferts affichent toujours les produits.</p>
 
 <h2>Caisse et paiements</h2>
 <p>Menu <b>Administration → Caisse et paiements</b>, réservé au Super Admin sauf s'il donne le droit <b>Paramètres de la caisse</b>. Les réglages valent pour toutes les caisses dès l'enregistrement, et sont inscrits au journal d'audit.</p>
@@ -806,7 +812,21 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
   <li><b>Informations personnelles</b> : prénom, nom, téléphone. L'email, le rôle et la boutique sont gérés par le Super Admin.</li>
   <li><b>Mot de passe</b> : changez le mot de passe initial dès votre première connexion (8 caractères minimum, à confirmer).</li>
   <li><b>Mes habilitations</b> : la liste de ce que votre rôle vous permet de faire.</li>
+  <li><b>Son des opérations</b> : la case <b>Bip à chaque entrée ou sortie de stock</b> (cochée à l'origine), le <b>volume</b> et deux boutons pour écouter le bip d'entrée et celui de sortie. Le réglage vaut pour ce navigateur, sur cet appareil.</li>
 </ul>
+
+<h2>Repartir à zéro</h2>
+<p><span class="pill">Super Admin seul</span> En bas de <b>Paramètres</b>, la carte <b>Repartir à zéro</b> efface d'un coup <b>tous les produits, tout le stock et toutes les opérations</b> : entrées, mouvements, ventes et tickets, retours, transferts, déclarations, notifications, corrections, et les points des clients (remis à 0). Les numéros de ticket repartent de 1.</p>
+<p>Restent en place : les <b>boutiques</b>, les <b>comptes</b> et leurs droits, les <b>catégories</b> et <b>fournisseurs</b>, les <b>clients</b> (sans leurs achats), les réglages de la caisse et le <b>journal d'audit</b>, qui garde une ligne « RESET » avec l'auteur et le nombre de lignes effacées.</p>
+<ol class="steps">
+  <li><b>Repartir à zéro…</b></li>
+  <li>Saisissez <b>votre mot de passe</b>.</li>
+  <li>Tapez exactement <code>REPARTIR A ZERO</code> (majuscules, sans accent).</li>
+  <li><b>Tout effacer</b>. L'application revient sur l'écran Produits, vide : on peut recréer le catalogue et faire les entrées de stock.</li>
+</ol>
+<div class="box warn"><span class="t">Irréversible</span>
+Rien ne peut être récupéré depuis l'application. <b>Faites d'abord une sauvegarde de la base</b> (panneau LWS → MySQL → Exporter, ou demandez-la à l'équipe technique) et exportez les rapports utiles. Un mot de passe faux ou une phrase mal tapée n'efface rien. Personne d'autre que le Super Admin ne peut recevoir ce droit.
+</div>
 
 <!-- ===================================================== 12 -->
 <span class="chapter-no">Chapitre 12</span>

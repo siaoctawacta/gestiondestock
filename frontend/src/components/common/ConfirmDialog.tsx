@@ -10,6 +10,7 @@ export function ConfirmDialog({
   children,
   confirmLabel = 'Supprimer',
   loading,
+  disabled,
   onConfirm,
   onCancel,
 }: {
@@ -18,6 +19,8 @@ export function ConfirmDialog({
   children: ReactNode
   confirmLabel?: string
   loading?: boolean
+  /** Bouton de confirmation inactif (ex. saisie de confirmation incomplète). */
+  disabled?: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -34,7 +37,7 @@ export function ConfirmDialog({
           <Button variant="outline" onClick={onCancel} disabled={loading}>
             Annuler
           </Button>
-          <Button variant="destructive" onClick={onConfirm} loading={loading}>
+          <Button variant="destructive" onClick={onConfirm} loading={loading} disabled={disabled}>
             {confirmLabel}
           </Button>
         </DialogFooter>

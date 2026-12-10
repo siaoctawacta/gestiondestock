@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SalesSettingsController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StoreController;
+use App\Http\Controllers\Api\SystemController;
 use App\Http\Controllers\Api\TransferController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WhatsAppController;
@@ -79,10 +80,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/products', [CatalogController::class, 'saveProduct']);
     Route::put('/products/{id}', [CatalogController::class, 'saveProduct']);
     Route::delete('/products/{id}', [CatalogController::class, 'deleteProduct']);
+    Route::delete('/products/{id}/purge', [CatalogController::class, 'purgeProduct']);
 
     Route::get('/inventory', [StockController::class, 'inventory']);
     Route::patch('/inventory/min-level', [StockController::class, 'setMinLevel']);
     Route::get('/movements', [StockController::class, 'movements']);
+    Route::get('/stock-events', [StockController::class, 'events']);
+    Route::post('/system/reset', [SystemController::class, 'reset']);
     Route::post('/stock/entries', [StockController::class, 'entry']);
     Route::post('/stock/adjustments', [StockController::class, 'adjust']);
     Route::post('/stock/entries/{id}/correct', [StockController::class, 'correctEntry']);

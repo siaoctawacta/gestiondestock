@@ -43,11 +43,11 @@ import { summaryDateFromTitle } from '@/lib/dailySummary'
 export function notificationLink(n: Pick<AppNotification, 'type' | 'title' | 'message' | 'created_at'>) {
   switch (n.type) {
     case 'low_stock':
-      return '/inventory?filter=alert'
+      return '/products?filter=alert'
     case 'out_of_stock':
-      return '/inventory?filter=out'
+      return '/products?filter=out'
     case 'stock_in':
-      return n.title === 'Transfert réceptionné' ? '/transfers' : '/inventory'
+      return n.title === 'Transfert réceptionné' ? '/transfers' : '/products'
     case 'daily_summary':
       return `/daily-summary?date=${summaryDateFromTitle(n.title, n.created_at)}`
     case 'daily_report':
