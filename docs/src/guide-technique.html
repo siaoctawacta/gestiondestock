@@ -650,7 +650,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Public</td><td><code>GET /health</code> ; <code>POST /auth/login</code>, <code>/auth/forgot-password</code>, <code>/auth/reset-password</code> (10 essais par minute)</td></tr>
     <tr><td>Compte</td><td><code>GET /auth/me</code> ; <code>POST /auth/logout</code> ; <code>PUT /auth/password</code>, <code>/auth/profile</code> ; <code>POST /auth/verify-supervisor</code></td></tr>
     <tr><td>Boutiques, comptes</td><td><code>/stores</code> et <code>/users</code> (<code>GET</code>, <code>POST</code>, <code>PUT /{id}</code>, <code>DELETE /{id}</code>) ; <code>PATCH /users/{id}/active</code></td></tr>
-    <tr><td>Catalogue</td><td><code>/categories</code>, <code>/suppliers</code>, <code>/products</code> (lecture, création, modification) ; <code>POST /products/image</code> (JPG, PNG ou WebP, 2 Mo maximum)</td></tr>
+    <tr><td>Catalogue</td><td><code>/categories</code>, <code>/suppliers</code>, <code>/products</code> (lecture ; création et modification : droit <code>products.edit</code> ; <code>DELETE /products/{id}</code> : droit <code>products.delete</code>, réponse <code>{"result":"deleted"}</code> si le produit n'a jamais servi, sinon <code>{"result":"archived"}</code> (retiré du catalogue, <code>is_active = 0</code>)) ; <code>POST /products/image</code> (JPG, PNG ou WebP, 2 Mo maximum)</td></tr>
     <tr><td>Stock</td><td><code>GET /inventory</code>, <code>/movements</code> ; <code>PATCH /inventory/min-level</code> ; <code>POST /stock/entries</code>, <code>/stock/adjustments</code></td></tr>
     <tr><td>Transferts</td><td><code>GET</code> et <code>POST /transfers</code> ; <code>POST /transfers/{id}/receive</code>, <code>/transfers/{id}/cancel</code></td></tr>
     <tr><td>Ventes</td><td><code>GET</code> et <code>POST /sales</code>. <code>POST /sales</code> accepte en plus <code>customer</code> (<code>{ phone, name?, contact_consent? }</code>), <code>points_used</code> et <code>payments.*.reference</code> ; <code>payments</code> peut être vide quand les points couvrent tout le total. Pour un compte sans <code>customers.view</code>, le téléphone du client est renvoyé masqué</td></tr>
@@ -770,7 +770,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
   <thead><tr><th style="width:28%">Rôle</th><th>Périmètre</th></tr></thead>
   <tbody>
     <tr><td>Super Admin</td><td>Tout le réseau ; seul à gérer boutiques, comptes et rôles</td></tr>
-    <tr><td>Admin Boutique</td><td>Ses boutiques : caisse, retours de produits, relance des clients, catalogue, stocks et transferts, validation des déclarations, rapports</td></tr>
+    <tr><td>Admin Boutique</td><td>Ses boutiques : caisse, retours de produits, relance des clients, stocks et transferts, validation des déclarations, rapports</td></tr>
     <tr><td>Responsable Boutique</td><td>Sa boutique : caisse, retours de produits, relance des clients, stock, réception des transferts, validation des remises</td></tr>
     <tr><td>Chef de Pôle</td><td>Ses boutiques : saisie des déclarations journalières, consultation des ventes, stocks et rapports</td></tr>
     <tr><td>Caissier</td><td>Sa boutique : caisse et historique de ses ventes</td></tr>

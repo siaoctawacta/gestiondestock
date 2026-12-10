@@ -51,7 +51,7 @@
   <tbody>
     <tr><td><b>Caissier</b></td><td>se connecter et se déconnecter ; encaisser une vente par scan ou recherche ; encaisser en espèces, Mobile Money et carte ; appliquer une remise et faire autoriser une remise au-delà du seuil (15 % à l'origine) ; noter le client, son accord et sa référence Mobile Money, utiliser ses points ; imprimer et réimprimer un ticket ; retrouver ses ventes.</td></tr>
     <tr><td><b>Responsable Boutique</b></td><td>tout ce que fait le caissier ; autoriser une remise ; enregistrer un retour de produits (remis en vente ou non revendable) et faire signer le ticket de retour ; réceptionner un transfert après comptage ; faire une entrée de stock et un ajustement motivé ; lire les alertes et le tableau de bord de sa boutique.</td></tr>
-    <tr><td><b>Gestionnaire Stock</b></td><td>créer et compléter une fiche produit ; enregistrer une entrée avec lot et péremption ; déclarer une casse ou une perte ; régler un seuil d'alerte ; expédier et annuler un transfert ; expliquer un écart à l'aide des mouvements.</td></tr>
+    <tr><td><b>Gestionnaire Stock</b></td><td>créer et compléter une fiche produit (si le Super Admin le lui a accordé) ; enregistrer une entrée avec lot et péremption ; déclarer une casse ou une perte ; régler un seuil d'alerte ; expédier et annuler un transfert ; expliquer un écart à l'aide des mouvements.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>saisir une déclaration de fin de journée avec dépenses ; interpréter l'écart ; corriger et renvoyer une déclaration rejetée ; consulter ventes et rapports.</td></tr>
     <tr><td><b>Admin Boutique</b></td><td>valider ou rejeter une déclaration avec un motif ; piloter le stock et les transferts de sa zone ; lire et exporter les rapports.</td></tr>
     <tr><td><b>Super Admin</b></td><td>créer une boutique ; créer, modifier, désactiver et supprimer un compte avec le bon rôle et la bonne boutique ; régler les informations demandées à la caisse et la fidélité ; ajuster les points d'un client ; consulter le journal d'audit.</td></tr>
@@ -450,7 +450,7 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
   <li><b>Caisse et paiements</b> : seuil de validation et remise maximale ; Espèces et Carte pour tout le réseau ; ajouter, ordonner, archiver et réactiver un opérateur Mobile Money ; retirer un mode à une boutique.</li>
   <li><b>Informations saisies à la caisse et fidélité</b> : les niveaux Masqué, Facultatif, Obligatoire et leurs règles de cohérence ; activer le programme et lire l'exemple de calcul.</li>
   <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler et WhatsApp seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles. Onglets <b>Meilleurs clients</b> (période, export) et <b>À rappeler</b> ; <b>Lever le refus</b> d'un client qui ne voulait plus être appelé ; carte <b>Relance des clients</b> de Caisse et paiements (délai avant relance).</li>
-  <li><b>Corriger une erreur de saisie</b> (Guide, chapitre 6) : corriger une entrée depuis Mouvements, modifier un transfert en route, corriger un transfert reçu (jusqu'à 0, autre boutique d'arrivée), « Tout à 0 » puis « Refaire un transfert » pour une mauvaise boutique de départ ; supprimer un produit créé par erreur. Rien n'est effacé : la ligne d'origine reste barrée.</li>
+  <li><b>Corriger une erreur de saisie</b> (Guide, chapitre 6) : corriger une entrée depuis Mouvements, modifier un transfert en route, corriger un transfert reçu (jusqu'à 0, autre boutique d'arrivée), « Tout à 0 » puis « Refaire un transfert » pour une mauvaise boutique de départ . Rien n'est effacé : la ligne d'origine reste barrée.</li>
   <li>Le journal d'audit et son export.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 7.1 — Arrivée et départ d'un employé (15 min)</span>
@@ -490,6 +490,12 @@ Connecté en Super Admin :<br />
 3. On s'aperçoit que les sérums devaient partir de Cacaveli : ouvrez le bon → <b>Corriger</b> → <b>Tout à 0</b>, raison « mauvaise boutique de départ » → <b>Refaire un transfert</b>.<br />
 4. <b>Pilotage → Bilan du jour</b>, rubrique Stock ; journal d'audit.<br />
 <b>Résultat attendu :</b> 1. Stock d'Agbalépédo +9 ; la ligne d'origine est barrée avec « → 21 » et « Corrigée par … », un mouvement <b>Correction</b> +9 porte la raison. 2. Aucun mouvement avant la réception ; badge <b>modifié</b>. 3. Les 2 sérums reviennent à Agbalépédo ; badge <b>corrigé</b> ; le nouveau bon est prérempli avec la note « Remplace TRF-… ». 4. « Corrections de stock : 2 (+11 / −2 unités) » ; trois lignes <b>CORRECT</b> au journal d'audit, avec avant → après et la raison.
+</div>
+<div class="box exercise"><span class="t">Exercice 7.8 — Catalogue : qui peut le modifier ? (10 min)</span>
+1. Connecté en <code>stock@mmcg.tg</code> (Gestionnaire Stock) : <b>Catalogue</b> → pas de bouton <b>Nouveau produit</b> ni <b>Modifier</b>.<br />
+2. Connecté en Super Admin : <b>Administration → Utilisateurs</b> → Yao Gbédji → <b>Droits individuels</b> → cocher « Catalogue : créer et modifier » et « Catalogue : supprimer ou retirer un produit ».<br />
+3. De nouveau en <code>stock@mmcg.tg</code> : créez « Doublon formation », ouvrez sa fiche → <b>Supprimer</b>. Ouvrez ensuite la fiche d'un produit déjà vendu → <b>Supprimer</b>.<br />
+<b>Résultat attendu :</b> 1. Catalogue en lecture seule. 3. Le doublon est « supprimé définitivement » ; le produit vendu est « retiré du catalogue » (badge Archivé, absent de la caisse, ses ventes restent dans les rapports). Retirez ensuite les droits accordés.
 </div>
 <div class="box warn"><span class="t">Points de vigilance</span>
 Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.
@@ -592,7 +598,7 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
       <tr><td>2</td><td><b>c</b></td><td>Responsable Boutique, Admin Boutique ou Super Admin. Le Chef de Pôle n'autorise pas de remise.</td><td>ch. 1 et 3</td></tr>
       <tr><td>3</td><td><b>b</b></td><td>On ne valide jamais avant la confirmation de l'opérateur.</td><td>ch. 3 et 12</td></tr>
       <tr><td>4</td><td><b>b</b></td><td>Une vente validée est définitive en caisse ; le responsable régularise.</td><td>ch. 3 et 12</td></tr>
-      <tr><td>5</td><td><b>b</b></td><td>Le code n'est pas au catalogue ; le Gestionnaire Stock complète la fiche.</td><td>ch. 12</td></tr>
+      <tr><td>5</td><td><b>b</b></td><td>Le code n'est pas au catalogue ; la personne chargée du catalogue complète la fiche.</td><td>ch. 12</td></tr>
       <tr><td>6</td><td><b>c</b></td><td>Les responsables voient celles de leurs boutiques.</td><td>ch. 4</td></tr>
       <tr><td>7</td><td><b>a</b></td><td>Le lot est obligatoire ; la péremption est indispensable pour les soins et le maquillage.</td><td>ch. 6</td></tr>
       <tr><td>8</td><td><b>b</b></td><td>Toute sortie passe par un ajustement motivé, tracé à votre nom.</td><td>ch. 6</td></tr>
