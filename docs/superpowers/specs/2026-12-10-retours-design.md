@@ -85,7 +85,7 @@ Les prix sont TTC. Une vente a `subtotal` (somme des lignes), `discount_amount`,
 
 Ce retour prend chacune de ces valeurs moins ce que les retours précédents ont déjà pris. Calculer en cumul évite les écarts d'arrondi : un ticket rendu en entier rend exactement `total`, `points_used` et `points_earned`.
 
-**Points**, seulement si la vente a un client :
+**Points**, seulement si la vente a un client. Ordre : d'abord le crédit, puis le débit, pour que les points rendus puissent couvrir la reprise [choix du concepteur] :
 - le client **récupère** les points utilisés rendus (mouvement `return_credit`) ;
 - le client **perd** les points gagnés repris (mouvement `return_debit`), **sans descendre sous 0** ;
 - si son solde ne suffit pas, on reprend ce qui est possible et l'écart est noté sur le mouvement (« 40 points non repris, déjà utilisés ») ;
@@ -128,11 +128,15 @@ Messages (422) :
 
 Le retour compte **le jour où il est fait**. Les jours passés ne changent pas.
 
+- **Une vente remboursée reste une vente de son jour.** Tous les calculs qui filtrent `status = completed` (côté serveur et côté écran) prennent aussi `refunded` : chiffre d'affaires, nombre de ventes, marge, produits vendus, réapprovisionnement, montant attendu. Seuls les chiffres « Retours » reflètent les retours, le jour du retour. [choix du concepteur]
+- Fiche et liste des clients : le nombre d'achats compte les tickets ; le **total dépensé est net des retours**. [choix du concepteur]
+- Les retours d'un jour se lisent par leur date de retour (liste des retours filtrée par date), pas seulement à travers les ventes du jour. [choix du concepteur]
+
 - **Bilan du jour et tableau de bord** :
   - nouvelles lignes « Retours » (nombre, montant rendu) et « Pertes (non revendable) » (valeur d'achat) ;
   - **espèces du jour = espèces encaissées − retours** ;
   - le chiffre d'affaires affiché reste celui des ventes, avec en plus un « CA net des retours » ;
-  - la marge nette retire la marge des produits rendus (prix rendu − coût d'achat pour les produits remis en vente, prix rendu pour les non revendables).
+  - la « Marge brute (HT) » actuelle reste celle des ventes. À côté, une **« Marge nette des retours » (HT)** retire, pour chaque ligne rendue, sa part rendue convertie en HT avec le taux de TVA de la ligne. On retire aussi le coût d'achat pour un produit remis en vente (il revient en stock), mais pas pour un produit non revendable (la perte). [choix du concepteur]
 - **Rapport journalier déclaré (pôle)** : le montant attendu (`SaleService::dayTotal`) retire les retours du jour.
 - **Rapports (analyse)** : une colonne « Retours » à part. Les quantités vendues par produit restent celles des ventes, avec une colonne « Rendus ».
 - **Historique des ventes** :
