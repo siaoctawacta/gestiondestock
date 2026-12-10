@@ -329,7 +329,8 @@ class StockProTest extends TestCase
     {
         $cat = Category::where('code', 'PAR')->firstOrFail();
         $base = ['name' => 'Parfum test', 'category_id' => $cat->id, 'purchase_price' => 1000, 'selling_price' => 2000];
-        $this->as('stock')->postJson('/api/products', $base + ['barcode' => '4006381333932'])->assertStatus(422);
+        $this->as('stock')->postJson('/api/products', $base)->assertForbidden();
+        $this->as('admin')->postJson('/api/products', $base + ['barcode' => '4006381333932'])->assertStatus(422);
         $res = $this->postJson('/api/products', $base + ['barcode' => '4006381333931'])->assertCreated();
         $this->assertMatchesRegularExpression('/^COSM-PAR-\d{4}$/', $res->json('sku'));
         $this->assertSame(0, $this->qty($this->agb, Product::find($res->json('id'))));

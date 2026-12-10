@@ -62,11 +62,11 @@
   <thead><tr><th style="width:24%">Rôle</th><th style="width:26%">Périmètre</th><th>Missions principales</th></tr></thead>
   <tbody>
     <tr><td><b>Super Admin</b></td><td>Tout le réseau</td><td>Crée les boutiques et les comptes, attribue les rôles, valide les déclarations, consulte tous les rapports et le journal d'audit.</td></tr>
-    <tr><td><b>Admin Boutique</b></td><td>Ses boutiques</td><td>Pilote sa zone : stock, catalogue, transferts, validation des déclarations, rapports.</td></tr>
+    <tr><td><b>Admin Boutique</b></td><td>Ses boutiques</td><td>Pilote sa zone : stock, transferts, validation des déclarations, rapports.</td></tr>
     <tr><td><b>Responsable Boutique</b></td><td>Sa boutique</td><td>Encaisse, gère le stock local, réceptionne les transferts, autorise les remises importantes.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>Ses boutiques</td><td>Saisit les déclarations de fin de journée, suit les dépenses, consulte les rapports.</td></tr>
     <tr><td><b>Caissier</b></td><td>Sa caisse</td><td>Encaisse les clients, imprime les tickets, consulte ses propres ventes.</td></tr>
-    <tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau (stock)</td><td>Réceptionne la marchandise, prépare les transferts, gère le catalogue et les alertes de rupture.</td></tr>
+    <tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau (stock)</td><td>Réceptionne la marchandise, prépare les transferts, gère les catégories, fournisseurs et alertes de rupture.</td></tr>
   </tbody>
 </table>
 
@@ -81,9 +81,10 @@
     <tr><td>Clients : ajouter, modifier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Clients : appeler (noter un appel de relance)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Consulter le catalogue</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
-    <tr><td>Créer / modifier un produit</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    <tr><td>Créer / modifier un produit</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
+    <tr><td>Supprimer un produit ou le retirer du catalogue</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
     <tr><td>Entrées et ajustements de stock</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
-    <tr><td>Corriger une entrée ou un transfert déjà saisi, supprimer un produit créé par erreur</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>Corriger une entrée ou un transfert déjà saisi</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Expédier un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Réceptionner un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Saisir une déclaration</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
@@ -428,7 +429,7 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
 <!-- ===================================================== 5 -->
 <span class="chapter-no">Chapitre 5</span>
 <h1 class="chapter">Catalogue produits</h1>
-<p class="lead"><span class="pill">Tous (consultation)</span> <span class="pill">Super Admin, Admin Boutique, Gestionnaire Stock (création)</span></p>
+<p class="lead"><span class="pill">Tous (consultation)</span> <span class="pill">Super Admin (création, modification, suppression), et les personnes à qui il l'a accordé</span></p>
 
 <figure><img src="img/10-catalogue.jpg" alt="Catalogue" /><figcaption>Figure 5.1 — Catalogue : prix d'achat HT, prix de vente TTC, taux de marque et stock du réseau.</figcaption></figure>
 
@@ -459,7 +460,13 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
     </ol>
   </div>
 </div>
-<p>Pour retirer un produit de la caisse sans perdre son historique, décochez <b>Produit actif</b> dans sa fiche. Un produit <b>créé par erreur</b> (doublon, faute dans le nom), qui n'a encore aucune entrée, vente ni transfert, peut être supprimé : bouton <b>Supprimer</b> dans sa fiche, réservé au Super Admin. Dès qu'il a un historique, le bouton disparaît et il faut l'archiver. Les <b>catégories et fournisseurs</b> se gèrent dans la rubrique du même nom (Administration).</p>
+<p><b>Qui peut toucher au catalogue ?</b> Par défaut, seul le <b>Super Admin</b> crée, modifie et supprime les produits. Il peut donner ce pouvoir à quelques personnes de confiance : <b>Administration → Utilisateurs</b> → la personne → <b>Droits individuels</b> → cocher « Catalogue : créer et modifier » et/ou « Catalogue : supprimer ou retirer un produit » (ou pour tout un rôle : <b>Rôles et droits</b>, chapitre 10). Les autres consultent le catalogue sans le modifier.</p>
+<p><b>Supprimer un produit</b> : fiche du produit → <b>Supprimer</b>. La confirmation dit ce qui va se passer :</p>
+<ul>
+  <li>produit <b>jamais utilisé</b> (doublon, faute dans le nom : aucune entrée, vente ni transfert) → <b>Supprimer définitivement</b> : il est effacé ;</li>
+  <li>produit <b>qui a déjà servi</b> → <b>Retirer du catalogue</b> : il disparaît de la caisse et des listes d'achat, mais ses ventes, mouvements, tickets et rapports passés restent justes. Il apparaît « Archivé » dans le catalogue ; pour le remettre en vente : <b>Modifier</b> → cocher <b>Produit actif</b>.</li>
+</ul>
+<p>Pour retirer un produit de la caisse sans passer par Supprimer, on peut aussi décocher <b>Produit actif</b> dans sa fiche. Les <b>catégories et fournisseurs</b> se gèrent dans la rubrique du même nom (Administration).</p>
 
 <!-- ===================================================== 6 -->
 <span class="chapter-no">Chapitre 6</span>
@@ -818,7 +825,7 @@ Sur le site de formation, la fidélité est déjà active et six clients fictifs
 <table>
   <thead><tr><th style="width:36%">Question</th><th>Réponse</th></tr></thead>
   <tbody>
-    <tr><td>Le produit scanné n'est pas trouvé.</td><td>Son code-barres n'est pas enregistré dans le catalogue. Cherchez-le par son nom et signalez le code au Gestionnaire Stock pour qu'il complète la fiche.</td></tr>
+    <tr><td>Le produit scanné n'est pas trouvé.</td><td>Son code-barres n'est pas enregistré dans le catalogue. Cherchez-le par son nom et signalez le code à la personne chargée du catalogue (Super Admin, ou personne à qui il en a donné le droit) pour qu'elle complète la fiche.</td></tr>
     <tr><td>Je ne peux pas ajouter un produit au panier.</td><td>Il est en rupture dans votre boutique, ou la quantité demandée dépasse le stock. Vérifiez le stock et, si besoin, demandez un transfert.</td></tr>
     <tr><td>Je me suis trompé dans une vente validée.</td><td>Une vente validée ne se modifie pas en caisse. Prévenez votre responsable, qui régularise.</td></tr>
     <tr><td>Un client rapporte un produit.</td><td>Ouvrez le ticket dans l'<b>Historique des ventes</b> → <b>Retour de produits</b> (chapitre 4). Sans le droit « Faire un retour », appelez votre responsable. Le remboursement se fait en espèces, quelle que soit la date de la vente.</td></tr>

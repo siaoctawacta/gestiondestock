@@ -104,8 +104,8 @@ export interface DataApi {
   listProducts(): Promise<Product[]>
   saveProduct(input: Partial<Product>): Promise<Product>
   uploadProductImage(file: File): Promise<string>
-  /** Supprime un produit créé par erreur (sans historique ni stock) ; sinon, l'archiver. */
-  deleteProduct(id: string): Promise<void>
+  /** Supprime un produit jamais utilisé, sinon le retire du catalogue (archivé). */
+  deleteProduct(id: string): Promise<'deleted' | 'archived'>
 
   // Stock
   listInventory(): Promise<InventoryItem[]>

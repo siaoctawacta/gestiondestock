@@ -174,14 +174,13 @@ describe('Corrections de stock — mode démo', () => {
     await expect(demoApi.editTransfer(t.id, fix(C, [[p, 1]]))).rejects.toThrow('Seuls les transferts en transit se modifient.')
   })
 
-  it('produit supprimable seulement sans historique ; droit absent pour un responsable', async () => {
+  it('produit effacé seulement sans historique, sinon retiré ; droit absent pour un responsable', async () => {
     const neuf = await fresh('Créé par erreur')
     const used = await fresh('Utilisé')
     await entry(A, used, 1)
     const list = await demoApi.listProducts()
     expect(list.find((x) => x.id === neuf.id)?.deletable).toBe(true)
     expect(list.find((x) => x.id === used.id)?.deletable).toBe(false)
-    await expect(demoApi.deleteProduct(used.id)).rejects.toThrow('Ce produit a déjà un historique : archivez-le')
     await demoApi.deleteProduct(neuf.id)
     expect((await demoApi.listProducts()).some((x) => x.id === neuf.id)).toBe(false)
     expect((await demoApi.listInventory()).some((i) => i.product_id === neuf.id)).toBe(false)

@@ -76,7 +76,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -95,13 +95,16 @@ function load(): DemoDb {
           ...(from < 10 ? (['customers.view', 'customers.edit'] as Permission[]) : []),
           ...(from < 11 ? (['returns.create'] as Permission[]) : []),
           ...(from < 12 ? (['customers.contact'] as Permission[]) : []),
-          'stock.correct',
+          ...(from < 13 ? (['stock.correct'] as Permission[]) : []),
         ]
         const defaults = defaultRoleMatrix()
         for (const role of Object.keys(parsed.role_permissions) as Role[]) {
           const extra = added.filter((p) => defaults[role]?.includes(p) && !parsed.role_permissions[role].includes(p))
           parsed.role_permissions[role] = [...parsed.role_permissions[role], ...extra]
         }
+        // 13 → 14 : catalogue réservé au Super Admin (les droits accordés à une personne restent)
+        for (const role of ['store_admin', 'stock_manager'] as Role[])
+          parsed.role_permissions[role] = (parsed.role_permissions[role] ?? []).filter((p) => p !== 'products.edit')
         parsed.version = DB_VERSION
         cache = parsed
         persist()
@@ -1051,17 +1054,22 @@ export const demoApi: DataApi = {
     return delay(clone(db.products.map((p) => ({ ...p, deletable: !hasHistory(db, p.id) }))))
   },
   async deleteProduct(id) {
-    const user = me()
-    guard(user, 'products.edit')
-    guard(user, 'stock.correct')
+    guard(me(), 'products.delete')
     const db = load()
     const p = db.products.find((x) => x.id === id)
     if (!p) throw new Error('Produit introuvable.')
-    if (hasHistory(db, id)) throw new Error('Ce produit a déjà un historique : archivez-le')
-    db.inventory = db.inventory.filter((i) => i.product_id !== id)
-    db.products = db.products.filter((x) => x.id !== id)
-    audit('DELETE', 'products', id, `Suppression de ${p.name} (${p.sku}), créé par erreur`)
-    commit('products', 'inventory', 'audit_logs')
+    if (!hasHistory(db, id)) {
+      db.inventory = db.inventory.filter((i) => i.product_id !== id)
+      db.products = db.products.filter((x) => x.id !== id)
+      audit('DELETE', 'products', id, `Suppression de ${p.name} (${p.sku}), jamais utilisé`)
+      commit('products', 'inventory', 'audit_logs')
+      return delay('deleted' as const)
+    }
+    if (!p.is_active) throw new Error('Ce produit est déjà retiré du catalogue.')
+    p.is_active = false
+    audit('ARCHIVE', 'products', id, `Retrait du catalogue de ${p.name} (${p.sku}) : historique conservé`)
+    commit('products', 'audit_logs')
+    return delay('archived' as const)
   },
   async saveProduct(input) {
     const user = me()

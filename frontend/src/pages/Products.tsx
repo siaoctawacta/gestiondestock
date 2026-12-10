@@ -370,11 +370,12 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
   const L = useLookups()
   const user = useAuth((s) => s.user)
   const [confirming, setConfirming] = useState(false)
-  // Un produit créé par erreur (ni mouvement, ni vente, ni stock) peut être supprimé ; sinon on l'archive.
-  const deletable = !!p.deletable && can(user, 'products.edit') && can(user, 'stock.correct') && api.mode !== 'supabase'
+  // Supprimer : un produit jamais utilisé est effacé ; sinon il est retiré du catalogue (archivé, historique gardé).
+  const erase = !!p.deletable
+  const removable = can(user, 'products.delete') && api.mode !== 'supabase' && (erase || p.is_active)
   const remove = useAction(() => api.deleteProduct(p.id), {
     tables: ['products', 'inventory', 'audit_logs'],
-    success: `${p.name} supprimé`,
+    success: (r) => (r === 'deleted' ? `${p.name} supprimé` : `${p.name} retiré du catalogue`),
     onSuccess: onClose,
   })
   const inventory = (useInventory().data ?? []).filter((i) => i.product_id === p.id)
@@ -423,9 +424,9 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
             </div>
           ))}
         </div>
-        {(onEdit || deletable) && (
+        {(onEdit || removable) && (
           <DialogFooter>
-            {deletable && (
+            {removable && (
               <Button variant="outline" className="text-destructive" onClick={() => setConfirming(true)}>
                 <Trash2 /> Supprimer
               </Button>
@@ -439,15 +440,27 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
         )}
         <ConfirmDialog
           open={confirming}
-          title="Supprimer le produit"
+          title={erase ? 'Supprimer le produit' : 'Retirer le produit du catalogue'}
+          confirmLabel={erase ? 'Supprimer définitivement' : 'Retirer du catalogue'}
           loading={remove.isPending}
           onCancel={() => setConfirming(false)}
           onConfirm={() => remove.mutate(undefined)}
         >
-          <p>
-            Supprimer <b className="text-foreground">{p.name}</b> ({p.sku}) du catalogue ?
-          </p>
-          <p>Possible seulement pour un produit créé par erreur : aucune entrée, vente ni transfert. Sinon, archivez-le.</p>
+          {erase ? (
+            <>
+              <p>
+                Supprimer définitivement <b className="text-foreground">{p.name}</b> ({p.sku}) ?
+              </p>
+              <p>Ce produit n’a jamais servi (aucune entrée, vente ni transfert) : il sera effacé du catalogue.</p>
+            </>
+          ) : (
+            <>
+              <p>
+                <b className="text-foreground">{p.name}</b> ({p.sku}) a déjà servi : il sera retiré du catalogue et de la caisse.
+              </p>
+              <p>Ses ventes, mouvements, tickets et rapports passés restent. Pour le remettre en vente : Modifier → « Produit actif ».</p>
+            </>
+          )}
         </ConfirmDialog>
       </DialogContent>
     </Dialog>

@@ -237,7 +237,7 @@ export const supabaseApi: DataApi = {
   async correctTransfer(): Promise<Transfer> {
     throw new Error(CORRECTIONS_LARAVEL_ONLY)
   },
-  async deleteProduct(): Promise<void> {
+  async deleteProduct(): Promise<'deleted' | 'archived'> {
     throw new Error(CORRECTIONS_LARAVEL_ONLY)
   },
   async createReturn(): Promise<SaleReturn> {
