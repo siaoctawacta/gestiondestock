@@ -8,10 +8,13 @@ import type {
   Sale,
   Transfer,
   PaymentProviderInfo,
+  Customer,
+  CustomerDetail,
   SalesSettings,
 } from '@/types'
-import { DEFAULT_SALES_SETTINGS } from '@/lib/salesSettings'
+import { DEFAULT_SALES_SETTINGS, HIDDEN_FIELDS } from '@/lib/salesSettings'
 
+const CUSTOMERS_LARAVEL_ONLY = 'Le fichier clients n’est disponible qu’avec l’API Laravel.'
 const SETTINGS_LARAVEL_ONLY = 'Les paramètres de la caisse ne sont modifiables qu’avec l’API Laravel.'
 const UNSUPPORTED_RIGHTS = 'Le réglage des droits n’est disponible qu’avec l’API Laravel.'
 
@@ -207,7 +210,25 @@ export const supabaseApi: DataApi = {
     throw new Error('WhatsApp n’est disponible qu’avec l’API Laravel.')
   },
   async getSalesSettings() {
-    return structuredClone(DEFAULT_SALES_SETTINGS)
+    return { ...structuredClone(DEFAULT_SALES_SETTINGS), fields: { ...HIDDEN_FIELDS } }
+  },
+  async listCustomers(): Promise<Customer[]> {
+    throw new Error(CUSTOMERS_LARAVEL_ONLY)
+  },
+  async getCustomer(): Promise<CustomerDetail> {
+    throw new Error(CUSTOMERS_LARAVEL_ONLY)
+  },
+  async lookupCustomer() {
+    return { found: false }
+  },
+  async saveCustomer(): Promise<Customer> {
+    throw new Error(CUSTOMERS_LARAVEL_ONLY)
+  },
+  async adjustCustomerPoints(): Promise<Customer> {
+    throw new Error(CUSTOMERS_LARAVEL_ONLY)
+  },
+  async eraseCustomer(): Promise<void> {
+    throw new Error(CUSTOMERS_LARAVEL_ONLY)
   },
   async saveSalesSettings(): Promise<SalesSettings> {
     throw new Error(SETTINGS_LARAVEL_ONLY)

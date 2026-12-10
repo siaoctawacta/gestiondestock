@@ -1,5 +1,5 @@
 import type { DataApi } from './api'
-import { buildSeed, DB_VERSION, type DemoDb } from './seed'
+import { buildSeed, DB_VERSION, type DemoCustomer, type DemoDb } from './seed'
 import { computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
   ALWAYS,
@@ -19,6 +19,8 @@ import {
 } from '@/lib/permissions'
 import type {
   AppNotification,
+  Customer,
+  CustomerDetail,
   DailyReport,
   Product,
   Profile,
@@ -34,9 +36,17 @@ import {
   assertPayment,
   DEFAULT_SALES_SETTINGS,
   discountCheck,
+  customerSettingsError,
+  maskPhone,
+  normalizePhone,
+  normalizeReference,
   pctLabel,
+  pointsFor,
+  pointsNeedApproval,
+  pointsSupervisorMessage,
   providerCode,
   RESERVED_MODE_CODES,
+  withCustomerDefaults,
 } from '@/lib/salesSettings'
 import { buildDailySummary, summaryHeadline } from '@/lib/dailySummary'
 
@@ -54,9 +64,14 @@ function load(): DemoDb {
     const raw = localStorage.getItem(DB_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
-      // Version 8 : mêmes données, sans paramètres de caisse → on les ajoute sans rien perdre.
-      if (parsed.version === 8) {
-        parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
+      // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
+      if (parsed.version === 8 || parsed.version === 9) {
+        // 8 → 9 : paramètres de la caisse
+        if (parsed.version === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
+        // 9 → 10 : clients, fidélité et informations saisies à la caisse
+        parsed.sales_settings = withCustomerDefaults(parsed.sales_settings)
+        parsed.customers = parsed.customers ?? []
+        parsed.customer_points = parsed.customer_points ?? []
         parsed.version = DB_VERSION
         cache = parsed
         persist()
@@ -204,6 +219,88 @@ function writeSalesSettings(change: (db: DemoDb) => void) {
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/
+
+/* ---------------- Clients : fonctions internes ---------------- */
+
+function cleanName(raw: string | null | undefined) {
+  const name = String(raw ?? '').replace(/\s+/g, ' ').trim()
+  if (name && name.length < 2) throw new Error('Nom du client : 2 caractères au moins')
+  return name ? name.slice(0, 100) : null
+}
+
+/** Ce que la caisse envoie sur le client, contrôlé selon les niveaux réglés. */
+function customerInput(db: DemoDb, input: { phone: string; name?: string | null; contact_consent?: boolean } | null) {
+  const f = db.sales_settings.fields
+  if (f.customer_phone === 'hidden') return null
+  const raw = (input?.phone ?? '').trim()
+  if (!raw) {
+    if (f.customer_phone === 'required') throw new Error('Téléphone du client obligatoire')
+    return null
+  }
+  const phone = normalizePhone(raw)
+  if (!phone) throw new Error('Numéro de téléphone invalide')
+  const name = f.customer_name === 'hidden' ? null : cleanName(input?.name)
+  if (f.customer_name === 'required' && !name && !db.customers.find((c) => c.phone === phone && !c.erased_at)?.name)
+    throw new Error('Nom du client obligatoire')
+  return { phone, name, consent: !!input?.contact_consent }
+}
+
+/** Retrouve ou crée le client ; la caisse complète un nom vide et peut donner l'accord, jamais le retirer. */
+function resolveCustomer(db: DemoDb, client: { phone: string; name: string | null; consent: boolean }, user: Profile, storeId: string) {
+  let c = db.customers.find((x) => x.phone === client.phone && !x.erased_at)
+  if (!c) {
+    c = {
+      id: uid(), phone: client.phone, name: client.name, contact_consent: client.consent, consent_at: client.consent ? nowIso() : null,
+      points: 0, created_store_id: storeId, created_by: user.id, created_at: nowIso(), erased_at: null,
+    }
+    db.customers.push(c)
+    return c
+  }
+  if (!c.name && client.name) c.name = client.name
+  if (client.consent && !c.contact_consent) Object.assign(c, { contact_consent: true, consent_at: nowIso() })
+  return c
+}
+
+function movePoints(db: DemoDb, c: DemoCustomer, delta: number, reason: 'earn' | 'redeem' | 'adjust', saleId: string | null, userId: string, note: string | null = null) {
+  if (!delta) return
+  if (c.points + delta < 0) throw new Error('Solde de points insuffisant')
+  c.points += delta
+  db.customer_points.push({
+    id: db.customer_points.reduce((m, h) => Math.max(m, h.id), 0) + 1, customer_id: c.id, sale_id: saleId, delta,
+    balance_after: c.points, reason, note, user_id: userId, created_at: nowIso(),
+  })
+}
+
+/** Clients visibles : achat ou création dans une boutique du périmètre ; effacés exclus. */
+function visibleCustomers(db: DemoDb, user: Profile) {
+  const scope = storeScope(user)
+  return db.customers.filter((c) => !c.erased_at && (scope === null
+    || (c.created_store_id !== null && scope.includes(c.created_store_id))
+    || db.sales.some((s) => s.customer_id === c.id && scope.includes(s.store_id))))
+}
+
+function presentCustomer(db: DemoDb, c: DemoCustomer, scope: string[] | null): Customer {
+  const sales = db.sales.filter((s) => s.customer_id === c.id && s.status === 'completed' && (scope === null || scope.includes(s.store_id)))
+  return {
+    id: c.id, name: c.name, phone: c.phone, contact_consent: c.contact_consent, consent_at: c.consent_at, points: c.points,
+    created_store_id: c.created_store_id, created_at: c.created_at,
+    purchases: sales.length,
+    total_spent: sales.reduce((a, s) => a + s.total, 0),
+    last_purchase_at: sales.reduce<string | null>((m, s) => (!m || s.created_at > m ? s.created_at : m), null),
+  }
+}
+
+/** Vente telle que l'API la renvoie : client joint, téléphone masqué sans « Clients : consulter ». */
+function presentSale(s: Sale, user: Profile): Sale {
+  const out = clone(s)
+  const c = s.customer_id ? load().customers.find((x) => x.id === s.customer_id) : undefined
+  out.customer = c ? { id: c.id, name: c.name, phone: can(user, 'customers.view') ? c.phone : maskPhone(c.phone), points: c.points } : null
+  out.points_used = s.points_used ?? 0
+  out.points_discount = s.points_discount ?? 0
+  out.points_earned = s.points_earned ?? 0
+  delete out.customer_id
+  return out
+}
 
 function audit(action: string, entity: string, entity_id: string | null, details: string) {
   const db = load()
@@ -553,12 +650,25 @@ export const demoApi: DataApi = {
     const { supervisor_threshold: t, max } = input
     if (!(max >= 0 && max <= 100)) throw new Error('La remise maximale doit être comprise entre 0 et 100 %.')
     if (!(t >= 0 && t <= max)) throw new Error('Le seuil de validation doit être compris entre 0 et la remise maximale.')
+    const current = load().sales_settings
+    const fields = input.fields ?? current.fields
+    const loyalty = input.loyalty ?? current.loyalty
+    const err = customerSettingsError(fields, loyalty)
+    if (err) throw new Error(err)
+    const changedCustomer = JSON.stringify([current.fields, current.loyalty]) !== JSON.stringify([fields, loyalty])
     writeSalesSettings((db) => {
       db.sales_settings.discount = { supervisor_threshold: t, max }
       db.sales_settings.methods = { cash: input.cash, card: input.card }
+      db.sales_settings.fields = { ...fields }
+      db.sales_settings.loyalty = { ...loyalty }
     })
     audit('UPDATE', 'settings', null,
       `Caisse : validation superviseur au-delà de ${pctLabel(t)} %, remise maximale ${pctLabel(max)} %, Espèces ${input.cash ? 'oui' : 'non'}, Carte ${input.card ? 'oui' : 'non'}`)
+    if (changedCustomer) {
+      const lv = { hidden: 'masqué', optional: 'facultatif', required: 'obligatoire' }
+      audit('UPDATE', 'settings', null,
+        `Caisse : téléphone client ${lv[fields.customer_phone]}, nom client ${lv[fields.customer_name]}, référence Mobile Money ${lv[fields.mobile_money_reference]} ; fidélité ${loyalty.enabled ? 'active' : 'inactive'} (1 point pour ${loyalty.xof_per_point} XOF, point à ${loyalty.point_value} XOF, minimum ${loyalty.min_redeem}, validation au-delà de ${loyalty.supervisor_points === null ? 'jamais' : `${loyalty.supervisor_points} points`})`)
+    }
     commit('sales_settings', 'audit_logs')
     return delay(clone(load().sales_settings))
   },
@@ -860,38 +970,91 @@ export const demoApi: DataApi = {
     if (filter.cashier_id) list = list.filter((s) => s.cashier_id === filter.cashier_id)
     if (filter.from) list = list.filter((s) => toLocalDate(s.created_at) >= filter.from!)
     if (filter.to) list = list.filter((s) => toLocalDate(s.created_at) <= filter.to!)
-    return delay(clone(list), 80)
+    return delay(list.map((s) => presentSale(s, user)), 80)
   },
   async createSale(input) {
     const user = me()
     guard(user, 'pos')
     requireStore(user, input.store_id)
     const db = load()
+    const settings = db.sales_settings
     const map = new Map(db.products.map((p) => [p.id, p]))
-    const t = computeSaleTotals(input.items, map, input.discount_amount)
-    if (!t.items.length) throw new Error('Le panier est vide.')
-    const pct = discountPercent(t.subtotal, t.discount_amount)
-    const rule = discountCheck(db.sales_settings, pct)
+    const pre = computeSaleTotals(input.items, map, input.discount_amount)
+    if (!pre.items.length) throw new Error('Le panier est vide.')
+    const pct = discountPercent(pre.subtotal, pre.discount_amount)
+    const rule = discountCheck(settings, pct)
     if (rule.overMax) throw new Error(rule.maxMessage)
-    if (rule.overThreshold && !can(user, 'discount.approve')) {
+    const approver = () => {
+      if (can(user, 'discount.approve')) return true
       const sup = db.users.find((u) => u.id === input.supervisor_id)
-      if (!sup || !can(sup, 'discount.approve')) throw new Error(rule.supervisorMessage)
+      return !!sup && sup.is_active && !sup.deleted_at && can(strip(sup), 'discount.approve')
     }
-    input.payments.forEach((p) => assertPayment(db.sales_settings, input.store_id, p))
-    const paid = input.payments.reduce((a, p) => a + p.amount, 0)
+    if (rule.overThreshold && !approver()) throw new Error(rule.supervisorMessage)
+
+    // Client et points (mêmes règles que le serveur)
+    const client = customerInput(db, input.customer ?? null)
+    const loyalty = settings.loyalty
+    const pointsUsed = Math.max(0, Math.floor(input.points_used ?? 0))
+    let pointsDiscount = 0
+    let needApproval = false
+    if (pointsUsed > 0) {
+      if (!loyalty.enabled) throw new Error('Programme de fidélité inactif')
+      if (!client) throw new Error('Téléphone du client obligatoire pour utiliser des points')
+      if (pointsUsed < loyalty.min_redeem) throw new Error(`Minimum ${loyalty.min_redeem} points pour les utiliser`)
+      pointsDiscount = pointsUsed * loyalty.point_value
+      if (pointsDiscount > pre.total) throw new Error('La réduction par points dépasse le montant à payer')
+      needApproval = pointsNeedApproval(pointsUsed, loyalty)
+      if (needApproval && !approver()) throw new Error(pointsSupervisorMessage(loyalty))
+    }
+    const t = computeSaleTotals(input.items, map, input.discount_amount, pointsDiscount)
+
+    // Paiements et référence Mobile Money
+    const refLevel = settings.fields.mobile_money_reference
+    const payments = input.payments.map((p) => {
+      assertPayment(settings, input.store_id, p)
+      let reference: string | null = null
+      if (p.method === 'mobile_money' && refLevel !== 'hidden') {
+        const r = normalizeReference(p.reference)
+        if (r === null) throw new Error('Référence Mobile Money invalide : 4 à 40 lettres, chiffres, tirets ou points')
+        if (r === '' && refLevel === 'required') throw new Error('Référence Mobile Money obligatoire')
+        reference = r || null
+      }
+      return { ...p, provider: p.method === 'mobile_money' ? p.provider : null, reference }
+    })
+    const seen = new Set<string>()
+    for (const p of payments) {
+      if (!p.reference) continue
+      const k = `${p.provider}|${p.reference}`
+      const used = db.sales.find((s) => s.payments.some((x) => x.provider === p.provider && x.reference === p.reference))
+      if (used || seen.has(k)) throw new Error(`Référence déjà utilisée sur le ticket ${used?.reference ?? 'en cours'}`)
+      seen.add(k)
+    }
+    const paid = payments.reduce((a, p) => a + p.amount, 0)
     if (Math.round(paid) !== Math.round(t.total)) throw new Error('Le montant réglé ne correspond pas au total.')
+
+    const existing = client ? db.customers.find((c) => c.phone === client.phone && !c.erased_at) : undefined
+    if (pointsUsed > 0 && (!existing || existing.points < pointsUsed)) throw new Error('Solde de points insuffisant')
+
     const snapshot = structuredClone(db)
     const ref = nextRef('TK', db.sales.slice(0, 50).map((s) => s.reference))
     const store = db.stores.find((s) => s.id === input.store_id)!
     const sale: Sale = {
       id: uid(), reference: ref.replace('TK-', `TK-${store.code.slice(4)}-`), store_id: input.store_id, cashier_id: user.id,
       subtotal: t.subtotal, discount_amount: t.discount_amount, tax_amount: t.tax_amount, total: t.total, status: 'completed',
-      created_at: nowIso(), items: t.items, payments: input.payments,
+      created_at: nowIso(), items: t.items, payments,
+      customer_id: null, points_used: pointsUsed, points_discount: t.points_discount, points_earned: 0,
     }
     try {
       t.items.forEach((it) =>
         applyMovement({ product_id: it.product_id, store_id: input.store_id, user_id: user.id, type: 'sale', quantity: -it.quantity, reason: null, lot_number: null, expiry_date: null, reference: sale.reference }),
       )
+      if (client) {
+        const buyer = resolveCustomer(db, client, user, input.store_id)
+        sale.customer_id = buyer.id
+        sale.points_earned = pointsFor(t.total, loyalty)
+        movePoints(db, buyer, -pointsUsed, 'redeem', sale.id, user.id)
+        movePoints(db, buyer, sale.points_earned, 'earn', sale.id, user.id)
+      }
     } catch (e) {
       cache = snapshot
       throw e
@@ -899,8 +1062,123 @@ export const demoApi: DataApi = {
     db.sales.unshift(sale)
     if (rule.overThreshold)
       audit('DISCOUNT', 'sales', sale.id, `Remise de ${pct.toFixed(1)} % sur ${sale.reference}`)
-    commit('sales', 'inventory', 'movements', 'notifications', 'audit_logs')
-    return delay(clone(sale), 150)
+    if (needApproval) {
+      const sup = can(user, 'discount.approve') ? null : db.users.find((u) => u.id === input.supervisor_id)
+      const buyer = db.customers.find((c) => c.id === sale.customer_id)!
+      audit('POINTS', 'sales', sale.id,
+        `${pointsUsed} points utilisés (${pointsDiscount} XOF) sur ${sale.reference} par ${user.first_name} ${user.last_name}${sup ? `, validé par ${sup.first_name} ${sup.last_name}` : ''}, client ${buyer.name || buyer.phone}`)
+    }
+    commit('sales', 'inventory', 'movements', 'notifications', 'audit_logs', 'customers')
+    return delay(presentSale(sale, user), 150)
+  },
+
+  /* ---------------- Clients ---------------- */
+  async listCustomers(filter = {}) {
+    const user = me()
+    guard(user, 'customers.view')
+    if (filter.store_id) requireStore(user, filter.store_id)
+    const db = load()
+    const scope = storeScope(user)
+    const q = (filter.q ?? '').trim().toLowerCase()
+    const digits = q.replace(/\D+/g, '')
+    const list = visibleCustomers(db, user)
+      .filter((c) => !q || (c.name ?? '').toLowerCase().includes(q) || (digits.length >= 2 && c.phone.includes(digits)))
+      .filter((c) => filter.consent === undefined || c.contact_consent === filter.consent)
+      .filter((c) => !filter.store_id || db.sales.some((s) => s.customer_id === c.id && s.store_id === filter.store_id))
+      .map((c) => presentCustomer(db, c, scope))
+      .sort((a, b) => (b.last_purchase_at ?? '').localeCompare(a.last_purchase_at ?? '') || (a.name ?? '').localeCompare(b.name ?? ''))
+    return delay(list, 60)
+  },
+  async getCustomer(id) {
+    const user = me()
+    guard(user, 'customers.view')
+    const db = load()
+    const c = visibleCustomers(db, user).find((x) => x.id === id)
+    if (!c) throw new Error('Client introuvable.')
+    const scope = storeScope(user)
+    const inScope = (storeId: string) => scope === null || scope.includes(storeId)
+    const sales = db.sales.filter((s) => s.customer_id === c.id && inScope(s.store_id))
+    const detail: CustomerDetail = {
+      ...presentCustomer(db, c, scope),
+      sales: sales.map((s) => presentSale(s, user)),
+      points_history: db.customer_points
+        .filter((h) => h.customer_id === c.id)
+        .filter((h) => {
+          const sale = h.sale_id ? db.sales.find((s) => s.id === h.sale_id) : null
+          return !sale || inScope(sale.store_id)
+        })
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+        .map((h) => {
+          const u = db.users.find((x) => x.id === h.user_id)
+          return {
+            delta: h.delta, balance_after: h.balance_after, reason: h.reason, note: h.note,
+            sale_reference: h.sale_id ? db.sales.find((s) => s.id === h.sale_id)?.reference ?? null : null,
+            user_name: u ? `${u.first_name} ${u.last_name}` : null, created_at: h.created_at,
+          }
+        }),
+    }
+    return delay(detail, 60)
+  },
+  async lookupCustomer(phone) {
+    guard(me(), 'pos')
+    const n = normalizePhone(phone)
+    if (!n) throw new Error('Numéro de téléphone invalide')
+    const c = load().customers.find((x) => x.phone === n && !x.erased_at)
+    return delay(c ? { found: true, name: c.name, points: c.points, contact_consent: c.contact_consent } : { found: false }, 40)
+  },
+  async saveCustomer(input) {
+    const user = me()
+    guard(user, 'customers.edit')
+    const db = load()
+    const target = input.id ? visibleCustomers(db, user).find((c) => c.id === input.id) : undefined
+    if (input.id && !target) throw new Error('Client introuvable.')
+    const phone = normalizePhone(input.phone)
+    if (!phone) throw new Error('Numéro de téléphone invalide')
+    if (db.customers.some((c) => c.phone === phone && c.id !== input.id)) throw new Error('Ce numéro appartient déjà à un client')
+    const name = cleanName(input.name)
+    let c: DemoCustomer
+    if (target) {
+      const consentChanged = target.contact_consent !== input.contact_consent
+      Object.assign(target, { phone, name, contact_consent: input.contact_consent })
+      if (consentChanged) target.consent_at = input.contact_consent ? nowIso() : null
+      c = target
+      audit('UPDATE', 'customers', c.id, `Fiche client modifiée : ${c.name || maskPhone(c.phone)}${consentChanged ? (c.contact_consent ? ' (accord donné)' : ' (accord retiré)') : ''}`)
+    } else {
+      c = {
+        id: uid(), phone, name, contact_consent: input.contact_consent, consent_at: input.contact_consent ? nowIso() : null, points: 0,
+        created_store_id: user.store_id, created_by: user.id, created_at: nowIso(), erased_at: null,
+      }
+      db.customers.push(c)
+      audit('INSERT', 'customers', c.id, `Client ajouté : ${c.name || maskPhone(c.phone)}`)
+    }
+    commit('customers', 'audit_logs')
+    return delay(presentCustomer(db, c, storeScope(user)))
+  },
+  async adjustCustomerPoints(id, delta, note) {
+    const user = me()
+    guard(user, 'settings.manage')
+    const db = load()
+    const c = db.customers.find((x) => x.id === id && !x.erased_at)
+    if (!c) throw new Error('Client introuvable.')
+    if (!Number.isInteger(delta) || delta === 0) throw new Error('Indiquez un nombre de points différent de 0.')
+    if (note.trim().length < 3) throw new Error('Le motif est obligatoire (3 caractères au moins).')
+    if (c.points + delta < 0) throw new Error('Le solde de points ne peut pas devenir négatif')
+    movePoints(db, c, delta, 'adjust', null, user.id, note.trim())
+    audit('POINTS', 'customers', c.id, `Ajustement de ${delta > 0 ? '+' : ''}${delta} points (solde ${c.points}) pour ${c.name || maskPhone(c.phone)} : ${note.trim()}`)
+    commit('customers', 'audit_logs')
+    return delay(presentCustomer(db, c, storeScope(user)))
+  },
+  async eraseCustomer(id) {
+    guard(me(), 'settings.manage')
+    const db = load()
+    const c = db.customers.find((x) => x.id === id && !x.erased_at)
+    if (!c) throw new Error('Client introuvable.')
+    const label = c.name || maskPhone(c.phone)
+    Object.assign(c, { name: null, phone: `X${uid().replace(/-/g, '').slice(0, 19)}`, contact_consent: false, consent_at: null, points: 0, erased_at: nowIso() })
+    db.customer_points.filter((h) => h.customer_id === c.id).forEach((h) => (h.note = null))
+    audit('ERASE', 'customers', c.id, `Données personnelles effacées : ${label}`)
+    commit('customers', 'audit_logs')
+    await delay(null)
   },
 
   /* ---------------- Déclarations journalières ---------------- */

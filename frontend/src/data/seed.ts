@@ -38,10 +38,37 @@ export interface DemoDb {
   user_permissions: Record<string, Overrides>
   /** Paramètres de la caisse (remises, modes de paiement, opérateurs, exceptions par boutique). */
   sales_settings: SalesSettings
+  customers: DemoCustomer[]
+  customer_points: DemoPointsRow[]
+}
+
+export interface DemoCustomer {
+  id: string
+  phone: string
+  name: string | null
+  contact_consent: boolean
+  consent_at: string | null
+  points: number
+  created_store_id: string | null
+  created_by: string | null
+  created_at: string
+  erased_at: string | null
+}
+
+export interface DemoPointsRow {
+  id: number
+  customer_id: string
+  sale_id: string | null
+  delta: number
+  balance_after: number
+  reason: 'earn' | 'redeem' | 'adjust'
+  note: string | null
+  user_id: string | null
+  created_at: string
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 9
+export const DB_VERSION = 10
 
 function rng(seed: number) {
   return () => {
@@ -319,6 +346,45 @@ export function buildSeed(): DemoDb {
   }
   sales.sort((a, b) => b.created_at.localeCompare(a.created_at))
 
+  /* ---------- Clients fictifs : achats des 30 derniers jours et points gagnés ---------- */
+  const loyalty = { ...DEFAULT_SALES_SETTINGS.loyalty, enabled: true }
+  const customerDefs: [string, string | null, boolean, number][] = [
+    ['22890112233', 'Ama Koffi', true, 0],
+    ['22891234567', 'Kodjo Amouzou', true, 0],
+    ['22893456789', 'Essi Agbo', false, 1],
+    ['22897654321', 'Mawuli Tetteh', true, 1],
+    ['22899887766', null, false, 0],
+    ['22870112244', 'Dzifa Akakpo', false, 1],
+  ]
+  const customers: DemoCustomer[] = customerDefs.map(([phone, name, consent, si], n) => ({
+    id: id('c057', n + 1),
+    phone,
+    name,
+    contact_consent: consent,
+    consent_at: consent ? iso(daysAgo(35 - n, 10)) : null,
+    points: 0,
+    created_store_id: S[si],
+    created_by: cashierOf[S[si]],
+    created_at: iso(daysAgo(35 - n, 10)),
+    erased_at: null,
+  }))
+  const customer_points: DemoPointsRow[] = []
+  const recent = sales.filter((x) => x.created_at >= iso(daysAgo(30))).reverse()
+  recent.forEach((sale, n) => {
+    if (n % 9 !== 0) return
+    const c = customers[(n / 9) % customers.length]
+    if (c.created_store_id !== sale.store_id && n % 2 === 0) return
+    const earned = Math.floor(sale.total / loyalty.xof_per_point)
+    sale.customer_id = c.id
+    sale.points_earned = earned
+    if (!earned) return
+    c.points += earned
+    customer_points.push({
+      id: customer_points.length + 1, customer_id: c.id, sale_id: sale.id, delta: earned, balance_after: c.points,
+      reason: 'earn', note: null, user_id: sale.cashier_id, created_at: sale.created_at,
+    })
+  })
+
   // Quelques ruptures / stocks faibles réalistes
   const lowSet: [number, number, number][] = [
     [0, 12, 2],
@@ -514,6 +580,8 @@ export function buildSeed(): DemoDb {
     audit_logs,
     role_permissions: defaultRoleMatrix(),
     user_permissions: {},
-    sales_settings: structuredClone(DEFAULT_SALES_SETTINGS),
+    sales_settings: { ...structuredClone(DEFAULT_SALES_SETTINGS), loyalty },
+    customers,
+    customer_points,
   }
 }

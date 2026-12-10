@@ -3,6 +3,9 @@ import type {
   AppNotification,
   AuditLog,
   Category,
+  Customer,
+  CustomerDetail,
+  CustomerLookup,
   DailyReport,
   InventoryItem,
   Product,
@@ -16,12 +19,14 @@ import type {
   PaymentProviderInfo,
   SalesSettings,
 } from '@/types'
+import { withCustomerDefaults } from '@/lib/salesSettings'
 
 /** PHP renvoie [] pour un objet vide : les exceptions par boutique restent un objet. */
-const normalizeSettings = (s: SalesSettings): SalesSettings => ({
-  ...s,
-  exclusions: Array.isArray(s.exclusions) ? {} : s.exclusions ?? {},
-})
+const normalizeSettings = (s: SalesSettings): SalesSettings =>
+  withCustomerDefaults({
+    ...s,
+    exclusions: Array.isArray(s.exclusions) ? {} : s.exclusions ?? {},
+  })
 
 /**
  * Implémentation du contrat DataApi sur l'API REST Laravel (dossier backend/).
@@ -203,6 +208,14 @@ export const laravelApi: DataApi = {
   /* ---------------- Ventes ---------------- */
   listSales: (filter = {}) => request<Sale[]>('GET', `/sales${qs({ ...filter })}`),
   createSale: (input) => request<Sale>('POST', '/sales', input),
+
+  listCustomers: (filter = {}) =>
+    request<Customer[]>('GET', `/customers${qs({ q: filter.q, store_id: filter.store_id, consent: filter.consent === undefined ? undefined : filter.consent ? '1' : '0' })}`),
+  getCustomer: (id) => request<CustomerDetail>('GET', `/customers/${id}`),
+  lookupCustomer: (phone) => request<CustomerLookup>('GET', `/customers/lookup${qs({ phone })}`),
+  saveCustomer: ({ id, ...input }) => request<Customer>(id ? 'PUT' : 'POST', id ? `/customers/${id}` : '/customers', input),
+  adjustCustomerPoints: (id, delta, note) => request<Customer>('POST', `/customers/${id}/points`, { delta, note }),
+  eraseCustomer: (id) => request<void>('POST', `/customers/${id}/erase`),
 
   /* ---------------- Déclarations ---------------- */
   listDailyReports: () => request<DailyReport[]>('GET', '/daily-reports'),
