@@ -14,6 +14,8 @@ export interface Profile {
   last_name: string
   email: string
   phone: string | null
+  /** Reçoit le bilan du soir (avec fichier Excel) et les ruptures sur WhatsApp. */
+  whatsapp_notifications?: boolean
   role: Role
   /** Boutique principale (caissier, responsable). */
   store_id: string | null

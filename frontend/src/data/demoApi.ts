@@ -497,6 +497,14 @@ export const demoApi: DataApi = {
     commit('users', 'audit_logs')
     return delay(strip(u))
   },
+  async getWhatsAppStatus() {
+    guard(me(), 'users.manage')
+    return { enabled: false }
+  },
+  async sendWhatsAppTest(): Promise<{ sent_to: string }> {
+    guard(me(), 'users.manage')
+    throw new Error('Non disponible en mode démo : WhatsApp fonctionne avec le serveur Laravel une fois Meta configuré.')
+  },
 
   /* ---------------- Référentiels ---------------- */
   async listCategories() {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Database, KeyRound, RotateCcw, ShieldCheck, UserRound } from 'lucide-react'
+import { Database, KeyRound, MessageCircle, RotateCcw, Send, ShieldCheck, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Avatar } from '@/components/common/Avatar'
 import { useAuth } from '@/store/auth'
-import { useAction, useLookups } from '@/hooks/queries'
+import { useAction, useLookups, useWhatsAppStatus } from '@/hooks/queries'
 import { api, resetDemoData } from '@/data'
 import { can, PERMISSION_CATALOG, ROLE_LABELS } from '@/lib/permissions'
 
@@ -103,6 +103,7 @@ export default function Settings() {
           })}
         </CardContent>
       </Card>
+      {can(u, 'users.manage') && api.mode !== 'supabase' && <WhatsAppCard phone={u.phone} />}
       {api.mode === 'demo' && (
         <Card>
           <CardHeader>
@@ -124,5 +125,42 @@ export default function Settings() {
         </Card>
       )}
     </div>
+  )
+}
+
+/** WhatsApp : état de la configuration serveur et message de test (Super Admin). */
+function WhatsAppCard({ phone }: { phone: string | null }) {
+  const q = useWhatsAppStatus()
+  const test = useAction(() => api.sendWhatsAppTest(), { success: (r) => `Message WhatsApp envoyé au ${r.sent_to}` })
+  const enabled = q.data?.enabled
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle className="flex items-center gap-2"><MessageCircle className="size-4" /> WhatsApp</CardTitle>
+          <CardDescription>
+            Bilan du soir (avec le fichier Excel) et ruptures de stock, envoyés aux personnes dont la case « Recevoir sur WhatsApp »
+            est cochée dans Utilisateurs.
+          </CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm">
+          {q.isLoading ? (
+            <span className="text-muted-foreground">Vérification…</span>
+          ) : enabled ? (
+            <Badge variant="success">Configuré</Badge>
+          ) : (
+            <span className="text-muted-foreground">
+              <Badge variant="neutral">Non configuré</Badge> — voir le Guide technique, chapitre « Notifications WhatsApp ».
+            </span>
+          )}
+          {!phone && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">Ajoutez votre numéro de téléphone ci-dessus pour recevoir le message de test.</p>}
+        </div>
+        <Button variant="outline" onClick={() => test.mutate(undefined)} loading={test.isPending}>
+          <Send /> Envoyer un message WhatsApp de test
+        </Button>
+      </CardContent>
+    </Card>
   )
 }

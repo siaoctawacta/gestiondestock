@@ -148,6 +148,8 @@ export const laravelApi: DataApi = {
     await request('POST', `/roles/${role}/permissions/reset`)
   },
   saveUserPermissions: (id, overrides) => request<Profile>('PUT', `/users/${id}/permissions`, { overrides }),
+  getWhatsAppStatus: () => request<{ enabled: boolean }>('GET', '/whatsapp/status'),
+  sendWhatsAppTest: () => request<{ sent_to: string }>('POST', '/whatsapp/test'),
   listCategories: () => request<Category[]>('GET', '/categories'),
   saveCategory: (input) =>
     input.id

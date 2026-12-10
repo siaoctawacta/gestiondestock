@@ -61,6 +61,10 @@ export interface DataApi {
   resetRolePermissions(role: Role): Promise<void>
   /** Droits ajoutés (true) ou retirés (false) à une personne ; remplace les précédents. */
   saveUserPermissions(id: string, overrides: Partial<Record<Permission, boolean>>): Promise<Profile>
+  /** WhatsApp (Super Admin) : configuré sur le serveur ? */
+  getWhatsAppStatus(): Promise<{ enabled: boolean }>
+  /** Envoie un message WhatsApp de test au téléphone du Super Admin connecté. */
+  sendWhatsAppTest(): Promise<{ sent_to: string }>
   listCategories(): Promise<Category[]>
   saveCategory(input: Partial<Category>): Promise<Category>
   deleteCategory(id: string): Promise<void>
