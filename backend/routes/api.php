@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DailyReportController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\SaleController;
+use App\Http\Controllers\Api\SalesSettingsController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StoreController;
 use App\Http\Controllers\Api\TransferController;
@@ -43,6 +44,12 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/stores', [StoreController::class, 'store']);
     Route::put('/stores/{id}', [StoreController::class, 'update']);
     Route::delete('/stores/{id}', [StoreController::class, 'destroy']);
+    Route::put('/stores/{id}/payment-exclusions', [SalesSettingsController::class, 'updateExclusions']);
+
+    Route::get('/sales-settings', [SalesSettingsController::class, 'show']);
+    Route::put('/sales-settings', [SalesSettingsController::class, 'update']);
+    Route::post('/payment-providers', [SalesSettingsController::class, 'storeProvider']);
+    Route::put('/payment-providers/{code}', [SalesSettingsController::class, 'updateProvider']);
 
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
