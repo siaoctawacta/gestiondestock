@@ -171,7 +171,7 @@ class WhatsAppTest extends TestCase
 
         $this->assertSame('Bilan-'.now()->toDateString().'.xlsx', basename($path));
         $f = $this->unzip($path);
-        @unlink($path);
+        DailySummaryExcel::cleanup($path);
         preg_match_all('/<sheet name="([^"]+)"/', $f['xl/workbook.xml'], $m);
         $this->assertSame(['Résumé', 'Par boutique', 'Meilleures ventes', 'À réapprovisionner', 'Ruptures et stocks faibles'], $m[1]);
         $this->assertStringContainsString('Chiffre d&apos;affaires TTC', str_replace("'", '&apos;', $f['xl/worksheets/sheet1.xml']));
@@ -202,7 +202,7 @@ class WhatsAppTest extends TestCase
         $this->assertCount(1, $mail->rawAttachments === [] ? $mail->attachments : $mail->rawAttachments);
         $att = ($mail->attachments[0] ?? $mail->rawAttachments[0]);
         $this->assertSame(basename($path), $att['options']['as'] ?? $att['name']);
-        @unlink($path);
+        DailySummaryExcel::cleanup($path);
     }
 
     private function user(string $key, string $role, ?string $phone = null, array $extra = []): User
