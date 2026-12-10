@@ -20,6 +20,7 @@ import {
   stockRotation,
   stockStats,
   storeRanking,
+  isCounted,
   summarize,
   topProducts,
 } from '@/lib/analytics'
@@ -43,7 +44,7 @@ export default function Reports() {
   const inventoryQ = useInventory()
   const categories = useCategories().data ?? []
   const L = useLookups()
-  const sales = useMemo(() => (q.data ?? []).filter((s) => s.status === 'completed'), [q.data])
+  const sales = useMemo(() => (q.data ?? []).filter(isCounted), [q.data])
   const inventory = (inventoryQ.data ?? []).filter((i) => !activeStoreId || i.store_id === activeStoreId)
   const days = Math.max(1, differenceInCalendarDays(parseISO(to), parseISO(from)) + 1)
   const scope = storeScope(user)

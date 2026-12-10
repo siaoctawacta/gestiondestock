@@ -11,6 +11,7 @@ import type {
   Product,
   Profile,
   Sale,
+  SaleReturn,
   StockMovement,
   Store,
   Supplier,
@@ -208,6 +209,8 @@ export const laravelApi: DataApi = {
   /* ---------------- Ventes ---------------- */
   listSales: (filter = {}) => request<Sale[]>('GET', `/sales${qs({ ...filter })}`),
   createSale: (input) => request<Sale>('POST', '/sales', input),
+  createReturn: (saleId, input) => request<SaleReturn>('POST', `/sales/${saleId}/returns`, input),
+  listReturns: (filter = {}) => request<SaleReturn[]>('GET', `/returns${qs({ ...filter })}`),
 
   listCustomers: (filter = {}) =>
     request<Customer[]>('GET', `/customers${qs({ q: filter.q, store_id: filter.store_id, consent: filter.consent === undefined ? undefined : filter.consent ? '1' : '0' })}`),

@@ -6,6 +6,7 @@ import type {
   InventoryItem,
   Profile,
   Sale,
+  SaleReturn,
   Transfer,
   PaymentProviderInfo,
   Customer,
@@ -220,6 +221,12 @@ export const supabaseApi: DataApi = {
   },
   async lookupCustomer() {
     return { found: false }
+  },
+  async createReturn(): Promise<SaleReturn> {
+    throw new Error('Les retours ne sont disponibles qu’avec l’API Laravel.')
+  },
+  async listReturns(): Promise<SaleReturn[]> {
+    return []
   },
   async saveCustomer(): Promise<Customer> {
     throw new Error(CUSTOMERS_LARAVEL_ONLY)

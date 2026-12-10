@@ -1,4 +1,4 @@
-import type { CartLine, Product, SaleItem } from '@/types'
+import type { CartLine, Product, Sale, SaleItem } from '@/types'
 
 export interface SaleTotals {
   items: SaleItem[]
@@ -62,6 +62,33 @@ export function discountFromInput(subtotal: number, mode: 'percent' | 'amount', 
   if (!value || value < 0) return 0
   if (mode === 'percent') return Math.round((subtotal * Math.min(value, 100)) / 100)
   return Math.min(Math.round(value), subtotal)
+}
+
+/**
+ * Retour de produits : montant rendu et points, calculés en cumul sur tous les retours du ticket
+ * (identique à ReturnService du serveur). `previousGross` = Σ prix × quantité déjà rendue.
+ * Un ticket rendu en entier rend exactement son total, ses points utilisés et ses points gagnés.
+ */
+export function computeReturn(
+  sale: Pick<Sale, 'subtotal' | 'total' | 'items' | 'points_used' | 'points_earned'>,
+  previousGross: number,
+  lines: { product_id: string; quantity: number }[],
+) {
+  const price = new Map(sale.items.map((i) => [i.product_id, i.unit_price]))
+  const values = lines.map((l) => (price.get(l.product_id) ?? 0) * l.quantity)
+  const gross = values.reduce((a, v) => a + v, 0)
+  const cum = (value: number, g: number) => (sale.subtotal > 0 ? Math.round((value * g) / sale.subtotal) : 0)
+  const g = previousGross + gross
+  const refund = cum(sale.total, g) - cum(sale.total, previousGross)
+  const credited = cum(sale.points_used ?? 0, g) - cum(sale.points_used ?? 0, previousGross)
+  const debitTarget = cum(sale.points_earned ?? 0, g) - cum(sale.points_earned ?? 0, previousGross)
+  let left = refund
+  const shares = values.map((v, i) => {
+    const share = i === values.length - 1 ? left : gross > 0 ? Math.round((refund * v) / gross) : 0
+    left -= share
+    return share
+  })
+  return { gross, refund, credited, debitTarget, shares }
 }
 
 /** Remise + réduction par points d'une vente (pour la marge). */

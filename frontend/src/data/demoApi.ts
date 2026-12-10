@@ -1,6 +1,6 @@
 import type { DataApi } from './api'
-import { buildSeed, DB_VERSION, type DemoCustomer, type DemoDb } from './seed'
-import { computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
+import { buildSeed, DB_VERSION, type DemoCustomer, type DemoDb, type DemoReturn } from './seed'
+import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
   ALWAYS,
   can,
@@ -26,9 +26,11 @@ import type {
   Profile,
   Role,
   Sale,
+  SaleReturn,
   StockMovement,
   Transfer,
 } from '@/types'
+import { RETURN_REASON_LABEL } from '@/types'
 import { uid } from '@/lib/utils'
 import {
   activeProviders,
@@ -49,6 +51,7 @@ import {
   withCustomerDefaults,
 } from '@/lib/salesSettings'
 import { buildDailySummary, summaryHeadline } from '@/lib/dailySummary'
+import { isCounted } from '@/lib/analytics'
 
 const DB_KEY = 'mmcg-demo-db'
 const SESSION_KEY = 'mmcg-demo-session'
@@ -65,13 +68,22 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10) {
+        const from = parsed.version
         // 8 → 9 : paramètres de la caisse
-        if (parsed.version === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
+        if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
         // 9 → 10 : clients, fidélité et informations saisies à la caisse
         parsed.sales_settings = withCustomerDefaults(parsed.sales_settings)
         parsed.customers = parsed.customers ?? []
         parsed.customer_points = parsed.customer_points ?? []
+        // 10 → 11 : retours ; les droits apparus depuis la version d'origine sont donnés aux rôles par défaut
+        parsed.sale_returns = parsed.sale_returns ?? []
+        const added: Permission[] = from < 10 ? ['customers.view', 'customers.edit', 'returns.create'] : ['returns.create']
+        const defaults = defaultRoleMatrix()
+        for (const role of Object.keys(parsed.role_permissions) as Role[]) {
+          const extra = added.filter((p) => defaults[role]?.includes(p) && !parsed.role_permissions[role].includes(p))
+          parsed.role_permissions[role] = [...parsed.role_permissions[role], ...extra]
+        }
         parsed.version = DB_VERSION
         cache = parsed
         persist()
@@ -261,7 +273,7 @@ function resolveCustomer(db: DemoDb, client: { phone: string; name: string | nul
   return c
 }
 
-function movePoints(db: DemoDb, c: DemoCustomer, delta: number, reason: 'earn' | 'redeem' | 'adjust', saleId: string | null, userId: string, note: string | null = null) {
+function movePoints(db: DemoDb, c: DemoCustomer, delta: number, reason: 'earn' | 'redeem' | 'adjust' | 'return_credit' | 'return_debit', saleId: string | null, userId: string, note: string | null = null) {
   if (!delta) return
   if (c.points + delta < 0) throw new Error('Solde de points insuffisant')
   c.points += delta
@@ -280,12 +292,13 @@ function visibleCustomers(db: DemoDb, user: Profile) {
 }
 
 function presentCustomer(db: DemoDb, c: DemoCustomer, scope: string[] | null): Customer {
-  const sales = db.sales.filter((s) => s.customer_id === c.id && s.status === 'completed' && (scope === null || scope.includes(s.store_id)))
+  const sales = db.sales.filter((s) => s.customer_id === c.id && isCounted(s) && (scope === null || scope.includes(s.store_id)))
+  const refunded = (saleId: string) => db.sale_returns.filter((r) => r.sale_id === saleId).reduce((a, r) => a + r.refund_amount, 0)
   return {
     id: c.id, name: c.name, phone: c.phone, contact_consent: c.contact_consent, consent_at: c.consent_at, points: c.points,
     created_store_id: c.created_store_id, created_at: c.created_at,
     purchases: sales.length,
-    total_spent: sales.reduce((a, s) => a + s.total, 0),
+    total_spent: sales.reduce((a, s) => a + s.total - refunded(s.id), 0),
     last_purchase_at: sales.reduce<string | null>((m, s) => (!m || s.created_at > m ? s.created_at : m), null),
   }
 }
@@ -299,6 +312,13 @@ function presentSale(s: Sale, user: Profile): Sale {
   out.points_used = s.points_used ?? 0
   out.points_discount = s.points_discount ?? 0
   out.points_earned = s.points_earned ?? 0
+  const returns = load().sale_returns.filter((r) => r.sale_id === s.id).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  out.returned_amount = returns.reduce((a, r) => a + r.refund_amount, 0)
+  out.returns = returns.map((r) => ({ id: r.id, reference: r.reference, created_at: r.created_at, refund_amount: r.refund_amount, user_name: r.user_name }))
+  out.items = out.items.map((i) => ({
+    ...i,
+    returned_quantity: returns.flatMap((r) => r.items).filter((x) => x.product_id === i.product_id).reduce((a, x) => a + x.quantity, 0),
+  }))
   delete out.customer_id
   return out
 }
@@ -412,10 +432,34 @@ function visibleNotification(n: AppNotification, user: Profile) {
   return n.store_id ? inScope(user, n.store_id) : true
 }
 
+/** Montant attendu en caisse : ventes du jour moins les retours du jour (remboursés en espèces). */
 function theoretical(db: DemoDb, storeId: string, date: string) {
-  return db.sales
-    .filter((s) => s.store_id === storeId && s.status === 'completed' && toLocalDate(s.created_at) === date)
+  const sales = db.sales
+    .filter((s) => s.store_id === storeId && isCounted(s) && toLocalDate(s.created_at) === date)
     .reduce((a, s) => a + s.total, 0)
+  const refunds = db.sale_returns
+    .filter((r) => r.store_id === storeId && toLocalDate(r.created_at) === date)
+    .reduce((a, r) => a + r.refund_amount, 0)
+  return sales - refunds
+}
+
+/** Rapport tel que l'API le renvoie : retours faits après son envoi signalés à part. */
+function presentReport(db: DemoDb, r: DailyReport): DailyReport {
+  const late = r.submitted_at && ['submitted', 'validated'].includes(r.status)
+    ? db.sale_returns.filter((x) => x.store_id === r.store_id && toLocalDate(x.created_at) === r.report_date && x.created_at > r.submitted_at!)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    : []
+  return { ...clone(r), late_returns: { amount: late.reduce((a, x) => a + x.refund_amount, 0), references: late.map((x) => x.reference) } }
+}
+
+/** Retour tel que l'API le renvoie : client de la vente joint (téléphone masqué sans « Clients : consulter »). */
+function presentReturn(db: DemoDb, r: DemoReturn, user: Profile): SaleReturn {
+  const sale = db.sales.find((s) => s.id === r.sale_id)
+  const c = sale?.customer_id ? db.customers.find((x) => x.id === sale.customer_id) : undefined
+  return {
+    ...clone(r),
+    customer: c && !c.erased_at ? { id: c.id, name: c.name, phone: can(user, 'customers.view') ? c.phone : maskPhone(c.phone), points: c.points } : null,
+  }
 }
 
 function toLocalDate(iso: string) {
@@ -1073,6 +1117,94 @@ export const demoApi: DataApi = {
     return delay(presentSale(sale, user), 150)
   },
 
+  /* ---------------- Retours (mêmes règles que ReturnService du serveur) ---------------- */
+  async createReturn(saleId, input) {
+    const user = me()
+    guard(user, 'returns.create')
+    if (!(input.reason in RETURN_REASON_LABEL)) throw new Error('Motif du retour obligatoire')
+    const note = (input.reason_note ?? '').replace(/\s+/g, ' ').trim()
+    if (input.reason === 'other' && note.length < 3) throw new Error('Précisez le motif du retour')
+    const db = load()
+    const sale = db.sales.find((s) => s.id === saleId)
+    if (!sale) throw new Error('Vente introuvable.')
+    requireStore(user, sale.store_id)
+    if (sale.status === 'refunded') throw new Error('Vente déjà entièrement remboursée')
+
+    const previous = db.sale_returns.filter((r) => r.sale_id === sale.id)
+    const prevQty = (pid: string) => previous.flatMap((r) => r.items).filter((i) => i.product_id === pid).reduce((a, i) => a + i.quantity, 0)
+    const prevGross = previous.flatMap((r) => r.items).reduce((a, i) => a + i.unit_price * i.quantity, 0)
+    const asked = new Map<string, number>()
+    const lines: { line: Sale['items'][number]; quantity: number; restock: boolean }[] = []
+    for (const it of input.items) {
+      const q = Math.floor(it.quantity || 0)
+      if (q <= 0) continue
+      const line = sale.items.find((i) => i.product_id === it.product_id)
+      if (!line) throw new Error('Produit absent de ce ticket')
+      asked.set(line.product_id, (asked.get(line.product_id) ?? 0) + q)
+      const rest = line.quantity - prevQty(line.product_id)
+      if (asked.get(line.product_id)! > rest) throw new Error(`Quantité rendue trop élevée pour ${line.product_name} : ${rest} au plus`)
+      lines.push({ line, quantity: q, restock: it.restock !== false })
+    }
+    if (!lines.length) throw new Error('Choisissez au moins un produit à rendre')
+
+    const calc = computeReturn(sale, prevGross, lines.map((l) => ({ product_id: l.line.product_id, quantity: l.quantity })))
+    const snapshot = structuredClone(db)
+    const store = db.stores.find((s) => s.id === sale.store_id)!
+    const reference = nextRef('RT', db.sale_returns.map((r) => r.reference)).replace('RT-', `RT-${store.code.slice(4)}-`)
+    let credited = 0
+    let debited = 0
+    let notDebited = 0
+    try {
+      // Points : client non effacé seulement ; d'abord rendus, puis repris sans descendre sous 0
+      const c = sale.customer_id ? db.customers.find((x) => x.id === sale.customer_id) : undefined
+      if (c && !c.erased_at) {
+        credited = Math.max(0, calc.credited)
+        movePoints(db, c, credited, 'return_credit', sale.id, user.id)
+        debited = Math.min(Math.max(0, calc.debitTarget), c.points)
+        notDebited = Math.max(0, calc.debitTarget) - debited
+        movePoints(db, c, -debited, 'return_debit', sale.id, user.id, notDebited > 0 ? `${notDebited} points non repris, déjà utilisés` : null)
+      }
+      lines.forEach((l) => {
+        if (l.restock)
+          applyMovement({ product_id: l.line.product_id, store_id: sale.store_id, user_id: user.id, type: 'return', quantity: l.quantity, reason: 'Retour client', lot_number: null, expiry_date: null, reference })
+      })
+    } catch (e) {
+      cache = snapshot
+      throw e
+    }
+    const ret: DemoReturn = {
+      id: uid(), reference, sale_id: sale.id, sale_reference: sale.reference, store_id: sale.store_id, user_id: user.id,
+      user_name: `${user.first_name} ${user.last_name}`, reason: input.reason, reason_note: note || null, refund_amount: calc.refund,
+      points_credited: credited, points_debited: debited, points_not_debited: notDebited, created_at: nowIso(),
+      items: lines.map((l, i) => ({
+        product_id: l.line.product_id, product_name: l.line.product_name, quantity: l.quantity, unit_price: l.line.unit_price,
+        purchase_price: l.line.purchase_price, vat_rate: l.line.vat_rate, restock: l.restock, refund_share: calc.shares[i],
+      })),
+    }
+    db.sale_returns.push(ret)
+    const returned = previous.concat(ret).flatMap((r) => r.items).reduce((a, i) => a + i.quantity, 0)
+    if (returned >= sale.items.reduce((a, i) => a + i.quantity, 0)) sale.status = 'refunded'
+    audit('RETURN', 'sales', sale.id,
+      `Retour ${reference} sur ${sale.reference} : ${calc.refund} XOF rendus en espèces, ${credited} points rendus, ${debited} repris${notDebited ? ` (${notDebited} non repris)` : ''}`)
+    commit('sales', 'sale_returns', 'inventory', 'movements', 'notifications', 'audit_logs', 'customers', 'daily_reports')
+    return delay(presentReturn(db, ret, user), 150)
+  },
+  async listReturns(filter = {}) {
+    const user = me()
+    guard(user, 'sales.view')
+    if (filter.store_id) requireStore(user, filter.store_id)
+    const scope = storeScope(user)
+    const db = load()
+    const list = db.sale_returns
+      .filter((r) => (scope === null || scope.includes(r.store_id))
+        && (!filter.store_id || r.store_id === filter.store_id)
+        && (!filter.sale_id || r.sale_id === filter.sale_id)
+        && (!filter.from || toLocalDate(r.created_at) >= filter.from)
+        && (!filter.to || toLocalDate(r.created_at) <= filter.to))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    return delay(list.map((r) => presentReturn(db, r, user)), 80)
+  },
+
   /* ---------------- Clients ---------------- */
   async listCustomers(filter = {}) {
     const user = me()
@@ -1187,12 +1319,12 @@ export const demoApi: DataApi = {
     const user = me()
     guard(user, 'reports.daily.view')
     const scope = storeScope(user)
+    const db = load()
     return delay(
-      clone(
-        load()
-          .daily_reports.filter((r) => scope === null || scope.includes(r.store_id))
-          .sort((a, b) => b.report_date.localeCompare(a.report_date) || b.created_at.localeCompare(a.created_at)),
-      ),
+      db.daily_reports
+        .filter((r) => scope === null || scope.includes(r.store_id))
+        .sort((a, b) => b.report_date.localeCompare(a.report_date) || b.created_at.localeCompare(a.created_at))
+        .map((r) => presentReport(db, r)),
     )
   },
   async theoreticalAmount(storeId, date) {
@@ -1243,6 +1375,7 @@ export const demoApi: DataApi = {
     r.theoretical_amount = theoretical(db, r.store_id, r.report_date)
     Object.assign(r, computeVariance(r.theoretical_amount, r.declared_amount, r.expenses_total))
     r.status = 'submitted'
+    r.submitted_at = nowIso()
     const store = db.stores.find((s) => s.id === r.store_id)!
     notify({ type: 'daily_report', severity: 'info', title: 'Nouvelle déclaration', message: `${user.first_name} ${user.last_name} a soumis la déclaration du ${r.report_date} — ${store.name}.`, store_id: r.store_id, target_roles: ['super_admin', 'store_admin'] })
     if (Math.abs(r.variance_pct) > CASH_VARIANCE_TOLERANCE)

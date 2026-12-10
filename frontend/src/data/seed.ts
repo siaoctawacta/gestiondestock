@@ -8,13 +8,14 @@ import type {
   Product,
   Profile,
   Sale,
+  SaleReturn,
   SalesSettings,
   StockMovement,
   Store,
   Supplier,
   Transfer,
 } from '@/types'
-import { computeSaleTotals, computeVariance, ean13 } from './logic'
+import { computeReturn, computeSaleTotals, computeVariance, ean13 } from './logic'
 import { defaultRoleMatrix, type Overrides, type RoleMatrix } from '@/lib/permissions'
 import { DEFAULT_SALES_SETTINGS } from '@/lib/salesSettings'
 
@@ -40,7 +41,11 @@ export interface DemoDb {
   sales_settings: SalesSettings
   customers: DemoCustomer[]
   customer_points: DemoPointsRow[]
+  /** Retours de produits (le client est joint à la lecture). */
+  sale_returns: DemoReturn[]
 }
+
+export type DemoReturn = Omit<SaleReturn, 'customer'>
 
 export interface DemoCustomer {
   id: string
@@ -61,14 +66,14 @@ export interface DemoPointsRow {
   sale_id: string | null
   delta: number
   balance_after: number
-  reason: 'earn' | 'redeem' | 'adjust'
+  reason: 'earn' | 'redeem' | 'adjust' | 'return_credit' | 'return_debit'
   note: string | null
   user_id: string | null
   created_at: string
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 10
+export const DB_VERSION = 11
 
 function rng(seed: number) {
   return () => {
@@ -385,6 +390,38 @@ export function buildSeed(): DemoDb {
     })
   })
 
+  /* ---------- Un retour partiel de démonstration : 1 article d'une vente avec client, remis en vente ---------- */
+  const sale_returns: DemoReturn[] = []
+  const returned = sales.find((x) => x.store_id === S[0] && x.customer_id && (x.points_earned ?? 0) > 0 && x.total > 0
+    && x.created_at < iso(daysAgo(2)) && x.created_at >= iso(daysAgo(20)))
+  if (returned) {
+    const line = returned.items[0]
+    const calc = computeReturn(returned, 0, [{ product_id: line.product_id, quantity: 1 }])
+    const when = new Date(Date.parse(returned.created_at) + 26 * 3600 * 1000).toISOString()
+    const ref = 'RT-AGB-000001'
+    const c = customers.find((x) => x.id === returned.customer_id)!
+    const debit = Math.min(calc.debitTarget, c.points)
+    if (debit > 0) {
+      c.points -= debit
+      customer_points.push({
+        id: customer_points.length + 1, customer_id: c.id, sale_id: returned.id, delta: -debit, balance_after: c.points,
+        reason: 'return_debit', note: null, user_id: respAgb.id, created_at: when,
+      })
+    }
+    qty[key(S[0], line.product_id)] += 1
+    movements.push({
+      id: id('70e3', ++mv), product_id: line.product_id, store_id: S[0], user_id: respAgb.id, type: 'return', quantity: 1,
+      reason: 'Retour client', lot_number: null, expiry_date: null, reference: ref, created_at: when,
+    })
+    sale_returns.push({
+      id: id('2e70', 1), reference: ref, sale_id: returned.id, sale_reference: returned.reference, store_id: S[0],
+      user_id: respAgb.id, user_name: `${respAgb.first_name} ${respAgb.last_name}`, reason: 'defective', reason_note: null,
+      refund_amount: calc.refund, points_credited: 0, points_debited: debit, points_not_debited: calc.debitTarget - debit, created_at: when,
+      items: [{ product_id: line.product_id, product_name: line.product_name, quantity: 1, unit_price: line.unit_price,
+        purchase_price: line.purchase_price, vat_rate: line.vat_rate, restock: true, refund_share: calc.shares[0] }],
+    })
+  }
+
   // Quelques ruptures / stocks faibles réalistes
   const lowSet: [number, number, number][] = [
     [0, 12, 2],
@@ -583,5 +620,6 @@ export function buildSeed(): DemoDb {
     sales_settings: { ...structuredClone(DEFAULT_SALES_SETTINGS), loyalty },
     customers,
     customer_points,
+    sale_returns,
   }
 }

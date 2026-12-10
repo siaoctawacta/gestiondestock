@@ -43,6 +43,7 @@ export type Permission =
   | 'discount.approve'
   | 'customers.view'
   | 'customers.edit'
+  | 'returns.create'
   | 'roles.manage'
   | 'settings.manage'
 
@@ -74,6 +75,7 @@ export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   'discount.approve': ['super_admin', 'store_admin', 'store_manager'],
   'customers.view': ['super_admin', 'store_admin', 'store_manager', 'pole_chief'],
   'customers.edit': ['super_admin', 'store_admin'],
+  'returns.create': ['super_admin', 'store_admin', 'store_manager'],
   'roles.manage': ['super_admin'],
   'settings.manage': ['super_admin'],
 }
@@ -101,6 +103,7 @@ const LABELS: [Permission, string, string][] = [
   ['discount.approve', 'Autoriser les remises au-delà du seuil', 'Ventes'],
   ['customers.view', 'Clients : consulter', 'Ventes'],
   ['customers.edit', 'Clients : modifier', 'Ventes'],
+  ['returns.create', 'Faire un retour', 'Ventes'],
   ['products.view', 'Catalogue : consulter', 'Catalogue'],
   ['products.edit', 'Catalogue : créer et modifier', 'Catalogue'],
   ['catalog.settings', 'Catégories et fournisseurs', 'Catalogue'],

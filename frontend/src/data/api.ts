@@ -1,4 +1,7 @@
 import type {
+  CreateReturnInput,
+  ReturnsFilter,
+  SaleReturn,
   AdjustmentInput,
   AppNotification,
   AuditLog,
@@ -109,6 +112,12 @@ export interface DataApi {
   // Ventes
   listSales(filter?: SalesFilter): Promise<Sale[]>
   createSale(input: CreateSaleInput): Promise<Sale>
+
+  // Retours
+  /** Retour de produits sur un ticket, remboursé en espèces (« Faire un retour »). */
+  createReturn(saleId: string, input: CreateReturnInput): Promise<SaleReturn>
+  /** Retours du périmètre, filtrés par date de retour, boutique ou ticket. */
+  listReturns(filter?: ReturnsFilter): Promise<SaleReturn[]>
 
   // Clients
   /** Clients visibles dans le périmètre, avec achats et total dépensé (« Clients : consulter »). */
