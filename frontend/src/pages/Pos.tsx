@@ -924,6 +924,8 @@ function ClientBlock({
         <div className="flex flex-wrap items-center justify-between gap-2 pl-6">
           {known?.contact_consent ? (
             <span className="text-[11px] text-emerald-700">Accepte d’être recontacté</span>
+          ) : known?.do_not_call ? (
+            <span className="text-[11px] text-muted-foreground">Ce client a demandé à ne plus être appelé</span>
           ) : (
             <label className="flex items-center gap-1.5 text-[11px]">
               <input type="checkbox" className="size-3.5 accent-primary" checked={client.consent} onChange={(e) => onChange({ ...client, consent: e.target.checked })} />
