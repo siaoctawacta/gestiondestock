@@ -88,6 +88,7 @@ class StockController extends Controller
     /** Corriger une entrée de marchandise en gardant la trace (droit « Stock : corriger les entrées et transferts »). */
     public function correctEntry(Request $request, CorrectionService $corrections, string $id): JsonResponse
     {
+        Permissions::require($request->user(), 'stock.correct');
         $data = $request->validate([
             'store_id' => ['required', 'uuid', Rule::exists('stores', 'id')->whereNull('deleted_at')],
             'product_id' => 'required|uuid|exists:products,id',

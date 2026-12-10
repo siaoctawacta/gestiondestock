@@ -387,4 +387,13 @@ class StockCorrectionsTest extends TestCase
         $this->assertStringContainsString('Corrections de stock', $strings);
         $this->assertStringContainsString('2 (+11 / −2 unités)', $strings);
     }
+
+    public function test_no_right_gives_403_before_validation(): void
+    {
+        $m = $this->entry($this->agb, $this->p1, 5);
+        $id = $this->ship($this->agb, $this->cac, [[$this->p1, 1]]);
+        $this->as('respagb')->postJson("/api/stock/entries/{$m->id}/correct", [])->assertForbidden();
+        $this->as('respagb')->putJson("/api/transfers/{$id}", [])->assertForbidden();
+        $this->as('respagb')->postJson("/api/transfers/{$id}/correct", [])->assertForbidden();
+    }
 }

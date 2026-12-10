@@ -67,6 +67,8 @@ class TransferController extends Controller
 
     private function correctionData(Request $request, int $min): array
     {
+        // Sans le droit, « non autorisé » avant toute vérification des champs
+        Permissions::require($request->user(), 'stock.correct');
         $data = $request->validate([
             'dest_store_id' => ['required', 'uuid', Rule::exists('stores', 'id')->whereNull('deleted_at')],
             'items' => 'required|array|min:1',
