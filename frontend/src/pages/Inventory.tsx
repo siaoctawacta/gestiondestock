@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle, Boxes, PackagePlus, PackageX, SlidersHorizontal, Wallet } from 'lucide-react'
+import { AlertTriangle, Boxes, PackagePlus, PackageX, SlidersHorizontal, Trash2, Wallet } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
@@ -12,6 +12,7 @@ import { StatCard } from '@/components/common/StatCard'
 import { ProductThumb } from '@/components/common/ProductThumb'
 import { StockBadge } from '@/components/common/badges'
 import { ExportMenu } from '@/components/common/ExportMenu'
+import { ProductRemoveDialog, canRemoveProduct } from '@/components/common/ProductRemoveDialog'
 import { useAction, useInventory, useLookups, useProducts, useStores } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
@@ -19,7 +20,7 @@ import { can, storeScope } from '@/lib/permissions'
 import { effectiveMin, stockStats } from '@/lib/analytics'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/utils'
 import { exportExcel, exportPdf, pdfMoney } from '@/lib/export'
-import type { AdjustmentReason, InventoryItem } from '@/types'
+import type { AdjustmentReason, InventoryItem, Product } from '@/types'
 
 export const ADJUST_REASONS: Record<AdjustmentReason, string> = {
   breakage: 'Casse',
@@ -42,6 +43,7 @@ export default function Inventory() {
   const [entryOpen, setEntryOpen] = useState(false)
   const [adjust, setAdjust] = useState<{ store_id?: string; product_id?: string } | null>(null)
   const [minEdit, setMinEdit] = useState<Row | null>(null)
+  const [removing, setRemoving] = useState<Product | null>(null)
 
   const scoped = (inventory.data ?? []).filter((i) => !activeStoreId || i.store_id === activeStoreId)
   const rows: Row[] = useMemo(
@@ -58,6 +60,7 @@ export default function Inventory() {
   const stats = stockStats(scoped, L.product)
   const canMove = can(user, 'inventory.move')
   const canAdjust = can(user, 'inventory.adjust')
+  const canDelete = can(user, 'products.delete')
 
   const exportCols = [
     { header: 'Boutique', value: (r: Row) => L.store.get(r.store_id)?.name ?? '' },
@@ -165,16 +168,29 @@ export default function Inventory() {
             { key: 'value', header: 'Valeur PA HT', headerClassName: 'text-right', className: 'text-right tabular text-muted-foreground', sort: (r) => r.value, cell: (r) => formatMoney(r.value) },
             { key: 'status', header: 'État', cell: (r) => <StockBadge quantity={r.quantity} min={r.min} /> },
             { key: 'updated', header: 'Mis à jour', cell: (r) => <span className="text-xs text-muted-foreground">{formatDateTime(r.updated_at)}</span> },
-            ...(canAdjust
+            ...(canAdjust || canDelete
               ? [
                   {
                     key: 'act',
                     header: '',
-                    cell: (r: Row) => (
-                      <Button variant="ghost" size="sm" onClick={() => setAdjust({ store_id: r.store_id, product_id: r.product_id })}>
-                        Ajuster
-                      </Button>
-                    ),
+                    className: 'text-right whitespace-nowrap',
+                    cell: (r: Row) => {
+                      const p = L.product.get(r.product_id)
+                      return (
+                        <>
+                          {canAdjust && (
+                            <Button variant="ghost" size="sm" onClick={() => setAdjust({ store_id: r.store_id, product_id: r.product_id })}>
+                              Ajuster
+                            </Button>
+                          )}
+                          {p && canRemoveProduct(user, p) && (
+                            <Button variant="ghost" size="icon-sm" className="text-destructive" aria-label="Supprimer" onClick={() => setRemoving(p)}>
+                              <Trash2 />
+                            </Button>
+                          )}
+                        </>
+                      )
+                    },
                   },
                 ]
               : []),
@@ -185,6 +201,7 @@ export default function Inventory() {
       {entryOpen && <StockEntryDialog onClose={() => setEntryOpen(false)} />}
       {adjust && <AdjustDialog initial={adjust} onClose={() => setAdjust(null)} />}
       {minEdit && <MinLevelDialog row={minEdit} onClose={() => setMinEdit(null)} />}
+      {removing && <ProductRemoveDialog product={removing} onClose={() => setRemoving(null)} />}
     </div>
   )
 }
