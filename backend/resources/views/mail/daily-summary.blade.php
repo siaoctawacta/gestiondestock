@@ -44,6 +44,10 @@
     </table>
     <p style="font-size:13px;margin:10px 4px 0;">
       Panier moyen : <b>{{ $money($t['basket']) }}</b> · Remises : <b>{{ $money($t['discounts']) }}</b><br>
+      @if ($t['returns_count'] > 0)
+      Retours : <b>{{ $t['returns_count'] }}</b> ({{ $money($t['returns_amount']) }} rendus en espèces) · CA net des retours : <b>{{ $money($t['net_revenue']) }}</b> · Marge nette des retours HT : <b>{{ $money($t['net_margin']) }}</b><br>
+      @if ($t['losses'] > 0)Pertes (non revendable) : <b>{{ $money($t['losses']) }}</b><br>@endif
+      @endif
       Par rapport à la veille ({{ $money($s['previous_day']['revenue']) }}) :
       <b style="color:{{ $deltaColor($s['delta_previous_day']) }}">{{ D::signedPct($s['delta_previous_day']) }}</b>
       · même jour la semaine dernière ({{ $money($s['last_week']['revenue']) }}) :

@@ -8,6 +8,8 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\Store;
 use App\Models\User;
+use App\Notifications\DailySummaryMail;
+use App\Services\DailySummaryExcel;
 use App\Services\DailySummaryService;
 use App\Services\SaleService;
 use App\Support\Permissions;
@@ -305,5 +307,45 @@ class ReturnsTest extends TestCase
         $c = collect($this->as('admin')->getJson('/api/customers')->assertOk()->json())->firstWhere('name', 'Kossi');
         $this->assertEquals(7200, $c['total_spent']);
         $this->assertEquals(7200, $this->getJson("/api/customers/{$c['id']}")->assertOk()->json('total_spent'));
+    }
+
+    /* ------------------------------------------------------------ Task 3 : bilan du jour */
+
+    public function test_daily_summary_counts_returns_on_return_day(): void
+    {
+        $this->travelTo(Carbon::yesterday()->setTime(10, 0));
+        $sale = $this->ticket();
+        $this->travelBack();
+        $svc = app(DailySummaryService::class);
+        $yesterday = $svc->build(Carbon::yesterday(), [$this->agb->id])['total'];
+
+        // 1 × 5 000 (TVA 18 %, achat 3 000) remis en vente ; 1 × 3 000 (TVA 0, achat 1 000) non revendable
+        $r = $this->as('respagb')->giveBack($sale['id'], [[0, 1, true], [1, 1, false]])->assertCreated()->json();
+        $this->assertSame(7200.0, (float) $r['refund_amount']);
+        [$shareA, $shareB] = array_map(fn ($i) => (float) $i['refund_share'], $r['items']);
+
+        $this->assertSame($yesterday, $svc->build(Carbon::yesterday(), [$this->agb->id])['total']);
+        $t = $svc->build(Carbon::today(), [$this->agb->id])['total'];
+        $this->assertSame(0.0, (float) $t['revenue']);
+        $this->assertSame(1, $t['returns_count']);
+        $this->assertEquals(7200, $t['returns_amount']);
+        $this->assertEquals(1000, $t['losses']);
+        $this->assertEquals(-7200, $t['net_revenue']);
+        $impact = ($shareA * 100 / 118 - 3000) + ($shareB * 100 / 100);
+        $this->assertEquals(round(-$impact), $t['net_margin']);
+        $this->assertEquals(-7200, $t['payments']['cash_net']);
+        $this->assertEquals(7200, $svc->build(Carbon::today(), [$this->agb->id])['stores'][0]['returns_amount']);
+
+        $s = $svc->build(Carbon::today(), [$this->agb->id]);
+        $html = (string) (new DailySummaryMail($s, '/daily-summary'))->toMail($this->u['admin'])->render();
+        $this->assertStringContainsString('Retours : <b>1</b> (7 200 XOF rendus en espèces)', $html);
+        $this->assertStringContainsString('Pertes (non revendable) : <b>1 000 XOF</b>', $html);
+        $xlsx = DailySummaryExcel::make($s);
+        $zip = new \ZipArchive;
+        $zip->open($xlsx);
+        $strings = $zip->getFromName('xl/sharedStrings.xml').$zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertStringContainsString('Retours (FCFA)', $strings);
+        $this->assertStringContainsString('Pertes non revendables (FCFA)', $strings);
     }
 }
