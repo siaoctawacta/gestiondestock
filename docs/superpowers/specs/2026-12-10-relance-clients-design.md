@@ -1,6 +1,6 @@
 # Meilleurs clients et relance des clients qui ne reviennent plus — conception
 
-Date : 2026-12-10. Statut : en relecture.
+Date : 2026-12-10. Statut : validée par le client.
 
 ## Intention
 
@@ -80,7 +80,14 @@ Résultats et effet :
 | Joint | Le client sort de « À rappeler » pendant **30 jours** (pause). |
 | Pas de réponse | Il reste dans la liste, en tête. |
 | À rappeler | Il reste dans la liste, en tête. Facultatif : une date « rappeler le » ; avant cette date il est en pause. |
-| Ne souhaite plus être appelé | L'accord de recontact passe à **non** (date et auteur notés), il sort définitivement de la liste. |
+| Ne souhaite plus être appelé | L'accord de recontact passe à **non** et un **refus** est enregistré (date et auteur) ; il sort de la liste (voir « Refus d'être appelé »). |
+
+### Refus d'être appelé (choix (a) du client)
+
+- Le refus est **définitif dans l'application** : `customers.do_not_call_at` et `do_not_call_by` sont renseignés.
+- En caisse, quand le numéro d'un client qui a refusé est saisi, la case « Accepte d'être recontacté » est **décochée et bloquée**, avec le message « Ce client a demandé à ne plus être appelé ». Le serveur ignore de toute façon une demande d'accord sur une vente pour ce client.
+- Seul un utilisateur avec **« Clients : modifier »** peut **lever le refus** depuis la fiche du client (bouton « Lever le refus », qui remet l'accord à oui) ; c'est noté au journal d'audit.
+- La modification de la fiche (« Clients : modifier ») ne peut pas recocher l'accord tant que le refus n'est pas levé.
 
 Un nouvel achat du client **efface la pause** : il n'est plus « à rappeler » puisqu'il est revenu, et le compteur repart de ce nouvel achat.
 
