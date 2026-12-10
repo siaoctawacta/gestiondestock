@@ -340,18 +340,18 @@ class StockCorrectionsTest extends TestCase
         ])->assertSuccessful()->json('id');
         $row = collect($this->as('admin')->getJson('/api/products')->assertOk()->json())->firstWhere('id', $id);
         $this->assertTrue($row['deletable']);
-        $this->as('admin')->deleteJson("/api/products/{$id}")->assertNoContent();
+        $this->as('admin')->deleteJson("/api/products/{$id}")->assertOk()->assertJsonPath('result', 'deleted');
         $this->assertNull(Product::find($id));
         $this->assertSame(0, InventoryItem::where('product_id', $id)->count());
     }
 
-    public function test_product_with_history_cannot_be_deleted(): void
+    public function test_product_with_history_is_removed_from_catalogue(): void
     {
         $this->entry($this->agb, $this->p1, 3);
         $row = collect($this->as('admin')->getJson('/api/products')->json())->firstWhere('id', $this->p1->id);
         $this->assertFalse($row['deletable']);
-        $this->as('admin')->deleteJson("/api/products/{$this->p1->id}")->assertStatus(422)
-            ->assertJsonPath('message', 'Ce produit a déjà un historique : archivez-le');
+        $this->as('admin')->deleteJson("/api/products/{$this->p1->id}")->assertOk()->assertJsonPath('result', 'archived');
+        $this->assertNotNull(Product::find($this->p1->id));
         $this->as('respagb')->deleteJson("/api/products/{$this->p2->id}")->assertForbidden();
     }
 

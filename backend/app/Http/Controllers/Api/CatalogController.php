@@ -98,21 +98,32 @@ class CatalogController extends Controller
     }
 
     /** Supprimer un article créé par erreur : seulement s'il n'a encore aucun historique ni stock. */
+    /**
+     * Supprimer : produit jamais utilisé → supprimé définitivement ; produit avec historique → retiré du catalogue
+     * (archivé : plus en caisse, ventes et rapports passés intacts).
+     */
     public function deleteProduct(Request $request, string $id): JsonResponse
     {
-        Permissions::require($request->user(), 'products.edit');
-        Permissions::require($request->user(), 'stock.correct');
-        DB::transaction(function () use ($id) {
+        Permissions::require($request->user(), 'products.delete');
+        $result = DB::transaction(function () use ($id) {
             $product = Product::whereKey($id)->lockForUpdate()->firstOrFail();
-            if ($product->hasHistory()) {
-                throw new BusinessException('Ce produit a déjà un historique : archivez-le');
+            if (! $product->hasHistory()) {
+                InventoryItem::where('product_id', $id)->delete();
+                $product->delete();
+                Audit::log('DELETE', 'products', $id, "Suppression de {$product->name} ({$product->sku}), jamais utilisé");
+
+                return 'deleted';
             }
-            InventoryItem::where('product_id', $id)->delete();
-            $product->delete();
-            Audit::log('DELETE', 'products', $id, "Suppression de {$product->name} ({$product->sku}), créé par erreur");
+            if (! $product->is_active) {
+                throw new BusinessException('Ce produit est déjà retiré du catalogue.');
+            }
+            $product->update(['is_active' => false]);
+            Audit::log('ARCHIVE', 'products', $id, "Retrait du catalogue de {$product->name} ({$product->sku}) : historique conservé");
+
+            return 'archived';
         });
 
-        return response()->json(null, 204);
+        return response()->json(['result' => $result]);
     }
 
     public function saveProduct(Request $request, ?string $id = null): JsonResponse
