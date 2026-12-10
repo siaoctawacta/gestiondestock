@@ -6,18 +6,12 @@ import { Input, Select, Textarea } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { api } from '@/data'
 import { computeReturn } from '@/data/logic'
-import { useAction, useDailyReports, useLookups } from '@/hooks/queries'
+import { useAction, useLookups } from '@/hooks/queries'
 import { generateReturnReceiptPdf } from '@/lib/receipt'
-import { formatMoney, todayISO } from '@/lib/utils'
+import { formatMoney } from '@/lib/utils'
 import { RETURN_REASON_LABEL, type ReturnReason, type Sale, type SaleReturn } from '@/types'
 
 type Line = { quantity: number; restock: boolean }
-
-/** Le rapport de caisse du jour de la boutique est-il déjà envoyé ? */
-function useReportSent(storeId: string) {
-  const reports = useDailyReports().data ?? []
-  return reports.some((r) => r.store_id === storeId && r.report_date === todayISO() && ['submitted', 'validated'].includes(r.status))
-}
 
 /**
  * Retour de produits sur un ticket : quantités par ligne, état du produit, motif,
@@ -35,7 +29,6 @@ export function ReturnDialog({
   onDone?: (ret: SaleReturn) => void
 }) {
   const L = useLookups()
-  const reportSent = useReportSent(sale.store_id)
   const [lines, setLines] = useState<Record<string, Line>>({})
   const [reason, setReason] = useState<ReturnReason | ''>('')
   const [note, setNote] = useState('')
@@ -63,7 +56,7 @@ export function ReturnDialog({
       tables: ['sale_returns'],
       onSuccess: (ret) => {
         toast.success(`Retour ${ret.reference} enregistré : ${formatMoney(ret.refund_amount)} rendus en espèces`, {
-          description: reportSent ? 'Le rapport de caisse du jour est déjà envoyé : ce retour y sera signalé.' : undefined,
+          description: ret.report_sent ? 'Le rapport de caisse du jour est déjà envoyé : ce retour y sera signalé.' : undefined,
         })
         setDone(ret)
         onDone?.(ret)
@@ -99,7 +92,7 @@ export function ReturnDialog({
                 {done.points_not_debited > 0 && ` (${done.points_not_debited} non repris, déjà utilisés)`}
               </p>
             )}
-            {reportSent && (
+            {done.report_sent && (
               <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
                 Le rapport de caisse du jour est déjà envoyé : ce retour y sera signalé.
               </p>

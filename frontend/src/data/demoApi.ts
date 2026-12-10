@@ -1159,10 +1159,10 @@ export const demoApi: DataApi = {
       const c = sale.customer_id ? db.customers.find((x) => x.id === sale.customer_id) : undefined
       if (c && !c.erased_at) {
         credited = Math.max(0, calc.credited)
-        movePoints(db, c, credited, 'return_credit', sale.id, user.id)
+        movePoints(db, c, credited, 'return_credit', sale.id, user.id, reference)
         debited = Math.min(Math.max(0, calc.debitTarget), c.points)
         notDebited = Math.max(0, calc.debitTarget) - debited
-        movePoints(db, c, -debited, 'return_debit', sale.id, user.id, notDebited > 0 ? `${notDebited} points non repris, déjà utilisés` : null)
+        movePoints(db, c, -debited, 'return_debit', sale.id, user.id, notDebited > 0 ? `${reference} · ${notDebited} points non repris, déjà utilisés` : reference)
       }
       lines.forEach((l) => {
         if (l.restock)
@@ -1187,7 +1187,10 @@ export const demoApi: DataApi = {
     audit('RETURN', 'sales', sale.id,
       `Retour ${reference} sur ${sale.reference} : ${calc.refund} XOF rendus en espèces, ${credited} points rendus, ${debited} repris${notDebited ? ` (${notDebited} non repris)` : ''}`)
     commit('sales', 'sale_returns', 'inventory', 'movements', 'notifications', 'audit_logs', 'customers', 'daily_reports')
-    return delay(presentReturn(db, ret, user), 150)
+    // Rapport de caisse du jour déjà envoyé : le retour y sera signalé (comme le serveur)
+    const today = toLocalDate(ret.created_at)
+    const reportSent = db.daily_reports.some((r) => r.store_id === ret.store_id && r.report_date === today && ['submitted', 'validated'].includes(r.status))
+    return delay({ ...presentReturn(db, ret, user), report_sent: reportSent }, 150)
   },
   async listReturns(filter = {}) {
     const user = me()
@@ -1197,6 +1200,8 @@ export const demoApi: DataApi = {
     const db = load()
     const list = db.sale_returns
       .filter((r) => (scope === null || scope.includes(r.store_id))
+        // Comme l'historique des ventes : un caissier ne voit que les retours de ses propres tickets
+        && (user.role !== 'cashier' || db.sales.find((s) => s.id === r.sale_id)?.cashier_id === user.id)
         && (!filter.store_id || r.store_id === filter.store_id)
         && (!filter.sale_id || r.sale_id === filter.sale_id)
         && (!filter.from || toLocalDate(r.created_at) >= filter.from)

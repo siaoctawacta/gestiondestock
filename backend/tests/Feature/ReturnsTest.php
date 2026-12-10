@@ -231,7 +231,7 @@ class ReturnsTest extends TestCase
         $r = $this->as('respagb')->giveBack($sale['id'], [[0, 2], [1, 1]])->assertCreated()->json();
         $this->assertSame([0, 5, 6], [$r['points_credited'], $r['points_debited'], $r['points_not_debited']]);
         $this->assertSame(0, Customer::where('phone', '22890112233')->value('points'));
-        $this->assertSame('6 points non repris, déjà utilisés', DB::table('customer_points')->where('reason', 'return_debit')->value('note'));
+        $this->assertSame("{$r['reference']} · 6 points non repris, déjà utilisés", DB::table('customer_points')->where('reason', 'return_debit')->value('note'));
     }
 
     public function test_return_erased_customer_and_paid_by_points(): void
@@ -347,5 +347,48 @@ class ReturnsTest extends TestCase
         $zip->close();
         $this->assertStringContainsString('Retours (FCFA)', $strings);
         $this->assertStringContainsString('Pertes non revendables (FCFA)', $strings);
+    }
+
+    /* ------------------------------------------------------------ Revue finale */
+
+    public function test_points_moves_carry_return_reference(): void
+    {
+        $this->loyaltyOn();
+        $this->ticket(['customer' => ['phone' => '90112233', 'name' => 'Kossi']]);
+        Customer::where('phone', '22890112233')->update(['points' => 300]);
+        $sale = $this->ticket(['customer' => ['phone' => '90112233'], 'points_used' => 200]);
+        $first = $this->as('respagb')->giveBack($sale['id'], [[0, 1]])->assertCreated()->json();
+        $second = $this->giveBack($sale['id'], [[0, 1], [1, 1]])->assertCreated()->json();
+        $notes = DB::table('customer_points')->where('sale_id', $sale['id'])->whereIn('reason', ['return_credit', 'return_debit'])
+            ->orderBy('id')->pluck('note')->all();
+        $this->assertSame([$first['reference'], $first['reference'], $second['reference'], $second['reference']], $notes);
+    }
+
+    public function test_cashier_lists_only_returns_of_own_tickets(): void
+    {
+        $own = $this->ticket();
+        [$a] = $this->products();
+        $other = $this->as('admin')->postJson('/api/sales', [
+            'store_id' => $this->agb->id, 'items' => [['product_id' => $a->id, 'quantity' => 1]],
+            'payments' => [['method' => 'cash', 'amount' => 5000]],
+        ])->assertCreated()->json();
+        $this->as('respagb')->giveBack($own['id'], [[0, 1]])->assertCreated();
+        $this->giveBack($other['id'], [[0, 1]])->assertCreated();
+        $this->assertCount(2, $this->getJson('/api/returns')->assertOk()->json());
+
+        $mine = $this->as('caisseagb')->getJson('/api/returns')->assertOk()->json();
+        $this->assertSame([$own['id']], array_column($mine, 'sale_id'));
+        $this->assertSame([], $this->getJson("/api/returns?sale_id={$other['id']}")->assertOk()->json());
+    }
+
+    public function test_return_response_says_report_already_sent(): void
+    {
+        $sale = $this->ticket();
+        $today = now()->format('Y-m-d');
+        $this->assertFalse($this->as('respagb')->giveBack($sale['id'], [[0, 1]])->assertCreated()->json('report_sent'));
+        $id = $this->as('pole')->postJson('/api/daily-reports', ['store_id' => $this->agb->id, 'report_date' => $today, 'declared_amount' => 7200])->json('id');
+        $this->postJson("/api/daily-reports/{$id}/submit")->assertSuccessful();
+        $this->travel(1)->minutes();
+        $this->assertTrue($this->as('respagb')->giveBack($sale['id'], [[1, 1]])->assertCreated()->json('report_sent'));
     }
 }

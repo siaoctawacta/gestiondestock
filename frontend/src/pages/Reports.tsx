@@ -22,6 +22,7 @@ import {
   stockStats,
   storeRanking,
   isCounted,
+  returnedByProduct,
   summarize,
   topProducts,
 } from '@/lib/analytics'
@@ -55,6 +56,7 @@ export default function Reports() {
 
   const k = summarize(sales)
   const rf = returnsFigures(periodReturns, k.revenue, k.margin)
+  const returnedQty = returnedByProduct(periodReturns)
   const series = dailySeries(sales, days, parseISO(to))
   const cats = byCategory(sales, L.product, categories)
   const ranking = storeRanking(sales, stores)
@@ -134,6 +136,7 @@ export default function Reports() {
             { header: 'SKU', value: (r: (typeof rotation)[number]) => r.product.sku },
             { header: 'Produit', value: (r: (typeof rotation)[number]) => r.product.name },
             { header: 'Vendus', value: (r: (typeof rotation)[number]) => r.sold, numeric: true },
+            { header: 'Rendus', value: (r: (typeof rotation)[number]) => returnedQty.get(r.product.id) ?? 0, numeric: true },
             { header: 'Stock', value: (r: (typeof rotation)[number]) => r.stock, numeric: true },
             { header: 'Rotation', value: (r: (typeof rotation)[number]) => (Number.isFinite(r.rotation) ? r.rotation.toFixed(2) : '∞'), numeric: true },
             { header: 'Couverture (j)', value: (r: (typeof rotation)[number]) => r.coverDays ?? '—', numeric: true },
@@ -158,6 +161,7 @@ export default function Reports() {
           columns: [
             { header: 'Produit', value: (r: (typeof top)[number]) => r.name },
             { header: 'Qté', value: (r: (typeof top)[number]) => r.quantity, numeric: true },
+            { header: 'Rendus', value: (r: (typeof top)[number]) => returnedQty.get(r.product_id) ?? 0, numeric: true },
             { header: 'CA TTC', value: (r: (typeof top)[number]) => pdfMoney(r.revenue), numeric: true },
             { header: 'Marge HT', value: (r: (typeof top)[number]) => pdfMoney(r.margin), numeric: true },
           ],
@@ -285,6 +289,7 @@ export default function Reports() {
                 <TR className="hover:bg-transparent">
                   <TH>Produit</TH>
                   <TH className="text-right">Vendus</TH>
+                  <TH className="hidden text-right sm:table-cell">Rendus</TH>
                   <TH className="text-right">Stock</TH>
                   <TH className="text-right">Rotation</TH>
                   <TH className="text-right">Couverture</TH>
@@ -296,6 +301,7 @@ export default function Reports() {
                   <TR key={r.product.id}>
                     <TD className="font-medium">{r.product.name}</TD>
                     <TD className="text-right tabular">{r.sold}</TD>
+                    <TD className={`hidden text-right tabular sm:table-cell ${returnedQty.get(r.product.id) ? 'text-amber-700' : 'text-muted-foreground'}`}>{returnedQty.get(r.product.id) ?? 0}</TD>
                     <TD className="text-right tabular">{r.stock}</TD>
                     <TD className="text-right tabular">{Number.isFinite(r.rotation) ? r.rotation.toFixed(2) : '∞'}</TD>
                     <TD className={`text-right tabular ${r.coverDays !== null && r.coverDays < 7 ? 'font-semibold text-red-600' : 'text-muted-foreground'}`}>

@@ -4,7 +4,7 @@ import { format, subDays } from 'date-fns'
 import { demoApi, reloadDemoData, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import { computeReturn } from '@/data/logic'
-import { isCounted, summarizeReturns } from '@/lib/analytics'
+import { isCounted, returnedByProduct, summarizeReturns } from '@/lib/analytics'
 import { buildDailySummary } from '@/lib/dailySummary'
 import type { Sale, SaleReturn } from '@/types'
 
@@ -24,6 +24,16 @@ const SALE = {
 } as Sale
 
 describe('Retours — calcul partagé', () => {
+  it('quantités rendues par produit (colonne « Rendus » des rapports)', () => {
+    const it1 = { product_id: 'a', quantity: 1 } as SaleReturn['items'][number]
+    const it2 = { product_id: 'a', quantity: 2 } as SaleReturn['items'][number]
+    const it3 = { product_id: 'b', quantity: 1 } as SaleReturn['items'][number]
+    const m = returnedByProduct([{ items: [it1, it3] }, { items: [it2] }] as SaleReturn[])
+    expect(m.get('a')).toBe(3)
+    expect(m.get('b')).toBe(1)
+    expect(m.get('c')).toBeUndefined()
+  })
+
   it('montant rendu et points calculés en cumul : un ticket rendu en entier rend exactement le total', () => {
     const r1 = computeReturn(SALE, 0, [{ product_id: 'a', quantity: 1 }])
     expect(r1).toMatchObject({ gross: 5000, refund: 4500, shares: [4500], credited: 0, debitTarget: 4 })
@@ -165,7 +175,7 @@ describe('Retours — mode démo', () => {
     await as(ADMIN)
     const detail = await demoApi.getCustomer(c.id)
     expect(detail.points).toBe(0)
-    expect(detail.points_history[0]).toMatchObject({ reason: 'return_debit', delta: -2, note: `${sale.points_earned! - 2} points non repris, déjà utilisés` })
+    expect(detail.points_history[0]).toMatchObject({ reason: 'return_debit', delta: -2, note: `${r.reference} · ${sale.points_earned! - 2} points non repris, déjà utilisés` })
   })
 
   it('le caissier ne fait pas de retour ; la liste des retours se lit par date', async () => {
@@ -248,5 +258,56 @@ describe('Retours — mode démo', () => {
     const [a] = await twoProducts()
     await as(RESP_AGB)
     await expect(demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })).resolves.toBeTruthy()
+  })
+
+  it('revue : les mouvements de points portent le numéro du retour, y compris dans la graine', async () => {
+    const sale = await ticket({ phone: '97112233', name: 'Kossi' })
+    const [a, b] = await twoProducts()
+    await as(RESP_AGB)
+    const r1 = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    const r2 = await demoApi.createReturn(sale.id, { items: [{ product_id: b.id, quantity: 1, restock: true }], reason: 'defective' })
+    await as(ADMIN)
+    const c = (await demoApi.listCustomers({ q: '97112233' }))[0]
+    const notes = (await demoApi.getCustomer(c.id)).points_history.filter((h) => h.reason === 'return_debit').map((h) => h.note)
+    expect(notes).toEqual([r2.reference, r1.reference])
+    const seeded = (await demoApi.listReturns({})).find((x) => x.reference === 'RT-AGB-000001')!
+    const owner = (await demoApi.listCustomers({})).find((x) => x.id === seeded.customer?.id)!
+    const hist = (await demoApi.getCustomer(owner.id)).points_history.filter((h) => h.reason.startsWith('return'))
+    expect(hist.length).toBeGreaterThan(0)
+    hist.forEach((h) => expect(h.note).toMatch(/^RT-AGB-000001/))
+  })
+
+  it('revue : un caissier ne liste que les retours de ses propres tickets', async () => {
+    const own = await ticket()
+    const [a] = await twoProducts()
+    const store = await agb()
+    await as(ADMIN)
+    const other = await demoApi.createSale({
+      store_id: store.id, items: [{ product_id: a.id, quantity: 1 }], discount_amount: 0, supervisor_id: null, customer: null, points_used: 0,
+      payments: [{ method: 'cash', provider: null, amount: a.selling_price, amount_received: null, change_given: null }],
+    })
+    await as(RESP_AGB)
+    await demoApi.createReturn(own.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    await demoApi.createReturn(other.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    await as(CAISSE_AGB)
+    const mine = await demoApi.listReturns({})
+    expect(mine.length).toBeGreaterThan(0)
+    expect(mine.every((x) => x.sale_id !== other.id)).toBe(true)
+    expect(mine.map((x) => x.sale_id)).toContain(own.id)
+    expect(await demoApi.listReturns({ sale_id: other.id })).toEqual([])
+  })
+
+  it('revue : la réponse du retour dit si le rapport de caisse du jour est déjà envoyé', async () => {
+    const sale = await ticket()
+    const [a, b] = await twoProducts()
+    const store = await agb()
+    const today = format(new Date(), 'yyyy-MM-dd')
+    await as(RESP_AGB)
+    expect((await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })).report_sent).toBe(false)
+    await as('pole@mmcg.tg')
+    const rep = await demoApi.saveDailyReport({ store_id: store.id, report_date: today, declared_amount: 0, notes: null, expenses: [] })
+    await demoApi.submitDailyReport(rep.id)
+    await as(RESP_AGB)
+    expect((await demoApi.createReturn(sale.id, { items: [{ product_id: b.id, quantity: 1, restock: true }], reason: 'defective' })).report_sent).toBe(true)
   })
 })

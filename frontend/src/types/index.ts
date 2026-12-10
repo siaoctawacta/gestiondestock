@@ -309,6 +309,8 @@ export interface SaleReturn {
   created_at: string
   customer: SaleCustomer | null
   items: SaleReturnItem[]
+  /** Réponse à l'enregistrement : le rapport de caisse du jour de la boutique était déjà envoyé. */
+  report_sent?: boolean
 }
 
 export interface SaleReturnSummary {

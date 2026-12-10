@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DailyReport;
 use App\Models\SaleReturn;
 use App\Services\ReturnService;
 use App\Support\Permissions;
@@ -32,6 +33,8 @@ class ReturnController extends Controller
 
         $rows = SaleReturn::with('items', 'user', 'sale.customer')
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
+            // Comme l'historique des ventes : un caissier ne voit que les retours de ses propres tickets
+            ->when($user->role_id === 'cashier', fn ($q) => $q->whereHas('sale', fn ($s) => $s->where('cashier_id', $user->id)))
             ->when($f['store_id'] ?? null, fn ($q, $v) => $q->where('store_id', $v))
             ->when($f['sale_id'] ?? null, fn ($q, $v) => $q->where('sale_id', $v))
             ->when($f['from'] ?? null, fn ($q, $v) => $q->where('created_at', '>=', $v.' 00:00:00'))
@@ -53,6 +56,10 @@ class ReturnController extends Controller
         ]);
         $ret = $this->returns->create($request->user(), $id, $data['items'], $data['reason'] ?? null, $data['reason_note'] ?? null);
 
-        return response()->json(Present::saleReturn($ret), 201);
+        // Rapport de caisse du jour déjà envoyé : le retour y sera signalé (message à l'écran, même sans droit sur les rapports)
+        $sent = DailyReport::where('store_id', $ret->store_id)->whereDate('report_date', $ret->created_at->format('Y-m-d'))
+            ->whereIn('status', ['submitted', 'validated'])->exists();
+
+        return response()->json(Present::saleReturn($ret) + ['report_sent' => $sent], 201);
     }
 }

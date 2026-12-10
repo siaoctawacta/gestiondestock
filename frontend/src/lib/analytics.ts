@@ -22,6 +22,13 @@ export function summarizeReturns(returns: SaleReturn[]) {
   }
 }
 
+/** Quantités rendues par produit (colonne « Rendus » des rapports). */
+export function returnedByProduct(returns: SaleReturn[]) {
+  const m = new Map<string, number>()
+  returns.flatMap((r) => r.items).forEach((i) => m.set(i.product_id, (m.get(i.product_id) ?? 0) + i.quantity))
+  return m
+}
+
 /** Retours faits entre deux dates (incluses). */
 export function returnsInRange(returns: SaleReturn[], from: Date, to: Date) {
   const f = format(from, 'yyyy-MM-dd')

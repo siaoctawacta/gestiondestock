@@ -405,7 +405,7 @@ export function buildSeed(): DemoDb {
       c.points -= debit
       customer_points.push({
         id: customer_points.length + 1, customer_id: c.id, sale_id: returned.id, delta: -debit, balance_after: c.points,
-        reason: 'return_debit', note: null, user_id: respAgb.id, created_at: when,
+        reason: 'return_debit', note: ref, user_id: respAgb.id, created_at: when,
       })
     }
     qty[key(S[0], line.product_id)] += 1

@@ -82,20 +82,21 @@ class ReturnService
             $creditTarget = (int) ($cum($sale->points_used) - $previous->sum('points_credited'));
             $debitTarget = (int) ($cum($sale->points_earned) - $previous->sum('points_debited') - $previous->sum('points_not_debited'));
 
+            $store = Store::findOrFail($sale->store_id);
+            $reference = sprintf('RT-%s-%06d', str_replace('BTQ-', '', $store->code), Counter::next('return'));
+
             // Points : seulement pour un client non effacé ; d'abord rendus, puis repris sans descendre sous 0
             $customer = $sale->customer_id ? Customer::whereKey($sale->customer_id)->lockForUpdate()->first() : null;
             $credited = $debited = $notDebited = 0;
             if ($customer && ! $customer->erased_at) {
                 $credited = max(0, $creditTarget);
-                $this->sales->movePoints($customer, $credited, 'return_credit', $sale, $user);
+                $this->sales->movePoints($customer, $credited, 'return_credit', $sale, $user, $reference);
                 $debited = min(max(0, $debitTarget), (int) $customer->points);
                 $notDebited = max(0, $debitTarget) - $debited;
                 $this->sales->movePoints($customer, -$debited, 'return_debit', $sale, $user,
-                    $notDebited > 0 ? "{$notDebited} points non repris, déjà utilisés" : null);
+                    $notDebited > 0 ? "{$reference} · {$notDebited} points non repris, déjà utilisés" : $reference);
             }
 
-            $store = Store::findOrFail($sale->store_id);
-            $reference = sprintf('RT-%s-%06d', str_replace('BTQ-', '', $store->code), Counter::next('return'));
             $ret = SaleReturn::create([
                 'reference' => $reference, 'sale_id' => $sale->id, 'store_id' => $sale->store_id, 'user_id' => $user->id,
                 'reason' => $reason, 'reason_note' => $note, 'refund_amount' => $refund,
