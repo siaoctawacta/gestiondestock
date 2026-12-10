@@ -20,6 +20,7 @@ const Reports = lazy(() => import('@/pages/Reports'))
 const DailySummary = lazy(() => import('@/pages/DailySummary'))
 const Stores = lazy(() => import('@/pages/Stores'))
 const Users = lazy(() => import('@/pages/Users'))
+const Roles = lazy(() => import('@/pages/Roles'))
 const CatalogSettings = lazy(() => import('@/pages/CatalogSettings'))
 const Audit = lazy(() => import('@/pages/Audit'))
 const Notifications = lazy(() => import('@/pages/Notifications'))
@@ -37,6 +38,7 @@ const guarded: [string, Permission, React.ComponentType][] = [
   ['/reports', 'analytics', Reports],
   ['/stores', 'stores.view', Stores],
   ['/users', 'users.manage', Users],
+  ['/roles', 'roles.manage', Roles],
   ['/catalog-settings', 'catalog.settings', CatalogSettings],
   ['/audit', 'audit', Audit],
 ]

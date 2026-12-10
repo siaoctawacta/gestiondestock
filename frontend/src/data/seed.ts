@@ -14,6 +14,7 @@ import type {
   Transfer,
 } from '@/types'
 import { computeSaleTotals, computeVariance, ean13 } from './logic'
+import { defaultRoleMatrix, type Overrides, type RoleMatrix } from '@/lib/permissions'
 
 export interface DemoDb {
   version: number
@@ -29,10 +30,14 @@ export interface DemoDb {
   daily_reports: DailyReport[]
   notifications: AppNotification[]
   audit_logs: AuditLog[]
+  /** Droits de chaque rôle (Super Admin : toujours tous). */
+  role_permissions: RoleMatrix
+  /** Droits ajoutés (true) ou retirés (false) par utilisateur. */
+  user_permissions: Record<string, Overrides>
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 7
+export const DB_VERSION = 8
 
 function rng(seed: number) {
   return () => {
@@ -503,5 +508,7 @@ export function buildSeed(): DemoDb {
     daily_reports,
     notifications,
     audit_logs,
+    role_permissions: defaultRoleMatrix(),
+    user_permissions: {},
   }
 }

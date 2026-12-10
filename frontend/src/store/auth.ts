@@ -11,6 +11,8 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<Profile>
   signOut: () => Promise<void>
   setUser: (u: Profile) => void
+  /** Relit le profil (droits modifiés par le Super Admin). */
+  refresh: () => Promise<void>
   setActiveStore: (id: string | null) => void
 }
 
@@ -54,6 +56,14 @@ export const useAuth = create<AuthState>((set) => ({
   },
   setUser(user) {
     set({ user })
+  },
+  async refresh() {
+    try {
+      const user = await api.currentUser()
+      if (user) set({ user })
+    } catch {
+      /* hors ligne : on garde le profil connu */
+    }
   },
   setActiveStore(id) {
     try {

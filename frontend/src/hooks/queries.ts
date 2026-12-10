@@ -20,12 +20,13 @@ export const qk = {
   dailyReports: ['daily_reports'] as const,
   notifications: ['notifications'] as const,
   audit: ['audit_logs'] as const,
+  permissions: ['permissions'] as const,
 }
 
 /** Correspondance table modifiée → requêtes à invalider (temps réel). */
 export const TABLE_KEYS: Record<string, QueryKey[]> = {
   stores: [qk.stores, qk.inventory],
-  users: [qk.users],
+  users: [qk.users, qk.permissions],
   categories: [qk.categories],
   suppliers: [qk.suppliers],
   products: [qk.products, qk.inventory],
@@ -52,17 +53,31 @@ export function useUsers() {
   return useQuery({
     queryKey: [...qk.users, user?.id],
     queryFn: api.listUsers,
-    enabled: can(user?.role, 'users.view'),
+    enabled: can(user, 'users.view'),
   })
 }
 
+export function usePermissionMatrix() {
+  const user = useAuth((s) => s.user)
+  return useQuery({ queryKey: qk.permissions, queryFn: api.getPermissions, enabled: can(user, 'roles.manage') })
+}
+
 export function useInventory() {
-  const id = useUserId()
-  return useQuery({ queryKey: [...qk.inventory, id], queryFn: api.listInventory })
+  const user = useAuth((s) => s.user)
+  return useQuery({
+    queryKey: [...qk.inventory, user?.id],
+    queryFn: api.listInventory,
+    // La caisse lit les quantités même sans « Stock : consulter ».
+    enabled: can(user, 'inventory.view') || can(user, 'pos'),
+  })
 }
 export function useMovements() {
-  const id = useUserId()
-  return useQuery({ queryKey: [...qk.movements, id], queryFn: () => api.listMovements(1000) })
+  const user = useAuth((s) => s.user)
+  return useQuery({
+    queryKey: [...qk.movements, user?.id],
+    queryFn: () => api.listMovements(1000),
+    enabled: can(user, 'inventory.view'),
+  })
 }
 export function useTransfers() {
   const id = useUserId()
@@ -77,7 +92,7 @@ export function useDailyReports() {
   return useQuery({
     queryKey: [...qk.dailyReports, user?.id],
     queryFn: api.listDailyReports,
-    enabled: can(user?.role, 'reports.daily.view'),
+    enabled: can(user, 'reports.daily.view'),
   })
 }
 export function useNotifications() {

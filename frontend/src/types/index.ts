@@ -1,3 +1,5 @@
+import type { Permission } from '@/lib/permissions'
+
 export type Role =
   | 'super_admin'
   | 'store_admin'
@@ -22,6 +24,10 @@ export interface Profile {
   created_at: string
   /** Suppression logique : l'historique reste rattaché. */
   deleted_at?: string | null
+  /** Droits effectifs (rôle + droits individuels), calculés par l'API. */
+  permissions?: Permission[]
+  /** Droits ajoutés (true) ou retirés (false) à cette personne. */
+  permission_overrides?: Partial<Record<Permission, boolean>>
 }
 
 export interface Store {
@@ -275,6 +281,14 @@ export interface DailyReportInput {
 
 export interface UserInput extends Partial<Profile> {
   password?: string
+  /** Au changement de rôle : conserver les droits individuels. */
+  keep_permissions?: boolean
+}
+
+export interface PermissionMatrix {
+  catalog: { key: Permission; label: string; group: string; reserved: boolean; always: boolean }[]
+  matrix: Record<Role, Permission[]>
+  defaults: Record<Role, Permission[]>
 }
 
 export interface SalesFilter {

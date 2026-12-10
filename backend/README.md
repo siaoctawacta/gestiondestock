@@ -50,7 +50,7 @@ routes/api.php            toutes les routes, préfixe /api
 ## Sécurité
 
 - Authentification par jeton Sanctum (en-tête `Authorization: Bearer`), expiration après `TOKEN_DAYS` jours, tentatives de connexion limitées (10 par minute).
-- Chaque requête vérifie le rôle (`App\Support\Permissions`, même matrice que `frontend/src/lib/permissions.ts`) et le périmètre de boutiques : un caissier ou un responsable ne voit et n'écrit que sur sa boutique.
+- Chaque requête vérifie les droits effectifs de l'utilisateur (`App\Support\Permissions` : droits du rôle dans `role_permissions`, plus ou moins ses droits individuels dans `user_permissions` ; valeurs par défaut identiques à `frontend/src/lib/permissions.ts`) et le périmètre de boutiques : un caissier ou un responsable ne voit et n'écrit que sur sa boutique.
 - Totaux de vente recalculés sur le serveur depuis le catalogue ; remise > 15 % refusée sans validation d'un responsable.
 - Mouvements de stock sous transaction avec verrou de ligne (`lockForUpdate`) : pas de stock négatif, transferts atomiques.
 - `stock_movements` et `audit_logs` ne peuvent être ni modifiés ni supprimés.
@@ -68,6 +68,7 @@ routes/api.php            toutes les routes, préfixe /api
 | Transferts | `GET/POST /api/transfers`, `POST /api/transfers/{id}/receive`, `cancel` |
 | Ventes | `GET/POST /api/sales` |
 | Déclarations | `GET/POST /api/daily-reports`, `GET /api/daily-reports/theoretical`, `POST /api/daily-reports/{id}/submit`, `validate`, `reject` |
+| Rôles et droits | `GET /api/permissions`, `PUT /api/roles/{role}/permissions`, `POST /api/roles/{role}/permissions/reset`, `PUT /api/users/{id}/permissions` (Super Admin) |
 | Alertes | `GET /api/notifications`, `POST /api/notifications/{id}/read`, `read-all` |
 | Supervision | `GET /api/health` |
 | Tâche planifiée | `GET /api/cron/daily-summary?key=…` (clé `MM_CRON_KEY` ≥ 32 caractères, sinon 404) |

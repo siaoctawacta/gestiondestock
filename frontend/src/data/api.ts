@@ -8,8 +8,10 @@ import type {
   DailyReport,
   DailyReportInput,
   InventoryItem,
+  PermissionMatrix,
   Product,
   Profile,
+  Role,
   Sale,
   SalesFilter,
   StockEntryInput,
@@ -19,6 +21,7 @@ import type {
   Transfer,
   UserInput,
 } from '@/types'
+import type { Permission } from '@/lib/permissions'
 
 /**
  * Contrat d'accès aux données. Trois implémentations :
@@ -50,6 +53,14 @@ export interface DataApi {
   setUserActive(id: string, active: boolean): Promise<void>
   /** Suppression logique + blocage de connexion, Super Admin uniquement. */
   deleteUser(id: string): Promise<void>
+
+  // Rôles et droits (Super Admin)
+  getPermissions(): Promise<PermissionMatrix>
+  /** Liste complète des droits du rôle. */
+  saveRolePermissions(role: Role, permissions: Permission[]): Promise<void>
+  resetRolePermissions(role: Role): Promise<void>
+  /** Droits ajoutés (true) ou retirés (false) à une personne ; remplace les précédents. */
+  saveUserPermissions(id: string, overrides: Partial<Record<Permission, boolean>>): Promise<Profile>
   listCategories(): Promise<Category[]>
   saveCategory(input: Partial<Category>): Promise<Category>
   deleteCategory(id: string): Promise<void>

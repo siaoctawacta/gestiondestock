@@ -13,13 +13,25 @@ import { FlaskConical } from 'lucide-react'
 
 function useRealtimeSync() {
   const qc = useQueryClient()
+  const refresh = useAuth((s) => s.refresh)
+  // Droits modifiés par le Super Admin : relus toutes les 5 minutes et au retour sur l'onglet.
+  useEffect(() => {
+    const timer = window.setInterval(refresh, 5 * 60_000)
+    const onVisible = () => document.visibilityState === 'visible' && refresh()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [refresh])
   useEffect(
     () =>
       api.subscribe((table) => {
+        if (table === 'users' || table === '*') void refresh()
         if (table === '*') return void qc.invalidateQueries()
         ;(TABLE_KEYS[table] ?? []).forEach((k) => qc.invalidateQueries({ queryKey: k }))
       }),
-    [qc],
+    [qc, refresh],
   )
 }
 
@@ -55,7 +67,7 @@ export function AppLayout() {
 
 /** Route Guard : contrôle d'accès par rôle. */
 export function RequirePermission({ permission, children }: { permission: Permission; children: React.ReactNode }) {
-  const role = useAuth((s) => s.user?.role)
-  if (!can(role, permission)) return <Navigate to="/forbidden" replace />
+  const user = useAuth((s) => s.user)
+  if (!can(user, permission)) return <Navigate to="/forbidden" replace />
   return <>{children}</>
 }

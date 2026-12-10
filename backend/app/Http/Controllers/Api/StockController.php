@@ -23,6 +23,10 @@ class StockController extends Controller
 
     public function inventory(Request $request): JsonResponse
     {
+        // La caisse a besoin des quantités disponibles, même sans le droit « Stock : consulter ».
+        if (! Permissions::can($request->user(), 'inventory.view')) {
+            Permissions::require($request->user(), 'pos');
+        }
         $scope = Permissions::storeScope($request->user());
         $rows = InventoryItem::query()->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))->get();
 
@@ -47,6 +51,7 @@ class StockController extends Controller
 
     public function movements(Request $request): JsonResponse
     {
+        Permissions::require($request->user(), 'inventory.view');
         $limit = min(max((int) $request->query('limit', 500), 1), 2000);
         $scope = Permissions::storeScope($request->user());
         $rows = StockMovement::query()

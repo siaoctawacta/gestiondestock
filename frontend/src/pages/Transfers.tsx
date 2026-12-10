@@ -31,7 +31,7 @@ export default function Transfers() {
         title="Transferts inter-boutiques"
         description="Workflow en 2 étapes : expédition (en transit) puis réception validée par la boutique destinataire"
         actions={
-          can(user.role, 'transfers.create') && (
+          can(user, 'transfers.create') && (
             <Button onClick={() => setCreating(true)}>
               <Truck /> Nouveau transfert
             </Button>
@@ -212,8 +212,8 @@ function TransferDetail({ transfer: t, onClose }: { transfer: Transfer; onClose:
     onSuccess: onClose,
   })
   const cancel = useAction(() => api.cancelTransfer(t.id), { tables: ['transfers'], success: 'Transfert annulé', onSuccess: onClose })
-  const canReceive = t.status === 'in_transit' && can(user.role, 'transfers.receive') && inScope(user, t.dest_store_id)
-  const canCancel = t.status === 'in_transit' && can(user.role, 'transfers.create') && inScope(user, t.source_store_id)
+  const canReceive = t.status === 'in_transit' && can(user, 'transfers.receive') && inScope(user, t.dest_store_id)
+  const canCancel = t.status === 'in_transit' && can(user, 'transfers.create') && inScope(user, t.source_store_id)
   const creator = L.user.get(t.created_by)
   const receiver = t.received_by ? L.user.get(t.received_by) : null
 

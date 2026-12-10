@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\DailyReportController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StoreController;
@@ -47,6 +48,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::put('/users/{id}', [UserController::class, 'update']);
     Route::patch('/users/{id}/active', [UserController::class, 'setActive']);
     Route::delete('/users/{id}', [UserController::class, 'destroy']);
+    Route::put('/users/{id}/permissions', [PermissionController::class, 'updateUser']);
+
+    Route::get('/permissions', [PermissionController::class, 'index']);
+    Route::put('/roles/{role}/permissions', [PermissionController::class, 'updateRole']);
+    Route::post('/roles/{role}/permissions/reset', [PermissionController::class, 'resetRole']);
 
     Route::get('/categories', [CatalogController::class, 'categories']);
     Route::post('/categories', [CatalogController::class, 'saveCategory']);

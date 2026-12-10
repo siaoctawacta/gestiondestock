@@ -49,7 +49,7 @@ export default function DailyReports() {
   const pending = all.filter((r) => r.status === 'submitted')
   const outOfTolerance = all.filter((r) => r.status !== 'draft' && Math.abs(r.variance_pct) > CASH_VARIANCE_TOLERANCE)
   const totalExpenses = all.filter((r) => r.status === 'validated').reduce((a, r) => a + r.expenses_total, 0)
-  const canEdit = can(user.role, 'reports.daily.edit')
+  const canEdit = can(user, 'reports.daily.edit')
 
   return (
     <div>
@@ -263,8 +263,8 @@ function ReportDetail({ report: r, onClose, onEdit }: { report: DailyReport; onC
   const validate = useAction(() => api.validateDailyReport(r.id), { tables: ['daily_reports', 'notifications'], success: 'Déclaration validée', onSuccess: onClose })
   const reject = useAction(() => api.rejectDailyReport(r.id, reason), { tables: ['daily_reports', 'notifications'], success: 'Déclaration rejetée', onSuccess: onClose })
   const submit = useAction(() => api.submitDailyReport(r.id), { tables: ['daily_reports', 'notifications'], success: 'Déclaration envoyée', onSuccess: onClose })
-  const canValidate = r.status === 'submitted' && can(user.role, 'reports.daily.validate') && inScope(user, r.store_id)
-  const canEdit = ['draft', 'rejected'].includes(r.status) && can(user.role, 'reports.daily.edit') && inScope(user, r.store_id)
+  const canValidate = r.status === 'submitted' && can(user, 'reports.daily.validate') && inScope(user, r.store_id)
+  const canEdit = ['draft', 'rejected'].includes(r.status) && can(user, 'reports.daily.edit') && inScope(user, r.store_id)
   const author = L.user.get(r.user_id)
   const validator = r.validated_by ? L.user.get(r.validated_by) : null
 

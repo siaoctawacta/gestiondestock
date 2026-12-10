@@ -6,6 +6,7 @@ import {
   Boxes,
   ClipboardCheck,
   History,
+  KeyRound,
   LayoutDashboard,
   Package,
   Receipt,
@@ -57,6 +58,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/stores', label: 'Boutiques', icon: Store, permission: 'stores.view' },
       { to: '/users', label: 'Utilisateurs', icon: Users, permission: 'users.manage' },
+      { to: '/roles', label: 'Rôles et droits', icon: KeyRound, permission: 'roles.manage' },
       { to: '/catalog-settings', label: 'Catégories & fournisseurs', icon: Tags, permission: 'catalog.settings' },
       { to: '/audit', label: 'Journal d’audit', icon: ScrollText, permission: 'audit' },
     ],

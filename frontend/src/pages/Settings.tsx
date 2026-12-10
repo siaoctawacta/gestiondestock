@@ -10,21 +10,8 @@ import { Avatar } from '@/components/common/Avatar'
 import { useAuth } from '@/store/auth'
 import { useAction, useLookups } from '@/hooks/queries'
 import { api, resetDemoData } from '@/data'
-import { can, ROLE_LABELS, type Permission } from '@/lib/permissions'
+import { can, PERMISSION_CATALOG, ROLE_LABELS } from '@/lib/permissions'
 
-const PERMS: [Permission, string][] = [
-  ['pos', 'Encaissement POS'],
-  ['products.edit', 'Gestion du catalogue'],
-  ['inventory.move', 'Entrées de stock'],
-  ['inventory.adjust', 'Ajustements'],
-  ['transfers.create', 'Émission de transferts'],
-  ['reports.daily.edit', 'Saisie des déclarations'],
-  ['reports.daily.validate', 'Validation des déclarations'],
-  ['analytics', 'Rapports & exports'],
-  ['users.manage', 'Gestion des utilisateurs'],
-  ['stores.edit', 'Configuration des boutiques'],
-  ['audit', 'Journal d’audit'],
-]
 
 export default function Settings() {
   const { user, setUser } = useAuth()
@@ -98,16 +85,22 @@ export default function Settings() {
         <CardHeader>
           <div>
             <CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4" /> Mes habilitations</CardTitle>
-            <CardDescription>Dérivées de votre rôle — appliquées côté interface et en base (RLS)</CardDescription>
+            <CardDescription>Droits de votre rôle, avec ceux que le Super Admin vous a ajoutés ou retirés</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {PERMS.map(([p, label]) => (
-            <div key={p} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-              {label}
-              {can(u.role, p) ? <Badge variant="success">Autorisé</Badge> : <Badge variant="neutral">—</Badge>}
-            </div>
-          ))}
+          {PERMISSION_CATALOG.map(({ key, label }) => {
+            const o = u.permission_overrides?.[key]
+            return (
+              <div key={key} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+                <span className="min-w-0">
+                  {label}
+                  {o !== undefined && <span className="ml-1.5 text-xs text-muted-foreground">({o ? 'ajouté' : 'retiré'})</span>}
+                </span>
+                {can(u, key) ? <Badge variant="success">Autorisé</Badge> : <Badge variant="neutral">—</Badge>}
+              </div>
+            )
+          })}
         </CardContent>
       </Card>
       {api.mode === 'demo' && (
