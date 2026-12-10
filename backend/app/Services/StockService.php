@@ -25,6 +25,7 @@ class StockService
         ?string $lot = null,
         ?string $expiry = null,
         ?string $reference = null,
+        ?string $correctionId = null,
     ): void {
         InventoryItem::query()->insertOrIgnore([
             'id' => (string) Str::uuid7(),
@@ -55,6 +56,7 @@ class StockService
             'lot_number' => $lot,
             'expiry_date' => $expiry,
             'reference' => $reference,
+            'correction_id' => $correctionId,
         ]);
 
         $this->alerts($inv, $before, $after);

@@ -12,11 +12,11 @@ class StockTransfer extends Model
 
     const UPDATED_AT = null;
 
-    protected $fillable = ['reference', 'source_store_id', 'dest_store_id', 'status', 'notes', 'created_by', 'received_by', 'received_at'];
+    protected $fillable = ['reference', 'source_store_id', 'dest_store_id', 'status', 'notes', 'created_by', 'received_by', 'received_at', 'edited_at', 'corrected_at', 'corrected_by'];
 
     protected function casts(): array
     {
-        return ['received_at' => 'datetime'];
+        return ['received_at' => 'datetime', 'edited_at' => 'datetime', 'corrected_at' => 'datetime'];
     }
 
     public function items(): HasMany

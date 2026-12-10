@@ -84,6 +84,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/movements', [StockController::class, 'movements']);
     Route::post('/stock/entries', [StockController::class, 'entry']);
     Route::post('/stock/adjustments', [StockController::class, 'adjust']);
+    Route::post('/stock/entries/{id}/correct', [StockController::class, 'correctEntry']);
 
     Route::get('/transfers', [TransferController::class, 'index']);
     Route::post('/transfers', [TransferController::class, 'store']);
