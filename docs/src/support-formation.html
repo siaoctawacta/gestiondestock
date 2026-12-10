@@ -262,7 +262,7 @@ Mettez un produit au panier, appliquez une remise de 20 %, cliquez sur <b>Encais
 </div>
 <div class="box exercise"><span class="t">Exercice 1.4 — Client, points et référence Mobile Money (15 min)</span>
 Connecté en Caissier (<code>caisse.agbalepedo@mmcg.tg</code>) sur le site de formation :<br />
-1. Mettez un produit au panier. Dans <b>Téléphone du client</b>, tapez <code>90 11 22 33</code> : Ama Koffi s'affiche avec son solde. Cliquez sur <b>Utiliser des points</b>, appliquez 100 points, puis encaissez en espèces.<br />
+1. Mettez au panier un produit d'au moins 1 000 XOF. Dans <b>Téléphone du client</b>, tapez <code>90 11 22 33</code> : Ama Koffi s'affiche avec son solde. Cliquez sur <b>Utiliser des points</b>, appliquez 100 points, puis encaissez en espèces.<br />
 2. Nouvelle vente pour un client inconnu : tapez un numéro qui n'existe pas (ex. <code>96 00 00 01</code>), saisissez son nom, cochez <b>Accepte d’être recontacté</b> seulement après lui avoir demandé. Payez en Moov Money avec la référence <code>MP-TEST-001</code>.<br />
 3. Refaites une vente en Moov Money avec la même référence <code>MP-TEST-001</code>.<br />
 <b>Résultat attendu :</b> 1. la ligne « Points utilisés (100) » retire 1 000 XOF ; le ticket indique le client, son téléphone masqué et « Points gagnés : N — solde : M ». 2. « Nouveau client » s'affiche ; la vente est enregistrée et la référence figure sur le ticket. 3. Vente refusée : « Référence déjà utilisée sur le ticket TK-… ».
@@ -437,10 +437,10 @@ Connecté en Super Admin, menu <b>Caisse et paiements</b> : fixez la validation 
 </div>
 <div class="box exercise"><span class="t">Exercice 7.5 — Informations du client et fidélité (15 min)</span>
 Connecté en Super Admin, menu <b>Caisse et paiements</b>, carte <b>Informations saisies à la caisse et fidélité</b> :<br />
-1. Mettez le <b>Nom du client</b> sur Obligatoire en laissant le téléphone Facultatif : lisez le message. Mettez ensuite le <b>Téléphone du client</b> et la <b>Référence Mobile Money</b> sur Obligatoire, fixez la validation d'un responsable à 200 points, enregistrez.<br />
-2. Connectez-vous avec <code>caisse.agbalepedo@mmcg.tg</code> : tentez une vente sans téléphone, puis une vente pour Ama Koffi (<code>90 11 22 33</code>) avec 300 points.<br />
-3. Revenez en Super Admin, <b>Ventes → Clients</b> : ouvrez Ama Koffi, puis Essi Agbo. Sur la fiche d'Ama Koffi, <b>Ajuster</b> : +50 points, motif « geste commercial ».<br />
-<b>Résultat attendu :</b> 1. « Le nom du client ne peut être obligatoire que si le téléphone l’est aussi » ; enregistrement refusé. 2. « Téléphone du client obligatoire » ; pour 300 points, la validation d'un responsable est demandée (<code>resp.agbalepedo@mmcg.tg</code>). 3. Appeler et WhatsApp visibles pour Ama Koffi, absents pour Essi Agbo (pas d'accord) ; solde augmenté de 50 ; l'ajustement et l'utilisation des 300 points figurent au journal d'audit. Remettez ensuite les valeurs de départ (tout Facultatif, 500 points).
+1. Mettez le <b>Nom du client</b> sur Obligatoire en laissant le téléphone Facultatif : lisez le message. Mettez ensuite le <b>Téléphone du client</b> et la <b>Référence Mobile Money</b> sur Obligatoire, fixez la validation d'un responsable à 100 points, enregistrez.<br />
+2. Connectez-vous avec <code>caisse.agbalepedo@mmcg.tg</code> : tentez une vente sans téléphone, puis une vente d'au moins 1 500 XOF pour Kodjo Amouzou (<code>91 23 45 67</code>) avec 150 points.<br />
+3. Revenez en Super Admin, <b>Ventes → Clients</b> : ouvrez Kodjo Amouzou, puis Essi Agbo. Sur la fiche de Kodjo Amouzou, <b>Ajuster</b> : +50 points, motif « geste commercial ».<br />
+<b>Résultat attendu :</b> 1. « Le nom du client ne peut être obligatoire que si le téléphone l’est aussi » ; enregistrement refusé. 2. « Téléphone du client obligatoire » ; pour 150 points, la validation d'un responsable est demandée (<code>resp.agbalepedo@mmcg.tg</code>). 3. Appeler et WhatsApp visibles pour Kodjo Amouzou, absents pour Essi Agbo (pas d'accord) ; solde augmenté de 50 ; l'ajustement et l'utilisation des 150 points figurent au journal d'audit. Remettez ensuite les valeurs de départ (tout Facultatif, 500 points).
 </div>
 <div class="box warn"><span class="t">Points de vigilance</span>
 Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.

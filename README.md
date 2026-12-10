@@ -243,7 +243,7 @@ backend-supabase/              variante Supabase (migrations, RLS, Edge Function
 
 - **Chaque requête est vérifiée par l'API** : jeton Sanctum valide, compte actif, droit du rôle (`app/Support/Permissions.php`) et périmètre de boutiques. Un caissier ou un responsable ne lit et n'écrit que sur sa boutique ; seuls `super_admin` et `stock_manager` ont une vue réseau.
 - **Aucune écriture directe sur les données sensibles** (stock, mouvements, ventes, transferts, déclarations) : tout passe par des services qui contrôlent rôle et boutique.
-- **Totaux de vente recalculés côté serveur** depuis le catalogue. Le client n'envoie que produits et quantités ; une remise au-delà du seuil (15 % à l'origine) exige le mot de passe d'un responsable ; plafond de remise, modes de paiement et opérateurs Mobile Money contrôlés par le serveur.
+- **Totaux de vente recalculés côté serveur** depuis le catalogue. Le client n'envoie que produits et quantités ; une remise au-delà du seuil (15 % à l'origine) exige le mot de passe d'un responsable ; plafond de remise, modes de paiement et opérateurs Mobile Money contrôlés par le serveur ; points de fidélité contrôlés dans la transaction de vente (ligne client verrouillée, solde jamais négatif) et réduction par points distincte de la remise.
 - Mouvements de stock sous transaction avec verrou de ligne (`SELECT … FOR UPDATE`), transferts atomiques, `stock_movements` et `audit_logs` inaltérables.
 - Journal d'audit sur produits, boutiques, utilisateurs, transferts, remises et déclarations.
 - Seul le Super Admin ajoute, modifie ou supprime boutiques et utilisateurs et attribue les rôles.
@@ -260,6 +260,7 @@ backend-supabase/              variante Supabase (migrations, RLS, Edge Function
 | 4 | Catalogue (SKU auto, EAN13, QR code, marge, images) | `/products`, `/catalog-settings` |
 | 5 | Stocks, lots & péremption, ajustements, transferts en 2 étapes, journal | `/inventory`, `/transfers`, `/movements` |
 | 6 | Caisse POS (scan, remises avec validation superviseur au-delà du seuil, espèces/Mobile Money/carte, ticket PDF) ; paramètres de la caisse réglés par le Super Admin (seuil et plafond de remise, modes, opérateurs Mobile Money, exceptions par boutique) | `/pos`, `/sales`, `/sales-settings` |
+| 6 bis | Clients et fidélité : client saisi à la caisse (téléphone, nom, accord pour être recontacté), référence Mobile Money enregistrée et refusée si déjà utilisée pour le même opérateur, points de fidélité utilisés comme réduction (validation d'un responsable au-delà du seuil) ; informations demandées et règles des points réglées par le Super Admin ; fichier clients (liste, fiche, appel et WhatsApp seulement avec accord, export Excel, ajustement de points et effacement des données par le Super Admin). Migration `2026_12_10_000500_customers_loyalty` (`php artisan migrate --force`) ; rien de nouveau en mode Supabase | `/pos`, `/customers`, `/sales-settings` |
 | 7 | Déclarations journalières (écart de caisse, Brouillon → Envoyé → Validé/Rejeté) | `/daily-reports` |
 | 8 | Alertes (rupture, stock faible, arrivage, transfert, déclaration, écart > 2 %), emails à la direction et aux Chefs de Pôle, bilan de fin de journée à 21 h (email avec fichier Excel, WhatsApp) | cloche + `/notifications`, `/daily-summary` |
 | 9 | Tableaux de bord par rôle | `/` |
