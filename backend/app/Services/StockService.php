@@ -8,6 +8,7 @@ use App\Models\StockMovement;
 use App\Models\Store;
 use App\Support\Notify;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 /**
  * Seul point d'écriture des quantités en stock. À appeler dans une transaction :
@@ -26,7 +27,7 @@ class StockService
         ?string $reference = null,
     ): void {
         InventoryItem::query()->insertOrIgnore([
-            'id' => (string) \Illuminate\Support\Str::uuid7(),
+            'id' => (string) Str::uuid7(),
             'store_id' => $storeId,
             'product_id' => $productId,
             'quantity' => 0,

@@ -79,6 +79,19 @@ class WhatsApp
         return $this->call(fn (PendingRequest $http) => $http->asJson()->post($this->url('messages'), $payload), "message {$template}") !== null;
     }
 
+    /** Téléverse un fichier chez Meta (pièce jointe d'un modèle) ; renvoie l'identifiant du média, ou null. */
+    public function uploadMedia(string $path, string $filename, string $mime): ?string
+    {
+        if (! $this->enabled() || $this->tripped || ! is_readable($path)) {
+            return null;
+        }
+        $json = $this->call(fn (PendingRequest $http) => $http->timeout(20)
+            ->attach('file', (string) file_get_contents($path), $filename, ['Content-Type' => $mime])
+            ->post($this->url('media'), ['messaging_product' => 'whatsapp', 'type' => $mime]), "fichier {$filename}");
+
+        return isset($json['id']) ? (string) $json['id'] : null;
+    }
+
     /** Appel à Meta ; renvoie le JSON de la réponse, ou null en cas d'échec (journalisé sans le jeton). */
     protected function call(callable $send, string $what): ?array
     {
