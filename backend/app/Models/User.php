@@ -15,7 +15,7 @@ class User extends Authenticatable
     use HasApiTokens, HasUuids, Notifiable;
 
     protected $fillable = [
-        'first_name', 'last_name', 'email', 'phone', 'password', 'role_id', 'store_id', 'is_active', 'last_login_at', 'deleted_at',
+        'first_name', 'last_name', 'email', 'phone', 'whatsapp_notifications', 'password', 'role_id', 'store_id', 'is_active', 'last_login_at', 'deleted_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -28,6 +28,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'whatsapp_notifications' => 'boolean',
             'last_login_at' => 'datetime',
             'deleted_at' => 'datetime',
         ];

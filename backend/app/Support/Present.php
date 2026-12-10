@@ -37,6 +37,7 @@ final class Present
             'last_name' => $u->last_name,
             'email' => $u->email,
             'phone' => $u->phone,
+            'whatsapp_notifications' => (bool) $u->whatsapp_notifications,
             'role' => $u->role_id,
             'permissions' => Permissions::effective($u),
             'permission_overrides' => (object) Permissions::overrides($u),

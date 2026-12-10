@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StoreController;
 use App\Http\Controllers\Api\TransferController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\WhatsAppController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,6 +52,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::put('/users/{id}/permissions', [PermissionController::class, 'updateUser']);
 
     Route::get('/permissions', [PermissionController::class, 'index']);
+    Route::get('/whatsapp/status', [WhatsAppController::class, 'status']);
+    Route::post('/whatsapp/test', [WhatsAppController::class, 'test'])->middleware('throttle:5,1');
     Route::put('/roles/{role}/permissions', [PermissionController::class, 'updateRole']);
     Route::post('/roles/{role}/permissions/reset', [PermissionController::class, 'resetRole']);
 

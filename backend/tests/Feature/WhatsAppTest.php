@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Store;
 use App\Models\User;
 use App\Notifications\DailySummaryMail;
 use App\Services\DailySummaryExcel;
@@ -14,6 +15,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /** Notifications WhatsApp (API Cloud de Meta). */
@@ -201,5 +203,80 @@ class WhatsAppTest extends TestCase
         $att = ($mail->attachments[0] ?? $mail->rawAttachments[0]);
         $this->assertSame(basename($path), $att['options']['as'] ?? $att['name']);
         @unlink($path);
+    }
+
+    private function user(string $key, string $role, ?string $phone = null, array $extra = []): User
+    {
+        $store = $role === 'super_admin' || $role === 'stock_manager' ? null : Store::orderBy('code')->first();
+
+        return User::create([
+            'first_name' => ucfirst($key), 'last_name' => 'Test', 'email' => "{$key}@test.tg", 'phone' => $phone,
+            'password' => 'motdepasse', 'role_id' => $role, 'store_id' => $store?->id, ...$extra,
+        ]);
+    }
+
+    public function test_migration_opts_in_existing_super_admins_with_phone(): void
+    {
+        $this->seed(DemoCatalogSeeder::class);
+        $boss = $this->user('boss', 'super_admin', '+228 90 00 00 01');
+        $nophone = $this->user('nophone', 'super_admin');
+        $cashier = $this->user('cashier', 'cashier', '90000002');
+        User::query()->update(['whatsapp_notifications' => false]);
+
+        $migration = require database_path('migrations/2026_12_10_000200_add_whatsapp_to_users.php');
+        $migration->optIn();
+
+        $this->assertTrue($boss->fresh()->whatsapp_notifications);
+        $this->assertFalse($nophone->fresh()->whatsapp_notifications);
+        $this->assertFalse($cashier->fresh()->whatsapp_notifications);
+    }
+
+    public function test_only_super_admin_sets_the_whatsapp_flag(): void
+    {
+        $this->seed(DemoCatalogSeeder::class);
+        $admin = $this->user('admin', 'super_admin', '90000001');
+        $storeadmin = $this->user('storeadmin', 'store_admin', '90000003');
+        $target = $this->user('target', 'store_admin', '90000004');
+
+        Sanctum::actingAs($storeadmin);
+        $this->putJson("/api/users/{$target->id}", ['whatsapp_notifications' => true])->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $this->putJson("/api/users/{$target->id}", ['whatsapp_notifications' => true])
+            ->assertOk()->assertJsonPath('whatsapp_notifications', true);
+        $this->assertTrue($target->fresh()->whatsapp_notifications);
+        $this->getJson('/api/auth/me')->assertJsonPath('whatsapp_notifications', false);
+    }
+
+    public function test_status_and_test_routes(): void
+    {
+        $this->seed(DemoCatalogSeeder::class);
+        $admin = $this->user('admin', 'super_admin', '+228 90 00 00 01');
+        $nophone = $this->user('nophone', 'super_admin');
+        $cashier = $this->user('cashier', 'cashier', '90000002');
+
+        Sanctum::actingAs($cashier);
+        $this->getJson('/api/whatsapp/status')->assertForbidden();
+        $this->postJson('/api/whatsapp/test')->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/whatsapp/status')->assertOk()->assertExactJson(['enabled' => false]);
+        $this->postJson('/api/whatsapp/test')->assertStatus(422)->assertJsonPath('message', "WhatsApp n'est pas configuré sur le serveur.");
+
+        $this->configure();
+        $this->getJson('/api/whatsapp/status')->assertExactJson(['enabled' => true]);
+
+        Sanctum::actingAs($nophone);
+        $this->postJson('/api/whatsapp/test')->assertStatus(422)->assertJsonPath('message', "Votre fiche n'a pas de numéro de téléphone valide.");
+
+        Sanctum::actingAs($admin);
+        Http::fake(['graph.facebook.com/*' => Http::sequence()
+            ->push(['error' => ['message' => 'Recipient not in allowed list']], 400)
+            ->push(['messages' => [['id' => 'wamid.1']]])]);
+        $this->postJson('/api/whatsapp/test')->assertStatus(502)->assertJsonPath('message', 'Meta a refusé l’envoi. Détail dans le journal du serveur (storage/logs).');
+        $this->postJson('/api/whatsapp/test')->assertOk()->assertExactJson(['sent_to' => '+22890000001']);
+        Http::assertSent(fn (HttpRequest $r) => ($r->data()['template']['name'] ?? null) === 'hello_world'
+            && $r->data()['template']['language']['code'] === 'en_US'
+            && $r->data()['to'] === '22890000001');
     }
 }
