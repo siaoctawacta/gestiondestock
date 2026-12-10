@@ -29,6 +29,7 @@ Date : 2026-12-10. Suite du lot « Caisse et paiements » (PR #13).
 
 ## Anti-objectifs (échec même si « ça marche »)
 
+- Des points utilisés en grande quantité sans qu'un responsable l'ait validé.
 - Un caissier qui voit l'historique d'achats ou la liste des clients. À la caisse, il ne voit que le nom et le solde de points du client qu'il sert.
 - Un client recontacté sans avoir donné son accord (loi togolaise n° 2019-014 sur les données personnelles).
 - Des points qui peuvent devenir négatifs, ou être utilisés deux fois (deux caisses en même temps).
@@ -97,6 +98,7 @@ Réglages, dans la section **Fidélité** de « Caisse et paiements » :
 | Montant pour gagner 1 point | 1 000 XOF |
 | Valeur d'un point | 10 XOF |
 | Minimum de points pour les utiliser | 100 |
+| Validation d'un responsable au-delà de | 500 points (0 = toujours, vide = jamais) |
 
 - **Gain**
   - Points gagnés = partie entière de (montant réellement payé ÷ montant pour 1 point).
@@ -106,6 +108,13 @@ Réglages, dans la section **Fidélité** de « Caisse et paiements » :
   - Le client doit avoir au moins le minimum ; il ne peut pas utiliser plus que son solde.
   - Réduction = points × valeur d'un point. Elle ne peut pas dépasser le total après remise : le serveur refuse au-delà.
   - La réduction par points **n'est pas une remise**. Elle ne compte ni pour le seuil de validation superviseur ni pour la remise maximale. Elle apparaît sur sa propre ligne (ticket, historique, rapports).
+- **Garde-fou** (choisi par le client)
+  - Au-delà du seuil de points réglé par le Super Admin, l'utilisation doit être validée par un responsable qui a le droit « Autoriser les remises au-delà du seuil » (`discount.approve`).
+  - Même fenêtre et même principe que pour la remise : le responsable saisit lui-même ses identifiants.
+  - Une seule validation couvre la vente, même si la remise et les points dépassent chacun leur seuil.
+  - Le serveur refuse sans validation : « Plus de N points : validation d'un responsable requise ».
+  - Si le caissier a lui-même `discount.approve`, il n'a pas besoin de validation, comme pour la remise.
+  - Chaque utilisation au-delà du seuil est inscrite au journal d'audit, avec le caissier, le responsable et le client.
 - **Calcul du serveur**
   - Total à payer = sous-total − remise − réduction par points.
   - La TVA est calculée sur ce montant, comme pour une remise.
@@ -164,7 +173,7 @@ Nouveaux droits, réglables dans « Rôles et droits » :
   - Index (provider, reference) pour le contrôle des doublons. Le refus est fait par l'application, pas par une contrainte unique : les anciennes lignes sont nulles.
 - Nouvelles clés de `settings` :
   - `fields.customer_phone`, `fields.customer_name`, `fields.mobile_money_reference` ;
-  - `loyalty.enabled`, `loyalty.xof_per_point`, `loyalty.point_value`, `loyalty.min_redeem`.
+  - `loyalty.enabled`, `loyalty.xof_per_point`, `loyalty.point_value`, `loyalty.min_redeem`, `loyalty.supervisor_points` (500, `null` = jamais).
 - `GET /api/sales-settings` les renvoie aussi.
 
 ### API (Laravel)
