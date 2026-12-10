@@ -13,7 +13,15 @@ import type {
   Supplier,
   Transfer,
   PermissionMatrix,
+  PaymentProviderInfo,
+  SalesSettings,
 } from '@/types'
+
+/** PHP renvoie [] pour un objet vide : les exceptions par boutique restent un objet. */
+const normalizeSettings = (s: SalesSettings): SalesSettings => ({
+  ...s,
+  exclusions: Array.isArray(s.exclusions) ? {} : s.exclusions ?? {},
+})
 
 /**
  * Implémentation du contrat DataApi sur l'API REST Laravel (dossier backend/).
@@ -150,6 +158,12 @@ export const laravelApi: DataApi = {
   saveUserPermissions: (id, overrides) => request<Profile>('PUT', `/users/${id}/permissions`, { overrides }),
   getWhatsAppStatus: () => request<{ enabled: boolean }>('GET', '/whatsapp/status'),
   sendWhatsAppTest: () => request<{ sent_to: string }>('POST', '/whatsapp/test'),
+  getSalesSettings: () => request<SalesSettings>('GET', '/sales-settings').then(normalizeSettings),
+  saveSalesSettings: (input) => request<SalesSettings>('PUT', '/sales-settings', input).then(normalizeSettings),
+  addPaymentProvider: (input) => request<PaymentProviderInfo>('POST', '/payment-providers', input),
+  updatePaymentProvider: (code, patch) => request<PaymentProviderInfo>('PUT', `/payment-providers/${encodeURIComponent(code)}`, patch),
+  saveStoreExclusions: (storeId, modes) =>
+    request<SalesSettings>('PUT', `/stores/${storeId}/payment-exclusions`, { modes }).then(normalizeSettings),
   listCategories: () => request<Category[]>('GET', '/categories'),
   saveCategory: (input) =>
     input.id

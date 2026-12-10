@@ -23,13 +23,15 @@ import { ProductThumb } from '@/components/common/ProductThumb'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useCart } from '@/store/cart'
 import { useAuth } from '@/store/auth'
-import { useAction, useCategories, useInventory, useLookups, useProducts, useStores } from '@/hooks/queries'
+import { qk, useAction, useCategories, useInventory, useLookups, useProducts, useSalesSettings, useStores } from '@/hooks/queries'
+import { useQueryClient } from '@tanstack/react-query'
 import { api } from '@/data'
 import { computeSaleTotals, discountFromInput, discountPercent } from '@/data/logic'
-import { can, DISCOUNT_SUPERVISOR_THRESHOLD, storeScope } from '@/lib/permissions'
+import { can, storeScope } from '@/lib/permissions'
+import { activeProviders, allowedModes, DEFAULT_SALES_SETTINGS, discountCheck, pctLabel } from '@/lib/salesSettings'
 import { cn, formatMoney, formatPct } from '@/lib/utils'
 import { generateReceiptPdf } from '@/lib/receipt'
-import type { MobileProvider, Payment, PaymentMethod, Profile, Sale } from '@/types'
+import type { MobileProvider, Payment, PaymentMethod, Profile, Sale, SalesSettings } from '@/types'
 
 function normalize(s: string) {
   return s
@@ -111,8 +113,12 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
       return null
     }
   }, [cart.lines, productMap, discount])
+  const { data: settings = DEFAULT_SALES_SETTINGS } = useSalesSettings()
+  const qc = useQueryClient()
   const pct = discountPercent(subtotal, discount)
-  const needsSupervisor = pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user, 'discount.approve')
+  const rule = discountCheck(settings, pct)
+  const threshold = pctLabel(settings.discount.supervisor_threshold)
+  const needsSupervisor = !rule.overMax && rule.overThreshold && !can(user, 'discount.approve')
   const itemsCount = cart.lines.reduce((a, l) => a + l.quantity, 0)
 
   // Le superviseur ne vaut que pour la remise en cours
@@ -163,6 +169,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
 
   const startPayment = () => {
     if (!cart.lines.length) return
+    if (rule.overMax) return void toast.error(rule.maxMessage)
     if (needsSupervisor && !supervisor) return setSupervisorOpen(true)
     setPayOpen(true)
   }
@@ -331,12 +338,18 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
               className="h-8"
             />
           </div>
+          {rule.overMax && (
+            <p role="alert" className="flex items-center gap-1.5 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-[11px] text-destructive">
+              <ShieldCheck className="size-3.5" />
+              {rule.maxMessage}
+            </p>
+          )}
           {needsSupervisor && (
             <p className={cn('flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px]', supervisor ? 'bg-emerald-500/10 text-emerald-700' : 'bg-amber-500/10 text-amber-700')}>
               <ShieldCheck className="size-3.5" />
               {supervisor
                 ? `Remise autorisée par ${supervisor.first_name} ${supervisor.last_name}`
-                : `Remise > ${DISCOUNT_SUPERVISOR_THRESHOLD} % : validation superviseur requise`}
+                : `Remise > ${threshold} % : validation superviseur requise`}
             </p>
           )}
           <dl className="space-y-1.5 text-sm">
@@ -366,6 +379,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
       </aside>
 
       <SupervisorDialog
+        threshold={threshold}
         open={supervisorOpen}
         onOpenChange={setSupervisorOpen}
         onApproved={(p) => {
@@ -379,14 +393,22 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
           open={payOpen}
           onOpenChange={setPayOpen}
           total={totals.total}
+          settings={settings}
+          storeId={storeId}
           onConfirm={async (payments) => {
-            const sale = await api.createSale({
-              store_id: storeId,
-              items: cart.lines,
-              discount_amount: discount,
-              payments,
-              supervisor_id: supervisor?.id ?? null,
-            })
+            const sale = await api
+              .createSale({
+                store_id: storeId,
+                items: cart.lines,
+                discount_amount: discount,
+                payments,
+                supervisor_id: supervisor?.id ?? null,
+              })
+              .catch((e) => {
+                // Réglages peut-être changés depuis l'ouverture de la caisse : on les relit
+                void qc.invalidateQueries({ queryKey: qk.salesSettings })
+                throw e
+              })
             cart.clear()
             setSupervisor(null)
             setPayOpen(false)
@@ -406,10 +428,12 @@ function SupervisorDialog({
   open,
   onOpenChange,
   onApproved,
+  threshold,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   onApproved: (p: Profile) => void
+  threshold: string
 }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -421,7 +445,7 @@ function SupervisorDialog({
   })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm" title="Validation superviseur" description={`Une remise supérieure à ${DISCOUNT_SUPERVISOR_THRESHOLD} % doit être autorisée par un responsable.`}>
+      <DialogContent size="sm" title="Validation superviseur" description={`Une remise supérieure à ${threshold} % doit être autorisée par un responsable.`}>
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -451,31 +475,37 @@ const METHODS: { key: PaymentMethod; label: string; icon: typeof Banknote }[] = 
   { key: 'mobile_money', label: 'Mobile Money', icon: Smartphone },
   { key: 'card', label: 'Carte', icon: CreditCard },
 ]
-const PROVIDERS: { key: MobileProvider; label: string; cls: string }[] = [
-  { key: 'mixx', label: 'Mixx by Yas', cls: 'bg-yellow-400' },
-  { key: 'moov', label: 'Moov Money', cls: 'bg-blue-600' },
-]
 
 function PaymentDialog({
   open,
   onOpenChange,
   total,
+  settings,
+  storeId,
   onConfirm,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   total: number
+  settings: SalesSettings
+  storeId: string
   onConfirm: (payments: Payment[]) => Promise<void>
 }) {
-  const [method, setMethod] = useState<PaymentMethod>('cash')
-  const [provider, setProvider] = useState<MobileProvider>('mixx')
+  // Modes proposés : réglages du réseau, opérateurs actifs, moins ce que le Super Admin a retiré à la boutique
+  const modes = allowedModes(settings, storeId)
+  const providers = activeProviders(settings).filter((p) => modes.includes(p.code))
+  const methods = METHODS.filter((m) => (m.key === 'mobile_money' ? providers.length > 0 : modes.includes(m.key)))
+  const firstMethod = methods[0]?.key ?? 'cash'
+  const [method, setMethod] = useState<PaymentMethod>(firstMethod)
+  const [provider, setProvider] = useState<MobileProvider>(providers[0]?.code ?? '')
   const [received, setReceived] = useState('')
   const [txRef, setTxRef] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (open) {
-      setMethod('cash')
+      setMethod(firstMethod)
+      setProvider((p) => (providers.some((x) => x.code === p) ? p : providers[0]?.code ?? ''))
       setReceived('')
       setTxRef('')
     }
@@ -486,7 +516,8 @@ function PaymentDialog({
   const quick = [...new Set([total, Math.ceil(total / 1000) * 1000, Math.ceil(total / 5000) * 5000, Math.ceil(total / 10000) * 10000])]
     .filter((v) => v >= total)
     .slice(0, 4)
-  const canPay = method !== 'cash' || receivedNum >= total
+  const available = methods.some((m) => m.key === method)
+  const canPay = available && (method === 'mobile_money' ? !!provider : method !== 'cash' || receivedNum >= total)
 
   const confirm = async () => {
     if (!canPay) return
@@ -515,8 +546,13 @@ function PaymentDialog({
           <p className="text-xs text-muted-foreground">Montant à encaisser</p>
           <p className="mt-1 text-3xl font-semibold tracking-tight tabular">{formatMoney(total)}</p>
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {METHODS.map((m) => (
+        {!methods.length && (
+          <p role="alert" className="mt-4 rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+            Aucun mode de paiement n’est proposé dans cette boutique. Contactez le Super Admin.
+          </p>
+        )}
+        <div className={cn('mt-4 grid gap-2', methods.length === 3 ? 'grid-cols-3' : methods.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+          {methods.map((m) => (
             <button
               key={m.key}
               onClick={() => setMethod(m.key)}
@@ -564,17 +600,17 @@ function PaymentDialog({
           {method === 'mobile_money' && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
-                {PROVIDERS.map((p) => (
+                {providers.map((p) => (
                   <button
-                    key={p.key}
-                    onClick={() => setProvider(p.key)}
+                    key={p.code}
+                    onClick={() => setProvider(p.code)}
                     className={cn(
                       'flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-medium',
-                      provider === p.key ? 'border-primary bg-accent' : 'hover:bg-muted',
+                      provider === p.code ? 'border-primary bg-accent' : 'hover:bg-muted',
                     )}
                   >
-                    <span className={cn('size-2.5 rounded-full', p.cls)} />
-                    {p.label}
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+                    {p.name}
                   </button>
                 ))}
               </div>
@@ -606,6 +642,7 @@ function PaymentDialog({
 function ReceiptDialog({ sale, onClose }: { sale: Sale | null; onClose: () => void }) {
   const L = useLookups()
   const user = useAuth((s) => s.user)
+  const { data: settings } = useSalesSettings()
   if (!sale) return null
   const store = L.store.get(sale.store_id)
   const pay = sale.payments[0]
@@ -640,7 +677,7 @@ function ReceiptDialog({ sale, onClose }: { sale: Sale | null; onClose: () => vo
           )}
         </div>
         <DialogFooter className="sm:justify-between">
-          <Button variant="outline" onClick={() => generateReceiptPdf(sale, store, user ?? undefined)}>
+          <Button variant="outline" onClick={() => generateReceiptPdf(sale, store, user ?? undefined, true, settings)}>
             <Printer /> Imprimer le ticket
           </Button>
           <Button onClick={onClose}>Nouvelle vente</Button>

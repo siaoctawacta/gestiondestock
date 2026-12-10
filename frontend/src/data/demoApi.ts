@@ -6,7 +6,6 @@ import {
   can,
   CASH_VARIANCE_TOLERANCE,
   defaultRoleMatrix,
-  DISCOUNT_SUPERVISOR_THRESHOLD,
   effectivePermissions,
   inScope,
   normalizeOverrides,
@@ -29,6 +28,16 @@ import type {
   Transfer,
 } from '@/types'
 import { uid } from '@/lib/utils'
+import {
+  activeProviders,
+  allowedModes,
+  assertPayment,
+  DEFAULT_SALES_SETTINGS,
+  discountCheck,
+  pctLabel,
+  providerCode,
+  RESERVED_MODE_CODES,
+} from '@/lib/salesSettings'
 import { buildDailySummary, summaryHeadline } from '@/lib/dailySummary'
 
 const DB_KEY = 'mmcg-demo-db'
@@ -45,6 +54,14 @@ function load(): DemoDb {
     const raw = localStorage.getItem(DB_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
+      // Version 8 : mêmes données, sans paramètres de caisse → on les ajoute sans rien perdre.
+      if (parsed.version === 8) {
+        parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
+        parsed.version = DB_VERSION
+        cache = parsed
+        persist()
+        return cache
+      }
       if (parsed.version === DB_VERSION) return (cache = parsed)
     }
   } catch {
@@ -69,6 +86,11 @@ function commit(...tables: string[]) {
     listeners.forEach((l) => l(t))
     channel?.postMessage(t)
   })
+}
+
+/** Relit les données enregistrées (tests). */
+export function reloadDemoData() {
+  cache = null
 }
 
 export function resetDemoData() {
@@ -167,6 +189,21 @@ function activeSuperAdmins(db: DemoDb) {
 function requireStore(user: Profile, storeId: string) {
   if (!inScope(user, storeId)) throw new Error('Cette boutique est hors de votre périmètre (RLS).')
 }
+
+/** Applique un changement de paramètres de caisse ; annulé si une boutique (ouverte ou fermée) n'a plus aucun mode de paiement. */
+function writeSalesSettings(change: (db: DemoDb) => void) {
+  const db = load()
+  const before = structuredClone(db.sales_settings)
+  change(db)
+  const orphan = db.stores.filter((s) => !s.deleted_at).sort((a, b) => a.name.localeCompare(b.name))
+    .find((s) => !allowedModes(db.sales_settings, s.id).length)
+  if (orphan) {
+    db.sales_settings = before
+    throw new Error(`La boutique ${orphan.name} n'aurait plus aucun mode de paiement`)
+  }
+}
+
+const HEX = /^#[0-9a-fA-F]{6}$/
 
 function audit(action: string, entity: string, entity_id: string | null, details: string) {
   const db = load()
@@ -506,6 +543,79 @@ export const demoApi: DataApi = {
     throw new Error('Non disponible en mode démo : WhatsApp fonctionne avec le serveur Laravel une fois Meta configuré.')
   },
 
+  /* ---------------- Paramètres de la caisse ---------------- */
+  async getSalesSettings() {
+    me()
+    return delay(clone(load().sales_settings), 40)
+  },
+  async saveSalesSettings(input) {
+    guard(me(), 'settings.manage')
+    const { supervisor_threshold: t, max } = input
+    if (!(max >= 0 && max <= 100)) throw new Error('La remise maximale doit être comprise entre 0 et 100 %.')
+    if (!(t >= 0 && t <= max)) throw new Error('Le seuil de validation doit être compris entre 0 et la remise maximale.')
+    writeSalesSettings((db) => {
+      db.sales_settings.discount = { supervisor_threshold: t, max }
+      db.sales_settings.methods = { cash: input.cash, card: input.card }
+    })
+    audit('UPDATE', 'settings', null,
+      `Caisse : validation superviseur au-delà de ${pctLabel(t)} %, remise maximale ${pctLabel(max)} %, Espèces ${input.cash ? 'oui' : 'non'}, Carte ${input.card ? 'oui' : 'non'}`)
+    commit('sales_settings', 'audit_logs')
+    return delay(clone(load().sales_settings))
+  },
+  async addPaymentProvider(input) {
+    guard(me(), 'settings.manage')
+    const name = input.name.trim()
+    if (name.length < 2 || name.length > 50) throw new Error('Le nom doit compter de 2 à 50 caractères.')
+    if (!HEX.test(input.color)) throw new Error('Couleur invalide (format #rrggbb).')
+    const code = providerCode(name)
+    if (!code || RESERVED_MODE_CODES.includes(code)) throw new Error('Ce nom est réservé : choisissez-en un autre.')
+    const db = load()
+    const existing = db.sales_settings.providers.find((p) => p.code === code || providerCode(p.name) === code)
+    if (existing && !existing.is_active) throw new Error(`L'opérateur ${existing.name} existe déjà, archivé : réactivez-le.`)
+    if (existing) throw new Error(`L'opérateur ${existing.name} existe déjà.`)
+    const provider = { code, name, color: input.color.toLowerCase(), is_active: true, sort: Math.max(-1, ...db.sales_settings.providers.map((p) => p.sort)) + 1 }
+    db.sales_settings.providers.push(provider)
+    audit('INSERT', 'payment_providers', code, `Opérateur Mobile Money ajouté : ${name}`)
+    commit('sales_settings', 'audit_logs')
+    return delay(clone(provider))
+  },
+  async updatePaymentProvider(code, patch) {
+    guard(me(), 'settings.manage')
+    if (patch.name !== undefined && (patch.name.trim().length < 2 || patch.name.trim().length > 50))
+      throw new Error('Le nom doit compter de 2 à 50 caractères.')
+    if (patch.color !== undefined && !HEX.test(patch.color)) throw new Error('Couleur invalide (format #rrggbb).')
+    const db = load()
+    if (!db.sales_settings.providers.some((p) => p.code === code)) throw new Error('Opérateur introuvable.')
+    writeSalesSettings((d) => {
+      const p = d.sales_settings.providers.find((x) => x.code === code)!
+      Object.assign(p, patch, patch.name !== undefined ? { name: patch.name.trim() } : {}, patch.color ? { color: patch.color.toLowerCase() } : {})
+    })
+    const p = load().sales_settings.providers.find((x) => x.code === code)!
+    const what = patch.is_active === false ? 'archivé' : patch.is_active === true ? 'réactivé' : 'modifié'
+    audit('UPDATE', 'payment_providers', code, `Opérateur Mobile Money ${what} : ${p.name}`)
+    commit('sales_settings', 'audit_logs')
+    return delay(clone(p))
+  },
+  async saveStoreExclusions(storeId, modes) {
+    guard(me(), 'settings.manage')
+    const db = load()
+    const store = db.stores.find((s) => s.id === storeId)
+    if (!store) throw new Error('Boutique introuvable.')
+    const known = ['cash', 'card', ...db.sales_settings.providers.map((p) => p.code)]
+    const list = [...new Set(modes)]
+    if (list.some((m) => !known.includes(m))) throw new Error('Mode de paiement inconnu.')
+    const rank = [...activeProviders(db.sales_settings), ...db.sales_settings.providers.filter((p) => !p.is_active)].map((p) => p.code).concat('cash', 'card')
+    list.sort((a, b) => rank.indexOf(a) - rank.indexOf(b))
+    writeSalesSettings((d) => {
+      if (list.length) d.sales_settings.exclusions[storeId] = list
+      else delete d.sales_settings.exclusions[storeId]
+    })
+    audit('UPDATE', 'store_payment_exclusions', storeId,
+      list.length ? `Modes retirés à ${store.name} : ${list.join(', ')}` : `Tous les modes de paiement proposés à ${store.name}`)
+    commit('sales_settings', 'audit_logs')
+    return delay(clone(load().sales_settings))
+  },
+
   /* ---------------- Référentiels ---------------- */
   async listCategories() {
     return delay(clone(load().categories))
@@ -760,13 +870,14 @@ export const demoApi: DataApi = {
     const map = new Map(db.products.map((p) => [p.id, p]))
     const t = computeSaleTotals(input.items, map, input.discount_amount)
     if (!t.items.length) throw new Error('Le panier est vide.')
-    if (input.payments.some((p) => p.method === 'mobile_money' && p.provider && !['mixx', 'moov'].includes(p.provider)))
-      throw new Error('Opérateur Mobile Money non reconnu : Mixx by Yas ou Moov Money.')
     const pct = discountPercent(t.subtotal, t.discount_amount)
-    if (pct > DISCOUNT_SUPERVISOR_THRESHOLD && !can(user, 'discount.approve')) {
+    const rule = discountCheck(db.sales_settings, pct)
+    if (rule.overMax) throw new Error(rule.maxMessage)
+    if (rule.overThreshold && !can(user, 'discount.approve')) {
       const sup = db.users.find((u) => u.id === input.supervisor_id)
-      if (!sup || !can(sup, 'discount.approve')) throw new Error('Remise > 15 % : validation superviseur requise.')
+      if (!sup || !can(sup, 'discount.approve')) throw new Error(rule.supervisorMessage)
     }
+    input.payments.forEach((p) => assertPayment(db.sales_settings, input.store_id, p))
     const paid = input.payments.reduce((a, p) => a + p.amount, 0)
     if (Math.round(paid) !== Math.round(t.total)) throw new Error('Le montant réglé ne correspond pas au total.')
     const snapshot = structuredClone(db)
@@ -786,7 +897,7 @@ export const demoApi: DataApi = {
       throw e
     }
     db.sales.unshift(sale)
-    if (pct > DISCOUNT_SUPERVISOR_THRESHOLD)
+    if (rule.overThreshold)
       audit('DISCOUNT', 'sales', sale.id, `Remise de ${pct.toFixed(1)} % sur ${sale.reference}`)
     commit('sales', 'inventory', 'movements', 'notifications', 'audit_logs')
     return delay(clone(sale), 150)

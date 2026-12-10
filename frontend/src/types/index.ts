@@ -136,8 +136,33 @@ export interface Transfer {
 }
 
 export type PaymentMethod = 'cash' | 'mobile_money' | 'card'
-/** Opérateurs Mobile Money du Togo. wave, orange_money et mtn : anciennes ventes uniquement. */
-export type MobileProvider = 'mixx' | 'moov' | 'wave' | 'orange_money' | 'mtn'
+/** Code d'un opérateur Mobile Money (mixx, moov, ou un opérateur ajouté par le Super Admin). */
+export type MobileProvider = string
+
+/** Opérateur Mobile Money géré par le Super Admin (jamais supprimé : archivé). */
+export interface PaymentProviderInfo {
+  code: string
+  name: string
+  color: string
+  is_active: boolean
+  sort: number
+}
+
+/** Paramètres de la caisse (lisibles par tous, modifiables par le Super Admin). */
+export interface SalesSettings {
+  discount: { supervisor_threshold: number; max: number }
+  methods: { cash: boolean; card: boolean }
+  providers: PaymentProviderInfo[]
+  /** Modes retirés par boutique : 'cash', 'card' ou code d'opérateur. */
+  exclusions: Record<string, string[]>
+}
+
+export interface SalesSettingsInput {
+  supervisor_threshold: number
+  max: number
+  cash: boolean
+  card: boolean
+}
 
 export interface Payment {
   method: PaymentMethod

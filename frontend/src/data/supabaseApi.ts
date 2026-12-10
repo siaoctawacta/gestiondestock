@@ -7,8 +7,12 @@ import type {
   Profile,
   Sale,
   Transfer,
+  PaymentProviderInfo,
+  SalesSettings,
 } from '@/types'
+import { DEFAULT_SALES_SETTINGS } from '@/lib/salesSettings'
 
+const SETTINGS_LARAVEL_ONLY = 'Les paramètres de la caisse ne sont modifiables qu’avec l’API Laravel.'
 const UNSUPPORTED_RIGHTS = 'Le réglage des droits n’est disponible qu’avec l’API Laravel.'
 
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -201,6 +205,21 @@ export const supabaseApi: DataApi = {
   },
   async sendWhatsAppTest(): Promise<{ sent_to: string }> {
     throw new Error('WhatsApp n’est disponible qu’avec l’API Laravel.')
+  },
+  async getSalesSettings() {
+    return structuredClone(DEFAULT_SALES_SETTINGS)
+  },
+  async saveSalesSettings(): Promise<SalesSettings> {
+    throw new Error(SETTINGS_LARAVEL_ONLY)
+  },
+  async addPaymentProvider(): Promise<PaymentProviderInfo> {
+    throw new Error(SETTINGS_LARAVEL_ONLY)
+  },
+  async updatePaymentProvider(): Promise<PaymentProviderInfo> {
+    throw new Error(SETTINGS_LARAVEL_ONLY)
+  },
+  async saveStoreExclusions(): Promise<SalesSettings> {
+    throw new Error(SETTINGS_LARAVEL_ONLY)
   },
   async deleteUser(id) {
     await fnCall('admin-users', { id, delete: true })

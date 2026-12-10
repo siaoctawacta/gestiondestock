@@ -42,6 +42,7 @@ export type Permission =
   | 'audit'
   | 'discount.approve'
   | 'roles.manage'
+  | 'settings.manage'
 
 const ALL: Role[] = ROLES
 
@@ -70,6 +71,7 @@ export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   audit: ['super_admin'],
   'discount.approve': ['super_admin', 'store_admin', 'store_manager'],
   'roles.manage': ['super_admin'],
+  'settings.manage': ['super_admin'],
 }
 
 export interface PermissionInfo {
@@ -83,7 +85,7 @@ export interface PermissionInfo {
 }
 
 /** Droits réservés au Super Admin (identique à Permissions::RESERVED côté API). */
-export const RESERVED: Permission[] = ['users.manage', 'stores.edit', 'audit', 'roles.manage']
+export const RESERVED: Permission[] = ['users.manage', 'stores.edit', 'audit', 'roles.manage', 'settings.manage']
 /** Droits accordés à tous les rôles. */
 export const ALWAYS: Permission[] = ['dashboard', 'products.view']
 
@@ -92,7 +94,7 @@ const LABELS: [Permission, string, string][] = [
   ['analytics', 'Rapports, bilan du jour et exports', 'Pilotage'],
   ['pos', 'Caisse : encaisser', 'Ventes'],
   ['sales.view', 'Historique des ventes', 'Ventes'],
-  ['discount.approve', 'Autoriser les remises de plus de 15 %', 'Ventes'],
+  ['discount.approve', 'Autoriser les remises au-delà du seuil', 'Ventes'],
   ['products.view', 'Catalogue : consulter', 'Catalogue'],
   ['products.edit', 'Catalogue : créer et modifier', 'Catalogue'],
   ['catalog.settings', 'Catégories et fournisseurs', 'Catalogue'],
@@ -111,6 +113,7 @@ const LABELS: [Permission, string, string][] = [
   ['users.manage', 'Utilisateurs : créer, modifier, supprimer', 'Administration'],
   ['audit', 'Journal d’audit', 'Administration'],
   ['roles.manage', 'Rôles et droits', 'Administration'],
+  ['settings.manage', 'Paramètres de la caisse', 'Administration'],
 ]
 
 /** Catalogue des droits, dans l'ordre d'affichage (mêmes libellés que l'API). */
@@ -174,8 +177,6 @@ export function assignableRoles(role: Role): Role[] {
   return role === 'super_admin' ? ROLES : []
 }
 
-/** Seuil de remise au-delà duquel une validation superviseur est requise. */
-export const DISCOUNT_SUPERVISOR_THRESHOLD = 15
 /** Tolérance d'écart de caisse (en %). */
 export const CASH_VARIANCE_TOLERANCE = 2
 

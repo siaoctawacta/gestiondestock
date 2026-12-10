@@ -243,7 +243,7 @@ backend-supabase/              variante Supabase (migrations, RLS, Edge Function
 
 - **Chaque requête est vérifiée par l'API** : jeton Sanctum valide, compte actif, droit du rôle (`app/Support/Permissions.php`) et périmètre de boutiques. Un caissier ou un responsable ne lit et n'écrit que sur sa boutique ; seuls `super_admin` et `stock_manager` ont une vue réseau.
 - **Aucune écriture directe sur les données sensibles** (stock, mouvements, ventes, transferts, déclarations) : tout passe par des services qui contrôlent rôle et boutique.
-- **Totaux de vente recalculés côté serveur** depuis le catalogue. Le client n'envoie que produits et quantités ; une remise > 15 % exige le mot de passe d'un responsable.
+- **Totaux de vente recalculés côté serveur** depuis le catalogue. Le client n'envoie que produits et quantités ; une remise au-delà du seuil (15 % à l'origine) exige le mot de passe d'un responsable ; plafond de remise, modes de paiement et opérateurs Mobile Money contrôlés par le serveur.
 - Mouvements de stock sous transaction avec verrou de ligne (`SELECT … FOR UPDATE`), transferts atomiques, `stock_movements` et `audit_logs` inaltérables.
 - Journal d'audit sur produits, boutiques, utilisateurs, transferts, remises et déclarations.
 - Seul le Super Admin ajoute, modifie ou supprime boutiques et utilisateurs et attribue les rôles.
@@ -259,7 +259,7 @@ backend-supabase/              variante Supabase (migrations, RLS, Edge Function
 | 3 | Réseau de boutiques (ajout, modification, suppression) — **Super Admin uniquement** | `/stores` |
 | 4 | Catalogue (SKU auto, EAN13, QR code, marge, images) | `/products`, `/catalog-settings` |
 | 5 | Stocks, lots & péremption, ajustements, transferts en 2 étapes, journal | `/inventory`, `/transfers`, `/movements` |
-| 6 | Caisse POS (scan, remises avec validation superviseur > 15 %, espèces/Mobile Money/carte, ticket PDF) | `/pos`, `/sales` |
+| 6 | Caisse POS (scan, remises avec validation superviseur au-delà du seuil, espèces/Mobile Money/carte, ticket PDF) ; paramètres de la caisse réglés par le Super Admin (seuil et plafond de remise, modes, opérateurs Mobile Money, exceptions par boutique) | `/pos`, `/sales`, `/sales-settings` |
 | 7 | Déclarations journalières (écart de caisse, Brouillon → Envoyé → Validé/Rejeté) | `/daily-reports` |
 | 8 | Alertes (rupture, stock faible, arrivage, transfert, déclaration, écart > 2 %), emails à la direction et aux Chefs de Pôle, bilan de fin de journée à 21 h (email avec fichier Excel, WhatsApp) | cloche + `/notifications`, `/daily-summary` |
 | 9 | Tableaux de bord par rôle | `/` |

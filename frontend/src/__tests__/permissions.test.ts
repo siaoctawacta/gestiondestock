@@ -23,7 +23,7 @@ describe('droits effectifs', () => {
   it('le catalogue couvre tous les droits, roles.manage réservé au Super Admin', () => {
     expect(PERMISSION_CATALOG.map((p) => p.key).sort()).toEqual(Object.keys(DEFAULT_MATRIX).sort())
     expect(DEFAULT_MATRIX['roles.manage']).toEqual(['super_admin'])
-    expect(RESERVED).toEqual(['users.manage', 'stores.edit', 'audit', 'roles.manage'])
+    expect(RESERVED).toEqual(['users.manage', 'stores.edit', 'audit', 'roles.manage', 'settings.manage'])
     expect(ALWAYS).toEqual(['dashboard', 'products.view'])
   })
 

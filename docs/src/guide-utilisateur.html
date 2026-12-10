@@ -83,7 +83,7 @@
     <tr><td>Réceptionner un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Saisir une déclaration</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Valider une déclaration</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
-    <tr><td>Autoriser une remise &gt; 15 %</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>Autoriser une remise au-delà du seuil (15 % par défaut)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Rapports et exports</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Boutiques, utilisateurs, rôles</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Journal d'audit</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
@@ -178,8 +178,9 @@ Si la page est fermée ou rechargée par erreur, le panier en cours est retrouv�
 
 <h2>Appliquer une remise</h2>
 <p>Sous le panier, choisissez <b>%</b> (pourcentage) ou <b>XOF</b> (montant), puis saisissez la remise. Le total, la TVA incluse et le montant de la remise se recalculent aussitôt.</p>
-<div class="box warn"><span class="t">Remise de plus de 15 %</span>
-Pour un caissier, une remise supérieure à 15 % doit être autorisée par un <b>superviseur</b> (Responsable Boutique, Admin Boutique ou Super Admin). Au moment d'encaisser, une fenêtre demande l'email et le mot de passe du superviseur, saisis par lui-même. La remise et le nom du superviseur sont enregistrés dans le journal d'audit.
+<div class="box warn"><span class="t">Remise au-delà du seuil</span>
+Pour un caissier, une remise supérieure au <b>seuil</b> (15 % à l'origine) doit être autorisée par un <b>superviseur</b> (Responsable Boutique, Admin Boutique ou Super Admin). Au moment d'encaisser, une fenêtre demande l'email et le mot de passe du superviseur, saisis par lui-même. La remise et le nom du superviseur sont enregistrés dans le journal d'audit.<br />
+Si le Super Admin a fixé une <b>remise maximale</b>, la caisse l'affiche en rouge sous le panier quand elle est dépassée et refuse d'encaisser, même avec un superviseur.
 </div>
 
 <h2>Encaisser</h2>
@@ -192,10 +193,11 @@ Pour un caissier, une remise supérieure à 15 % doit être autorisée par un <b
   <thead><tr><th style="width:22%">Mode</th><th>Ce qu'il faut faire</th></tr></thead>
   <tbody>
     <tr><td><b>Espèces</b></td><td>Saisissez le montant remis par le client, ou touchez un des montants proposés. La <b>monnaie à rendre</b> s'affiche. Le bouton de validation reste inactif tant que le montant reçu est insuffisant.</td></tr>
-    <tr><td><b>Mobile Money</b></td><td>Choisissez l'opérateur (Mixx by Yas, Moov Money). <b>Attendez la confirmation du paiement</b> sur le téléphone ou le terminal marchand avant de valider.</td></tr>
+    <tr><td><b>Mobile Money</b></td><td>Choisissez l'opérateur (à l'origine Mixx by Yas et Moov Money ; la liste est tenue par le Super Admin). <b>Attendez la confirmation du paiement</b> sur le téléphone ou le terminal marchand avant de valider.</td></tr>
     <tr><td><b>Carte</b></td><td>Faites payer sur le terminal de paiement (TPE), puis validez une fois le paiement accepté.</td></tr>
   </tbody>
 </table>
+<p>Seuls les modes de paiement proposés dans votre boutique apparaissent (chapitre 10, « Caisse et paiements »).</p>
 <p>Cliquez sur <b>Valider la vente</b> : le stock de la boutique diminue immédiatement.</p>
 
 <h2>Remettre le ticket</h2>
@@ -521,8 +523,22 @@ Vous ne pouvez ni désactiver ni supprimer votre propre compte, et l'application
 Le Super Admin a toujours tous les droits. Gérer les comptes, modifier les boutiques, lire le journal d'audit et régler les droits restent réservés au Super Admin ; le tableau de bord et le catalogue en lecture restent ouverts à tous. Une personne reste limitée aux boutiques de sa fiche, même avec des droits ajoutés. Si vous changez son rôle, ses droits individuels sont effacés, sauf si vous cochez <b>Conserver les droits individuels</b>.
 </div>
 
+<h2>Caisse et paiements</h2>
+<p>Menu <b>Administration → Caisse et paiements</b>, réservé au Super Admin. Les réglages valent pour toutes les caisses dès l'enregistrement, et sont inscrits au journal d'audit.</p>
+<table>
+  <thead><tr><th style="width:26%">Section</th><th>Ce qu'on y règle</th></tr></thead>
+  <tbody>
+    <tr><td><b>Remises et modes de paiement</b></td><td><b>Validation superviseur au-delà de</b> : le pourcentage à partir duquel un responsable doit autoriser la remise (15 % à l'origine). <b>Remise maximale</b> : la remise que personne ne peut dépasser, Super Admin compris (100 % = pas de plafond). Le seuil ne peut pas dépasser la remise maximale. Les cases <b>Espèces</b> et <b>Carte bancaire</b> retirent un mode de tout le réseau. Bouton <b>Enregistrer les remises et modes</b>.</td></tr>
+    <tr><td><b>Opérateurs Mobile Money</b></td><td><b>Ajouter un opérateur</b> : un nom (ex. Flooz) et une couleur de bouton ; son code est tiré du nom et ne change plus. Les flèches fixent l'ordre en caisse, le crayon renomme ou change la couleur, <b>Archiver</b> retire l'opérateur de la caisse. Un opérateur n'est jamais supprimé : les anciennes ventes gardent son nom. Les archivés (Wave, Orange Money, MTN MoMo à l'origine) se <b>réactivent</b> d'un clic ; si vous tapez le nom d'un opérateur archivé, l'application propose de le réactiver.</td></tr>
+    <tr><td><b>Par boutique</b></td><td>Une ligne par boutique, une case par mode. Décochez pour retirer un mode à une seule boutique (ex. pas de carte à Agbalépédo faute de terminal). La pastille indique combien de modes sont retirés.</td></tr>
+  </tbody>
+</table>
+<div class="box info"><span class="t">Toujours un moyen de payer</span>
+Chaque boutique, y compris une boutique fermée (marquée « fermée »), garde au moins un mode de paiement : la dernière case d'une boutique ne se décoche pas, et un réglage qui laisserait une boutique sans mode est refusé avec son nom.
+</div>
+
 <h2>Le journal d'audit</h2>
-<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises de plus de 15 %, validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
+<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
 
 <!-- ===================================================== 11 -->
 <span class="chapter-no">Chapitre 11</span>

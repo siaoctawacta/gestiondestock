@@ -8,6 +8,7 @@ import type {
   Product,
   Profile,
   Sale,
+  SalesSettings,
   StockMovement,
   Store,
   Supplier,
@@ -15,6 +16,7 @@ import type {
 } from '@/types'
 import { computeSaleTotals, computeVariance, ean13 } from './logic'
 import { defaultRoleMatrix, type Overrides, type RoleMatrix } from '@/lib/permissions'
+import { DEFAULT_SALES_SETTINGS } from '@/lib/salesSettings'
 
 export interface DemoDb {
   version: number
@@ -34,10 +36,12 @@ export interface DemoDb {
   role_permissions: RoleMatrix
   /** Droits ajoutés (true) ou retirés (false) par utilisateur. */
   user_permissions: Record<string, Overrides>
+  /** Paramètres de la caisse (remises, modes de paiement, opérateurs, exceptions par boutique). */
+  sales_settings: SalesSettings
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 8
+export const DB_VERSION = 9
 
 function rng(seed: number) {
   return () => {
@@ -510,5 +514,6 @@ export function buildSeed(): DemoDb {
     audit_logs,
     role_permissions: defaultRoleMatrix(),
     user_permissions: {},
+    sales_settings: structuredClone(DEFAULT_SALES_SETTINGS),
   }
 }

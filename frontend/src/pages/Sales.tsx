@@ -10,8 +10,9 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { DataTable } from '@/components/common/DataTable'
 import { StatCard } from '@/components/common/StatCard'
 import { ExportMenu } from '@/components/common/ExportMenu'
-import { PAYMENT_LABELS, PROVIDER_LABELS } from '@/components/common/badges'
-import { useLookups, useSales } from '@/hooks/queries'
+import { PAYMENT_LABELS } from '@/components/common/badges'
+import { providerLabel } from '@/lib/salesSettings'
+import { useLookups, useSales, useSalesSettings } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { summarize } from '@/lib/analytics'
 import { exportExcel, exportPdf, pdfMoney } from '@/lib/export'
@@ -27,6 +28,7 @@ export default function Sales() {
   const [method, setMethod] = useState('')
   const [selected, setSelected] = useState<Sale | null>(null)
   const L = useLookups()
+  const { data: settings } = useSalesSettings()
   const q = useSales({ from, to, store_id: activeStoreId ?? undefined })
   const sales = useMemo(
     () => (q.data ?? []).filter((s) => !method || s.payments.some((p) => p.method === method)),
@@ -143,7 +145,7 @@ export default function Sales() {
               header: 'Paiement',
               cell: (s) => (
                 <Badge variant="neutral">
-                  {s.payments.map((p) => (p.provider ? PROVIDER_LABELS[p.provider] : PAYMENT_LABELS[p.method])).join(' + ')}
+                  {s.payments.map((p) => (p.provider ? providerLabel(p.provider, settings) : PAYMENT_LABELS[p.method])).join(' + ')}
                 </Badge>
               ),
             },
@@ -202,7 +204,7 @@ export default function Sales() {
                 <div key={i} className="flex justify-between text-xs text-muted-foreground">
                   <dt>
                     {PAYMENT_LABELS[p.method]}
-                    {p.provider && ` · ${PROVIDER_LABELS[p.provider]}`}
+                    {p.provider && ` · ${providerLabel(p.provider, settings)}`}
                   </dt>
                   <dd className="tabular">
                     {p.amount_received !== null ? `Reçu ${formatMoney(p.amount_received)} · Rendu ${formatMoney(p.change_given ?? 0)}` : formatMoney(p.amount)}
@@ -215,7 +217,7 @@ export default function Sales() {
               className="mt-5 w-full"
               onClick={() => {
                 const u = L.user.get(selected.cashier_id) ?? (selected.cashier_id === user.id ? user : undefined)
-                void generateReceiptPdf(selected, L.store.get(selected.store_id), u)
+                void generateReceiptPdf(selected, L.store.get(selected.store_id), u, true, settings)
               }}
             >
               <Printer /> Réimprimer le ticket

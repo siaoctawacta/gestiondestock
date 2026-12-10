@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   History,
   KeyRound,
+  WalletCards,
   LayoutDashboard,
   Package,
   Receipt,
@@ -25,6 +26,8 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   permission: Permission
+  /** Masqué pour ce mode de données (page réservée à l'API Laravel et à la démo). */
+  hiddenIn?: 'supabase'
 }
 
 export const NAV: { title: string; items: NavItem[] }[] = [
@@ -59,6 +62,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
       { to: '/stores', label: 'Boutiques', icon: Store, permission: 'stores.view' },
       { to: '/users', label: 'Utilisateurs', icon: Users, permission: 'users.manage' },
       { to: '/roles', label: 'Rôles et droits', icon: KeyRound, permission: 'roles.manage' },
+      { to: '/sales-settings', label: 'Caisse et paiements', icon: WalletCards, permission: 'settings.manage', hiddenIn: 'supabase' },
       { to: '/catalog-settings', label: 'Catégories & fournisseurs', icon: Tags, permission: 'catalog.settings' },
       { to: '/audit', label: 'Journal d’audit', icon: ScrollText, permission: 'audit' },
     ],
