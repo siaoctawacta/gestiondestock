@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Lock, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/input'
@@ -10,6 +10,7 @@ import {
   PERMISSION_CATALOG,
   ROLE_LABELS,
   ROLES,
+  withRequiredViews,
   type Overrides,
   type Permission,
 } from '@/lib/permissions'
@@ -21,15 +22,27 @@ const GROUPS = [...new Set(PERMISSION_CATALOG.map((p) => p.group))]
 
 /**
  * Droits individuels d'une personne : chaque droit est hérité du rôle, ajouté ou retiré.
- * Enregistrés séparément du reste de la fiche.
+ * Enregistrés avec le bouton dédié, ou avec le bouton « Enregistrer » de la fiche
+ * (la fiche reçoit les changements en attente via `onChange`).
  */
-export function UserPermissions({ user, onSaved }: { user: Profile; onSaved?: (u: Profile) => void }) {
+export function UserPermissions({
+  user,
+  onSaved,
+  onChange,
+}: {
+  user: Profile
+  onSaved?: (u: Profile) => void
+  onChange?: (pending: Overrides | null) => void
+}) {
   const q = usePermissionMatrix()
   const [overrides, setOverrides] = useState<Overrides>({ ...(user.permission_overrides ?? {}) })
   const matrix = q.data?.matrix
   const rolePerms = matrix?.[user.role] ?? []
   const normalized = useMemo(() => (matrix ? normalizeOverrides(user.role, matrix, overrides) : {}), [matrix, user.role, overrides])
   const dirty = JSON.stringify(normalized) !== JSON.stringify(normalizeOverrides(user.role, matrix ?? ({} as never), user.permission_overrides ?? {}))
+  useEffect(() => {
+    onChange?.(matrix && dirty ? normalized : null)
+  }, [matrix, dirty, normalized, onChange])
   const save = useAction(() => api.saveUserPermissions(user.id, normalized), {
     tables: ['users', 'audit_logs'],
     success: 'Droits individuels enregistrés',
@@ -48,7 +61,7 @@ export function UserPermissions({ user, onSaved }: { user: Profile; onSaved?: (u
       const next = { ...o }
       if (s === 'inherit') delete next[p]
       else next[p] = s === 'grant'
-      return next
+      return withRequiredViews(user.role, matrix, next, p)
     })
   const addRole = (r: Role) => {
     if (!r) return
@@ -57,7 +70,7 @@ export function UserPermissions({ user, onSaved }: { user: Profile; onSaved?: (u
       matrix[r].forEach((p) => {
         if (!rolePerms.includes(p)) next[p] = true
       })
-      return next
+      return withRequiredViews(user.role, matrix, next)
     })
   }
   const count = Object.keys(normalized).length

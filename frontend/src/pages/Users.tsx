@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Pencil, Power, Trash2, UserPlus } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { useAction, useLookups, useStores, useUsers } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
-import { assignableRoles, can, ROLE_LABELS, storeScope } from '@/lib/permissions'
+import { assignableRoles, can, ROLE_LABELS, storeScope, type Overrides } from '@/lib/permissions'
 import { UserPermissions } from '@/components/users/UserPermissions'
 import { formatDateTime, timeAgo } from '@/lib/utils'
 import type { Profile, UserInput } from '@/types'
@@ -190,9 +190,18 @@ function UserForm({ initial, onClose }: { initial: UserInput; onClose: () => voi
   const set = (k: keyof UserInput, v: unknown) => setU((x) => ({ ...x, [k]: v }))
   const multi = u.role === 'store_admin' || u.role === 'pole_chief'
   const global = u.role === 'super_admin' || u.role === 'stock_manager'
+  // Droits individuels modifiés mais pas encore enregistrés : sauvés avec la fiche.
+  const pending = useRef<Overrides | null>(null)
+  const onPending = useCallback((o: Overrides | null) => {
+    pending.current = o
+  }, [])
   const save = useAction(
-    () => api.saveUser({ ...u, password: u.password || undefined, store_id: global ? null : (u.store_id ?? null), store_ids: multi ? u.store_ids : [], keep_permissions: !!u.keep_permissions }),
-    { tables: ['users'], success: 'Compte enregistré', onSuccess: onClose },
+    async () => {
+      const out = await api.saveUser({ ...u, password: u.password || undefined, store_id: global ? null : (u.store_id ?? null), store_ids: multi ? u.store_ids : [], keep_permissions: !!u.keep_permissions })
+      if (pending.current && !roleChanged && out.id) return api.saveUserPermissions(out.id, pending.current)
+      return out
+    },
+    { tables: ['users', 'audit_logs'], success: 'Compte enregistré', onSuccess: onClose },
   )
   const roles = assignableRoles(me.role)
 
@@ -278,7 +287,7 @@ function UserForm({ initial, onClose }: { initial: UserInput; onClose: () => voi
           {saved && saved.role !== 'super_admin' && !roleChanged && can(me, 'roles.manage') && (
             <div className="sm:col-span-2">
               <p className="mb-2 text-sm font-medium">Droits individuels</p>
-              <UserPermissions user={saved} onSaved={setSaved} />
+              <UserPermissions user={saved} onSaved={setSaved} onChange={onPending} />
             </div>
           )}
           <DialogFooter className="sm:col-span-2">

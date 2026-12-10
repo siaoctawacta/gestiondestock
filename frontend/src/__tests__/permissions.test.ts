@@ -10,7 +10,10 @@ import {
   can,
   defaultRoleMatrix,
   effectivePermissions,
+  landingPath,
+  mergeDraft,
   normalizeOverrides,
+  withRequiredViews,
 } from '@/lib/permissions'
 import type { Role } from '@/types'
 
@@ -120,5 +123,34 @@ describe('droits configurables en mode démo', () => {
     const back = await demoApi.saveUserPermissions(id, { 'inventory.adjust': false })
     const cleared = await demoApi.saveUser({ ...back, role: 'cashier', store_id: u.store_id })
     expect(cleared.permission_overrides).toEqual({})
+  })
+})
+
+describe('corrections après revue', () => {
+  const matrix = defaultRoleMatrix()
+
+  it('page d’arrivée : la caisse seulement si le droit pos est accordé', () => {
+    expect(landingPath({ role: 'cashier', permissions: ['dashboard', 'pos'] })).toBe('/pos')
+    expect(landingPath({ role: 'cashier', permissions: ['dashboard', 'sales.view'] })).toBe('/')
+    expect(landingPath({ role: 'store_admin', permissions: ['dashboard', 'pos'] })).toBe('/')
+  })
+
+  it('accorder une action ajoute le droit de consultation de sa page', () => {
+    expect(withRequiredViews('cashier', matrix, { 'inventory.move': true })).toEqual({ 'inventory.move': true, 'inventory.view': true })
+    expect(withRequiredViews('cashier', matrix, { 'transfers.receive': true })).toEqual({ 'transfers.receive': true, 'transfers.view': true })
+    expect(withRequiredViews('cashier', matrix, { 'reports.daily.edit': true })).toEqual({ 'reports.daily.edit': true, 'reports.daily.view': true })
+    // déjà hérité du rôle : rien à ajouter
+    expect(withRequiredViews('store_manager', matrix, { 'transfers.create': true })).toEqual({ 'transfers.create': true })
+    // retirer la consultation retire aussi les actions qui en dépendent
+    expect(withRequiredViews('store_manager', matrix, { 'inventory.view': false })).toEqual({ 'inventory.view': false, 'inventory.move': false, 'inventory.adjust': false })
+  })
+
+  it('le brouillon des rôles garde les modifications non enregistrées après un rechargement', () => {
+    const server = defaultRoleMatrix()
+    const draft = { ...server, cashier: [...server.cashier, 'inventory.view' as const] }
+    const next = { ...server, pole_chief: server.pole_chief.filter((p) => p !== 'analytics') }
+    const merged = mergeDraft(draft, server, next)
+    expect(merged.cashier).toContain('inventory.view')
+    expect(merged.pole_chief).not.toContain('analytics')
   })
 })

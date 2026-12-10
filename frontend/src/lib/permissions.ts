@@ -196,3 +196,57 @@ export function inScope(user: Profile | null, storeId: string | null | undefined
   if (scope === null) return true
   return !!storeId && scope.includes(storeId)
 }
+
+/** Droit de consultation sans lequel une action reste inaccessible (sa page est fermée). */
+export const REQUIRED_VIEW: Partial<Record<Permission, Permission>> = {
+  'inventory.move': 'inventory.view',
+  'inventory.adjust': 'inventory.view',
+  'transfers.create': 'transfers.view',
+  'transfers.receive': 'transfers.view',
+  'reports.daily.edit': 'reports.daily.view',
+  'reports.daily.validate': 'reports.daily.view',
+}
+
+/**
+ * Cohérence des droits individuels : accorder une action accorde la consultation de sa page ;
+ * retirer la consultation retire les actions qui en dépendent. `last` = dernier droit modifié (il l'emporte).
+ */
+export function withRequiredViews(role: Role, matrix: RoleMatrix, overrides: Overrides, last?: Permission): Overrides {
+  const out: Overrides = { ...overrides }
+  const rolePerms = matrix[role] ?? []
+  const set = (p: Permission, on: boolean) => {
+    if (on === rolePerms.includes(p)) delete out[p]
+    else out[p] = on
+  }
+  const has = (p: Permission) => effectivePermissions(role, matrix, out).includes(p)
+  const entries = Object.entries(REQUIRED_VIEW) as [Permission, Permission][]
+  const revokeViews = () =>
+    entries.forEach(([action, view]) => {
+      if (out[view] === false && has(action)) set(action, false)
+    })
+  const grantViews = () =>
+    entries.forEach(([action, view]) => {
+      if (out[action] === true && !has(view)) set(view, true)
+    })
+  if (last && out[last] === false && entries.some(([, v]) => v === last)) {
+    revokeViews()
+    grantViews()
+  } else {
+    grantViews()
+    revokeViews()
+  }
+  return out
+}
+
+/** Page d'arrivée après connexion : la caisse pour un caissier qui a le droit d'encaisser. */
+export function landingPath(user: WithRights) {
+  return user.role === 'cashier' && can(user, 'pos') ? '/pos' : '/'
+}
+
+/** Rechargement de la matrice : garde les rôles modifiés et non enregistrés, prend la nouvelle valeur ailleurs. */
+export function mergeDraft(draft: RoleMatrix, prevServer: RoleMatrix, nextServer: RoleMatrix): RoleMatrix {
+  const same = (a: Permission[], b: Permission[]) => a.length === b.length && a.every((p) => b.includes(p))
+  return Object.fromEntries(
+    ROLES.map((r) => [r, same(draft[r] ?? [], prevServer[r] ?? []) ? nextServer[r] : draft[r]]),
+  ) as RoleMatrix
+}

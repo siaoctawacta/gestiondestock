@@ -7,7 +7,7 @@ import { AuthShell } from './AuthShell'
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { DEMO_PASSWORD } from '@/data/seed'
-import { ROLE_LABELS } from '@/lib/permissions'
+import { landingPath, ROLE_LABELS } from '@/lib/permissions'
 import { errorMessage } from '@/lib/utils'
 import type { Role } from '@/types'
 
@@ -42,7 +42,7 @@ export default function LoginPage() {
     try {
       const u = await signIn(c.email, c.password)
       const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from !== '/login' ? from : u.role === 'cashier' ? '/pos' : '/', { replace: true })
+      navigate(from && from !== '/login' ? from : landingPath(u), { replace: true })
     } catch (err) {
       setError(errorMessage(err))
     } finally {

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Lock, RotateCcw, Save } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/input'
 import { PageHeader } from '@/components/common/PageHeader'
 import { useAction, usePermissionMatrix } from '@/hooks/queries'
 import { api } from '@/data'
-import { PERMISSION_CATALOG, ROLE_LABELS, ROLES, type Permission, type PermissionInfo, type RoleMatrix } from '@/lib/permissions'
+import { mergeDraft, PERMISSION_CATALOG, REQUIRED_VIEW, ROLE_LABELS, ROLES, type Permission, type PermissionInfo, type RoleMatrix } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import type { Role } from '@/types'
 
@@ -19,8 +19,13 @@ export default function Roles() {
   const q = usePermissionMatrix()
   const [draft, setDraft] = useState<RoleMatrix | null>(null)
   const [mobileRole, setMobileRole] = useState<Role>('cashier')
+  // Une mise à jour serveur (ex. « Défaut » sur un rôle) ne doit pas effacer les cases modifiées des autres rôles.
+  const prevServer = useRef<RoleMatrix | null>(null)
   useEffect(() => {
-    if (q.data) setDraft(q.data.matrix)
+    if (!q.data) return
+    const next = q.data.matrix
+    setDraft((d) => (d && prevServer.current ? mergeDraft(d, prevServer.current, next) : next))
+    prevServer.current = next
   }, [q.data])
 
   const changed = useMemo(
@@ -34,13 +39,24 @@ export default function Roles() {
     },
     { tables: ['users', 'audit_logs'], success: (n) => `Droits enregistrés (${n} rôle${n > 1 ? 's' : ''})` },
   )
-  const reset = useAction((r: Role) => api.resetRolePermissions(r), {
+  const reset = useAction((r: Role) => api.resetRolePermissions(r).then(() => r), {
     tables: ['users', 'audit_logs'],
     success: 'Valeurs par défaut rétablies',
+    onSuccess: (r) => setDraft((d) => (d && q.data ? { ...d, [r]: q.data.defaults[r] } : d)),
   })
 
+  // Cocher une action coche aussi sa consultation ; décocher une consultation décoche ses actions.
   const toggle = (r: Role, p: PermissionInfo) =>
-    setDraft((d) => d && { ...d, [r]: d[r].includes(p.key) ? d[r].filter((x) => x !== p.key) : [...d[r], p.key] })
+    setDraft((d) => {
+      if (!d) return d
+      const on = d[r].includes(p.key)
+      const dependents = (Object.keys(REQUIRED_VIEW) as Permission[]).filter((a) => REQUIRED_VIEW[a] === p.key)
+      const view = REQUIRED_VIEW[p.key]
+      const next = on
+        ? d[r].filter((x) => x !== p.key && !dependents.includes(x))
+        : [...new Set([...d[r], p.key, ...(view ? [view] : [])])]
+      return { ...d, [r]: next }
+    })
   const locked = (r: Role, p: PermissionInfo) => r === 'super_admin' || p.reserved || p.always
   const checked = (r: Role, p: PermissionInfo) => r === 'super_admin' || (!p.reserved && (p.always || !!draft?.[r].includes(p.key)))
   const isDefault = (r: Role) => !!q.data && !!draft && same(draft[r], q.data.defaults[r])
