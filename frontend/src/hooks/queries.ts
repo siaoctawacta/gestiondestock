@@ -20,12 +20,13 @@ export const qk = {
   dailyReports: ['daily_reports'] as const,
   notifications: ['notifications'] as const,
   audit: ['audit_logs'] as const,
+  permissions: ['permissions'] as const,
 }
 
 /** Correspondance table modifiée → requêtes à invalider (temps réel). */
 export const TABLE_KEYS: Record<string, QueryKey[]> = {
   stores: [qk.stores, qk.inventory],
-  users: [qk.users],
+  users: [qk.users, qk.permissions],
   categories: [qk.categories],
   suppliers: [qk.suppliers],
   products: [qk.products, qk.inventory],
@@ -54,6 +55,11 @@ export function useUsers() {
     queryFn: api.listUsers,
     enabled: can(user, 'users.view'),
   })
+}
+
+export function usePermissionMatrix() {
+  const user = useAuth((s) => s.user)
+  return useQuery({ queryKey: qk.permissions, queryFn: api.getPermissions, enabled: can(user, 'roles.manage') })
 }
 
 export function useInventory() {

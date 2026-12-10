@@ -13,13 +13,25 @@ import { FlaskConical } from 'lucide-react'
 
 function useRealtimeSync() {
   const qc = useQueryClient()
+  const refresh = useAuth((s) => s.refresh)
+  // Droits modifiés par le Super Admin : relus toutes les 5 minutes et au retour sur l'onglet.
+  useEffect(() => {
+    const timer = window.setInterval(refresh, 5 * 60_000)
+    const onVisible = () => document.visibilityState === 'visible' && refresh()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [refresh])
   useEffect(
     () =>
       api.subscribe((table) => {
+        if (table === 'users' || table === '*') void refresh()
         if (table === '*') return void qc.invalidateQueries()
         ;(TABLE_KEYS[table] ?? []).forEach((k) => qc.invalidateQueries({ queryKey: k }))
       }),
-    [qc],
+    [qc, refresh],
   )
 }
 

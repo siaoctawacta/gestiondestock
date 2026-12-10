@@ -13,6 +13,7 @@ import { useAction, useLookups, useStores, useUsers } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { assignableRoles, can, ROLE_LABELS, storeScope } from '@/lib/permissions'
+import { UserPermissions } from '@/components/users/UserPermissions'
 import { formatDateTime, timeAgo } from '@/lib/utils'
 import type { Profile, UserInput } from '@/types'
 
@@ -81,7 +82,19 @@ export default function Users() {
                 </div>
               ),
             },
-            { key: 'role', header: 'Rôle', sort: (u) => u.role, cell: (u) => <Badge variant={u.role === 'super_admin' ? 'default' : 'neutral'}>{ROLE_LABELS[u.role]}</Badge> },
+            {
+              key: 'role',
+              header: 'Rôle',
+              sort: (u) => u.role,
+              cell: (u) => (
+                <div className="flex flex-wrap items-center gap-1">
+                  <Badge variant={u.role === 'super_admin' ? 'default' : 'neutral'}>{ROLE_LABELS[u.role]}</Badge>
+                  {Object.keys(u.permission_overrides ?? {}).length > 0 && (
+                    <Badge variant="warning" title="Droits ajoutés ou retirés pour cette personne">droits personnalisés</Badge>
+                  )}
+                </div>
+              ),
+            },
             {
               key: 'store',
               header: 'Affectation',
@@ -171,11 +184,14 @@ function UserForm({ initial, onClose }: { initial: UserInput; onClose: () => voi
   const scope = storeScope(me)
   const options = stores.filter((s) => scope === null || scope.includes(s.id))
   const [u, setU] = useState<UserInput>({ ...initial, password: '' })
+  const [saved, setSaved] = useState<Profile | null>(initial.id ? (initial as Profile) : null)
+  const overrideCount = Object.keys(saved?.permission_overrides ?? {}).length
+  const roleChanged = !!initial.id && u.role !== initial.role
   const set = (k: keyof UserInput, v: unknown) => setU((x) => ({ ...x, [k]: v }))
   const multi = u.role === 'store_admin' || u.role === 'pole_chief'
   const global = u.role === 'super_admin' || u.role === 'stock_manager'
   const save = useAction(
-    () => api.saveUser({ ...u, password: u.password || undefined, store_id: global ? null : (u.store_id ?? null), store_ids: multi ? u.store_ids : [] }),
+    () => api.saveUser({ ...u, password: u.password || undefined, store_id: global ? null : (u.store_id ?? null), store_ids: multi ? u.store_ids : [], keep_permissions: !!u.keep_permissions }),
     { tables: ['users'], success: 'Compte enregistré', onSuccess: onClose },
   )
   const roles = assignableRoles(me.role)
@@ -245,6 +261,26 @@ function UserForm({ initial, onClose }: { initial: UserInput; onClose: () => voi
           <Field label={u.id ? 'Nouveau mot de passe (optionnel)' : 'Mot de passe initial *'} hint="8 caractères minimum" className="sm:col-span-2">
             <Input type="password" value={u.password ?? ''} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" required={!u.id} minLength={8} />
           </Field>
+          {roleChanged && overrideCount > 0 && (
+            <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2 dark:bg-amber-500/10 dark:text-amber-200">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4"
+                checked={!!u.keep_permissions}
+                onChange={(e) => set('keep_permissions', e.target.checked)}
+              />
+              <span>
+                Ce compte a {overrideCount} droit(s) personnalisé(s). <b>Conserver les droits individuels</b> avec le nouveau rôle
+                (sinon ils sont effacés).
+              </span>
+            </label>
+          )}
+          {saved && saved.role !== 'super_admin' && !roleChanged && can(me, 'roles.manage') && (
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-sm font-medium">Droits individuels</p>
+              <UserPermissions user={saved} onSaved={setSaved} />
+            </div>
+          )}
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={onClose}>
               Annuler
