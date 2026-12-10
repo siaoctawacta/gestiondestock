@@ -31,7 +31,7 @@
     <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
     <li><span class="n">8</span>Déclarations de fin de journée<span class="d">Chef de Pôle, validation</span></li>
     <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, bilan du jour, exports PDF / Excel</span></li>
-    <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques, utilisateurs, audit</span></li>
+    <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques, utilisateurs, rôles et droits, audit</span></li>
     <li><span class="n">11</span>Mon compte<span class="d">profil, mot de passe</span></li>
     <li><span class="n">12</span>Bonnes pratiques et questions fréquentes</li>
     <li><span class="n">13</span>S'entraîner sur le site de formation<span class="d">comptes, réinitialisation</span></li>
@@ -89,7 +89,7 @@
     <tr><td>Journal d'audit</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
   </tbody>
 </table>
-<p class="small">L'Admin Boutique et le Chef de Pôle consultent aussi la liste des boutiques de leur périmètre, sans pouvoir la modifier.</p>
+<p class="small">L'Admin Boutique et le Chef de Pôle consultent aussi la liste des boutiques de leur périmètre, sans pouvoir la modifier. Ce tableau donne les <b>droits par défaut</b> : le Super Admin peut les modifier pour un rôle entier ou pour une personne (chapitre 10, « Rôles et droits »). Chacun voit ses droits réels dans <b>Paramètres → Mes habilitations</b>.</p>
 
 <!-- ===================================================== 2 -->
 <span class="chapter-no">Chapitre 2</span>
@@ -500,6 +500,24 @@ Dans l'onglet Stock, la <b>couverture</b> estime en combien de jours le stock ac
 </table>
 <div class="box warn"><span class="t">Garde-fous</span>
 Vous ne pouvez ni désactiver ni supprimer votre propre compte, et l'application empêche de retirer le <b>dernier Super Admin</b>. Gardez au moins deux Super Admins de confiance.
+</div>
+
+<h2>Rôles et droits</h2>
+<p>Le Super Admin décide de ce que chaque rôle peut faire, et peut donner ou retirer des droits à une personne précise. Ces réglages s'appliquent immédiatement et sont inscrits au journal d'audit.</p>
+<h3>Pour tout un rôle</h3>
+<ol class="steps">
+  <li>Menu <b>Administration → Rôles et droits</b> : un tableau avec les droits en lignes et les rôles en colonnes.</li>
+  <li>Cochez ou décochez les cases (les cases modifiées se colorent), puis <b>Enregistrer</b>.</li>
+  <li>Le lien <b>Défaut</b> sous un rôle remet ses droits d'origine.</li>
+</ol>
+<h3>Pour une personne</h3>
+<ol class="steps">
+  <li><b>Utilisateurs</b> → crayon sur la personne → section <b>Droits individuels</b>.</li>
+  <li>Pour chaque droit : <b>Rôle</b> (comme son rôle), <b>Ajouté</b> ou <b>Retiré</b>. Le menu <b>Ajouter les droits d'un rôle…</b> donne en un clic tous les droits d'un autre rôle : par exemple un Caissier qui fait aussi Gestionnaire Stock.</li>
+  <li><b>Enregistrer les droits</b>. La liste des utilisateurs signale ces comptes par la pastille <b>droits personnalisés</b>.</li>
+</ol>
+<div class="box info"><span class="t">Ce qui ne change pas</span>
+Le Super Admin a toujours tous les droits. Gérer les comptes, modifier les boutiques, lire le journal d'audit et régler les droits restent réservés au Super Admin ; le tableau de bord et le catalogue en lecture restent ouverts à tous. Une personne reste limitée aux boutiques de sa fiche, même avec des droits ajoutés. Si vous changez son rôle, ses droits individuels sont effacés, sauf si vous cochez <b>Conserver les droits individuels</b>.
 </div>
 
 <h2>Le journal d'audit</h2>

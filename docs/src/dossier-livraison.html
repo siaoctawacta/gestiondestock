@@ -25,7 +25,7 @@
     <li><span class="n">1</span>Bordereau de livraison<span class="d">ce qui est remis, à cocher à réception</span></li>
     <li><span class="n">2</span>Notes de version 1.0<span class="d">fonctionnalités, environnement, limites connues</span></li>
     <li><span class="n">3</span>Fiche de mise en service<span class="d">hébergement, adresses, comptes, sauvegarde</span></li>
-    <li><span class="n">4</span>Cahier de recette<span class="d">49 cas de test à dérouler avant l'ouverture</span></li>
+    <li><span class="n">4</span>Cahier de recette<span class="d">52 cas de test à dérouler avant l'ouverture</span></li>
     <li><span class="n">5</span>Fiche de suivi des anomalies<span class="d">relevé des écarts constatés</span></li>
     <li><span class="n">6</span>Procès-verbal de réception<span class="d">décision, réserves, signatures</span></li>
     <li><span class="n">7</span>Registre des comptes utilisateurs<span class="d">comptes créés à l'ouverture</span></li>
@@ -108,7 +108,7 @@
     <tr><td><b>Transferts</b></td><td>Expédition d'une boutique à l'autre (quantités réservées, statut En transit), réception par la boutique d'arrivée qui déplace le stock en une seule opération, annulation tant que le transfert est en transit.</td></tr>
     <tr><td><b>Déclarations de fin de journée</b></td><td>Saisie par le Chef de Pôle : montant théorique calculé, montant compté, dépenses, écart. Circuit brouillon → envoyé → validé ou rejeté avec motif. Une déclaration par boutique et par jour. Alerte aux administrateurs au-delà de 2 % d'écart.</td></tr>
     <tr><td><b>Tableaux de bord et rapports</b></td><td>Tableau de bord adapté à chaque rôle ; centre de reporting (ventes, stock et couverture, marges, performance des employés) sur 7, 30, 90 jours ou dates précises ; exports PDF et Excel.</td></tr>
-    <tr><td><b>Administration</b></td><td>Boutiques, utilisateurs et six rôles (Super Admin, Admin Boutique, Responsable Boutique, Chef de Pôle, Caissier, Gestionnaire Stock) ; désactivation et suppression logique des comptes ; protection du dernier Super Admin et de son propre compte.</td></tr>
+    <tr><td><b>Administration</b></td><td>Boutiques, utilisateurs et six rôles (Super Admin, Admin Boutique, Responsable Boutique, Chef de Pôle, Caissier, Gestionnaire Stock) ; droits de chaque rôle réglables par le Super Admin, droits ajoutés ou retirés à une personne (par exemple Caissier + Gestionnaire Stock) ; désactivation et suppression logique des comptes ; protection du dernier Super Admin et de son propre compte.</td></tr>
     <tr><td><b>Notifications et audit</b></td><td>Notifications dans l'application : rupture, stock faible, nouvel arrivage, transfert en transit ou réceptionné, nouvelle déclaration, écart de caisse, déclaration validée ou rejetée. Alertes de stock et arrivages envoyés aussi par email à la direction et aux Chefs de Pôle. Bilan de fin de journée chaque soir (notification, email et page « Bilan du jour ») : chiffre d'affaires, marge, ventes par boutique, meilleures ventes, ruptures, produits à réapprovisionner. Journal d'audit des actions sensibles (prix, comptes, boutiques, ajustements, remises de plus de 15 %, validations), non modifiable, exportable.</td></tr>
     <tr><td><b>Compte</b></td><td>Mot de passe oublié par email (lien valable une heure) ; modification du profil et du mot de passe ; liste des habilitations du rôle.</td></tr>
     <tr><td><b>Ergonomie</b></td><td>Interface en français, montants en XOF ; adaptée au PC, à la tablette et au téléphone ; thème clair ou sombre ; raccourcis clavier en caisse (<kbd>F2</kbd> recherche, <kbd>F9</kbd> encaisser).</td></tr>
@@ -221,7 +221,7 @@
 <!-- ===================================================== 4 -->
 <span class="chapter-no">Chapitre 4</span>
 <h1 class="chapter">Cahier de recette</h1>
-<p class="lead">49 vérifications à dérouler sur l'application installée, avant de l'ouvrir au personnel. Chaque cas indique le rôle à utiliser, l'action et le résultat attendu.</p>
+<p class="lead">52 vérifications à dérouler sur l'application installée, avant de l'ouvrir au personnel. Chaque cas indique le rôle à utiliser, l'action et le résultat attendu.</p>
 
 <h2>Préparer la recette</h2>
 <p>La recette se fait sur la production, avec des comptes et des produits de test. Deux façons de procéder :</p>
@@ -311,6 +311,11 @@
 
     <tr><td colspan="6"><b>Téléphone et tablette</b></td></tr>
     <tr><td class="no">49</td><td>RB</td><td>Sur un téléphone : se connecter, ouvrir le menu ☰, consulter le tableau de bord et les stocks ; basculer en thème sombre.</td><td>Écrans lisibles sans défilement horizontal ; thème sombre appliqué.</td><td class="okko"></td><td class="obs"></td></tr>
+
+    <tr><td colspan="6"><b>Rôles et droits</b></td></tr>
+    <tr><td class="no">50</td><td>SA</td><td>Rôles et droits : décocher « Historique des ventes » pour le rôle Caissier, enregistrer ; se connecter en Caissier ; revenir et cliquer « Défaut ».</td><td>Le menu Historique ventes disparaît pour les caissiers puis revient ; le journal d'audit trace les deux modifications.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">51</td><td>SA + CA</td><td>Fiche d'un caissier → Droits individuels → « Ajouter les droits d'un rôle… » Gestionnaire Stock → Enregistrer les droits ; se connecter avec ce caissier, faire une entrée de stock dans sa boutique.</td><td>Pastille « droits personnalisés » ; menus Stocks, Transferts et Mouvements visibles pour lui seul ; entrée acceptée dans sa boutique, refusée dans l'autre.</td><td class="okko"></td><td class="obs"></td></tr>
+    <tr><td class="no">52</td><td>SA</td><td>Tenter de cocher « Journal d'audit » pour un autre rôle ; changer le rôle du caissier de 51 sans cocher « Conserver les droits individuels ».</td><td>Case verrouillée (cadenas) ; droits individuels effacés et inscrits au journal d'audit.</td><td class="okko"></td><td class="obs"></td></tr>
   </tbody>
 </table>
 
@@ -319,7 +324,7 @@
   <tbody>
     <tr><td class="l">Dates de la recette</td><td class="v"></td></tr>
     <tr><td class="l">Méthode choisie</td><td class="v"><span class="cb"></span>A. recette puis remise à zéro &nbsp; <span class="cb"></span>B. boutique de test</td></tr>
-    <tr><td class="l">Cas OK / cas KO</td><td class="v">………… OK &nbsp;&nbsp; ………… KO sur 49</td></tr>
+    <tr><td class="l">Cas OK / cas KO</td><td class="v">………… OK &nbsp;&nbsp; ………… KO sur 52</td></tr>
     <tr><td class="l">Données de test supprimées ou base réinitialisée</td><td class="v"><span class="cb"></span>oui, le ……………………</td></tr>
   </tbody>
 </table>
@@ -371,7 +376,7 @@
 
 <h2>Objet</h2>
 <p>Réception de l'application <b>MM Cosmétiques Stock Pro, version 1.0</b>, installée à l'adresse <code>https://stockpro.mmconsultingtg.com</code> sur l'hébergement LWS du client, avec sa version de formation et sa documentation, telles que décrites au bordereau de livraison (chapitre 1).</p>
-<p>La recette a été réalisée du …………………… au …………………… selon le cahier de recette (chapitre 4) : ………… cas conformes sur 49. Les anomalies relevées figurent dans la fiche de suivi (chapitre 5).</p>
+<p>La recette a été réalisée du …………………… au …………………… selon le cahier de recette (chapitre 4) : ………… cas conformes sur 52. Les anomalies relevées figurent dans la fiche de suivi (chapitre 5).</p>
 
 <h2>Décision</h2>
 <ul class="check">

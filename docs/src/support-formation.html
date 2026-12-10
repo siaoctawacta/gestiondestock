@@ -395,20 +395,25 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
 <h2>M7 — Administration (45 min)</h2>
 <p><span class="pill">Super Admin</span> Guide, chapitre 10.</p>
 <h3>Objectifs</h3>
-<p>Gérer les boutiques ; créer et faire vivre les comptes (arrivée, mutation, absence, départ) ; consulter le journal d'audit.</p>
+<p>Gérer les boutiques ; créer et faire vivre les comptes (arrivée, mutation, absence, départ) ; régler les droits d'un rôle ou d'une personne ; consulter le journal d'audit.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Boutiques : fiche, code unique utilisé dans les numéros de ticket, boutique inactive, conditions de suppression.</li>
   <li><b>Nouvel utilisateur</b> : rôle, boutique principale, boutiques supplémentaires pour un Admin Boutique ou un Chef de Pôle, mot de passe initial.</li>
   <li>Modifier, désactiver, supprimer : quand utiliser chaque action (tableau du Guide, chapitre 10).</li>
   <li>Les garde-fous : impossible de se désactiver soi-même ou de retirer le dernier Super Admin.</li>
+  <li><b>Rôles et droits</b> : le tableau par rôle, les cadenas, le lien « Défaut » ; dans la fiche d'une personne, les droits individuels et « Ajouter les droits d'un rôle… ».</li>
   <li>Le journal d'audit et son export.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 7.1 — Arrivée et départ d'un employé (15 min)</span>
 Connecté en Super Admin : créez un compte Caissier pour une nouvelle recrue de Cacaveli. Déconnectez-vous, reconnectez-vous avec ce compte : il ne voit que Cacaveli et arrive sur la caisse. Revenez en Super Admin, désactivez le compte, vérifiez que sa connexion est refusée, puis supprimez-le.<br />
 <b>Résultat attendu :</b> le compte n'apparaît plus comme actif ; le journal d'audit trace la création et la suppression.
 </div>
-<div class="box exercise"><span class="t">Exercice 7.2 — Une mutation (10 min)</span>
+<div class="box exercise"><span class="t">Exercice 7.2 — Un caissier qui gère aussi le stock (10 min)</span>
+Connecté en Super Admin : ouvrez la fiche de <code>caisse.agbalepedo@mmcg.tg</code>, ajoutez-lui les droits du rôle Gestionnaire Stock et enregistrez. Reconnectez-vous avec ce caissier : il voit Stocks et peut saisir une entrée dans sa boutique. Vérifiez qu'un autre caissier n'a pas changé.<br />
+<b>Résultat attendu :</b> pastille « droits personnalisés » dans la liste ; la modification figure au journal d'audit.
+</div>
+<div class="box exercise"><span class="t">Exercice 7.3 — Une mutation (10 min)</span>
 Le caissier <code>caisse.agbalepedo@mmcg.tg</code> est muté à Cacaveli. Modifiez son compte en conséquence, puis vérifiez en vous connectant avec lui.<br />
 <b>Résultat attendu :</b> il voit Cacaveli ; ses ventes passées restent dans l'historique d'Agbalépédo.
 </div>
@@ -742,6 +747,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
     <tbody>
       <tr><td style="width:24%"><b>Arrivée</b></td><td><b>Nouvel utilisateur</b> : rôle, boutique principale (et boutiques supplémentaires pour Admin Boutique ou Chef de Pôle), mot de passe initial remis de vive voix.</td></tr>
       <tr><td><b>Mutation</b></td><td>Modifier : nouvelle boutique ou nouveau rôle.</td></tr>
+      <tr><td><b>Droits</b></td><td>Rôle entier : Rôles et droits. Une personne : sa fiche → Droits individuels.</td></tr>
       <tr><td><b>Absence</b></td><td>Désactiver ; réactiver au retour.</td></tr>
       <tr><td><b>Départ</b></td><td>Supprimer le jour même. Les ventes passées restent à son nom.</td></tr>
       <tr><td><b>Mot de passe oublié</b></td><td>Lien « Mot de passe oublié ? », ou nouveau mot de passe fixé dans la fiche du compte.</td></tr>

@@ -529,7 +529,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
 │   ├── routes/api.php        <span class="c"># liste des adresses de l'API</span>
 │   ├── app/Http/Controllers/Api/  <span class="c"># contrôleurs (un par domaine)</span>
 │   ├── app/Services/         <span class="c"># règles métier : ventes, stock, transferts, déclarations</span>
-│   ├── app/Support/Permissions.php <span class="c"># matrice des droits (copie de permissions.ts)</span>
+│   ├── app/Support/Permissions.php <span class="c"># droits : valeurs par défaut, calcul des droits effectifs</span>
 │   ├── database/migrations/  <span class="c"># schéma de la base</span>
 │   ├── database/seeders/     <span class="c"># rôles, boutiques, catégories ; catalogue de démonstration</span>
 │   └── tests/Feature/        <span class="c"># tests automatisés de l'API</span>
@@ -551,6 +551,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td><code>sales</code>, <code>sale_items</code>, <code>payments</code></td><td>Ventes (numéro <code>TK-&lt;code boutique&gt;-000001</code>), lignes, règlements</td></tr>
     <tr><td><code>daily_reports</code>, <code>report_expenses</code></td><td>Déclarations de fin de journée, écart, statut ; dépenses</td></tr>
     <tr><td><code>app_notifications</code>, <code>notification_reads</code></td><td>Alertes et leur lecture par utilisateur</td></tr>
+    <tr><td><code>role_permissions</code>, <code>user_permissions</code></td><td>Droits de chaque rôle (réglés par le Super Admin, remplis à l'installation avec les valeurs par défaut) ; droits ajoutés ou retirés à une personne</td></tr>
     <tr><td><code>audit_logs</code></td><td>Journal d'audit ; non modifiable</td></tr>
     <tr><td><code>counters</code></td><td>Compteur des numéros de ticket</td></tr>
     <tr><td><code>personal_access_tokens</code>, <code>password_reset_tokens</code>, <code>sessions</code>, <code>cache</code>, <code>jobs</code>…</td><td>Tables techniques de Laravel (jetons de connexion, réinitialisation de mot de passe, cache)</td></tr>
@@ -571,6 +572,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Ventes</td><td><code>GET</code> et <code>POST /sales</code></td></tr>
     <tr><td>Déclarations</td><td><code>GET /daily-reports</code>, <code>/daily-reports/theoretical</code> ; <code>POST /daily-reports</code>, <code>/{id}/submit</code>, <code>/{id}/validate</code>, <code>/{id}/reject</code></td></tr>
     <tr><td>Tâche planifiée</td><td><code>GET /cron/daily-summary?key=…</code> (sans jeton, clé <code>MM_CRON_KEY</code> obligatoire, 5 appels par minute)</td></tr>
+    <tr><td>Rôles et droits</td><td><code>GET /permissions</code> ; <code>PUT /roles/{role}/permissions</code> ; <code>POST /roles/{role}/permissions/reset</code> ; <code>PUT /users/{id}/permissions</code> (Super Admin)</td></tr>
     <tr><td>Alertes, audit</td><td><code>GET /notifications</code> ; <code>POST /notifications/read-all</code>, <code>/notifications/{id}/read</code> ; <code>GET /audit-logs</code></td></tr>
   </tbody>
 </table>
@@ -587,7 +589,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Comptes</td><td>Seul le Super Admin gère boutiques, comptes et rôles ; impossible de désactiver ou supprimer son propre compte ou le dernier Super Admin ; suppressions logiques.</td></tr>
   </tbody>
 </table>
-<p>Les seuils (15 % et 2 %) et la matrice des droits sont définis dans <code>backend/app/Support/Permissions.php</code> et, à l'identique, dans <code>frontend/src/lib/permissions.ts</code> : toute modification se fait aux deux endroits.</p>
+<p>Les seuils (15 % et 2 %), la liste des droits et leurs <b>valeurs par défaut</b> sont définis dans <code>backend/app/Support/Permissions.php</code> et, à l'identique, dans <code>frontend/src/lib/permissions.ts</code>. Les droits en vigueur sont ceux des tables <code>role_permissions</code> et <code>user_permissions</code>, réglés dans l'écran <b>Rôles et droits</b> ; l'API renvoie à chaque utilisateur ses droits effectifs et les contrôle à chaque requête.</p>
 
 <h2>11.6 Variables du fichier .env</h2>
 <table>
