@@ -9,13 +9,17 @@ use App\Services\BusinessException;
 use App\Support\Audit;
 use App\Support\Permissions;
 use App\Support\Present;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
-/** Comptes utilisateurs : lecture selon le périmètre, écriture réservée au Super Admin. */
+/**
+ * Comptes utilisateurs : lecture selon le périmètre. Écriture : le Super Admin, ou un délégué
+ * (droit users.manage) pour les comptes existants de son périmètre, sans création ni changement de rôle.
+ */
 class UserController extends Controller
 {
     public function index(Request $request): JsonResponse
@@ -34,6 +38,9 @@ class UserController extends Controller
     {
         $me = $request->user();
         Permissions::require($me, 'users.manage');
+        if ($me->role_id !== 'super_admin') {
+            throw new AuthorizationException('Seul le Super Admin crée des comptes');
+        }
         $data = $this->validated($request, null);
 
         $user = DB::transaction(function () use ($data) {
@@ -63,13 +70,25 @@ class UserController extends Controller
         Permissions::require($me, 'users.manage');
         $user = User::whereKey($id)->whereNull('deleted_at')->firstOrFail();
         $data = $this->validated($request, $user);
+        $this->assertDelegateMayTouch($me, $user, $data['store_id'] ?? null);
+        if ($me->role_id !== 'super_admin') {
+            if (isset($data['role']) && $data['role'] !== $user->role_id) {
+                throw new AuthorizationException('Seul le Super Admin attribue les rôles');
+            }
+            // Le délégué ne règle pas les boutiques supplémentaires (périmètre) : elles restent telles quelles.
+            unset($data['store_ids']);
+            if (array_key_exists('store_id', $data)) {
+                $data['role'] = $user->role_id;
+            }
+        }
 
         if ($user->role_id === 'super_admin' && isset($data['role']) && $data['role'] !== 'super_admin' && $this->otherSuperAdmins($user) === 0) {
             throw new BusinessException('Impossible de retirer le rôle du dernier Super Admin.');
         }
 
         $oldRole = $user->role_id;
-        DB::transaction(function () use ($user, $data, $oldRole) {
+        $syncExtra = $me->role_id === 'super_admin';
+        DB::transaction(function () use ($user, $data, $oldRole, $syncExtra) {
             $fields = array_intersect_key($data, array_flip(['first_name', 'last_name', 'phone', 'whatsapp_notifications']));
             if (isset($data['email'])) {
                 $fields['email'] = mb_strtolower(trim($data['email']));
@@ -77,7 +96,9 @@ class UserController extends Controller
             if (isset($data['role'])) {
                 $fields['role_id'] = $data['role'];
                 $fields['store_id'] = $this->primaryStore($data);
-                $user->extraStores()->sync($this->extraStores($data));
+                if ($syncExtra) {
+                    $user->extraStores()->sync($this->extraStores($data));
+                }
             }
             if (! empty($data['password'])) {
                 $fields['password'] = $data['password'];
@@ -98,6 +119,7 @@ class UserController extends Controller
         Permissions::require($me, 'users.manage');
         $active = (bool) $request->validate(['is_active' => 'required|boolean'])['is_active'];
         $user = User::whereKey($id)->whereNull('deleted_at')->firstOrFail();
+        $this->assertDelegateMayTouch($me, $user);
         if ($user->id === $me->id) {
             throw new BusinessException('Vous ne pouvez pas désactiver votre propre compte.');
         }
@@ -119,6 +141,7 @@ class UserController extends Controller
         $me = $request->user();
         Permissions::require($me, 'users.manage');
         $user = User::whereKey($id)->whereNull('deleted_at')->firstOrFail();
+        $this->assertDelegateMayTouch($me, $user);
         if ($user->id === $me->id) {
             throw new BusinessException('Vous ne pouvez pas supprimer votre propre compte.');
         }
@@ -197,6 +220,25 @@ class UserController extends Controller
         PermissionController::storeOverrides($user, $after);
         Audit::log('UPDATE', 'user_permissions', $user->id,
             "Droits de {$user->first_name} {$user->last_name} après changement de rôle : ".($after ? 'conservés ('.PermissionController::describe([], $after).')' : 'effacés'));
+    }
+
+    /**
+     * Délégué (non Super Admin) : jamais un compte Super Admin, seulement les comptes de son périmètre,
+     * et seulement vers une boutique de son périmètre.
+     *
+     * @throws AuthorizationException
+     */
+    private function assertDelegateMayTouch(User $me, User $target, ?string $newStoreId = null): void
+    {
+        if ($me->role_id === 'super_admin') {
+            return;
+        }
+        if ($target->role_id === 'super_admin') {
+            throw new AuthorizationException('Seul le Super Admin modifie un compte Super Admin');
+        }
+        if (! Permissions::inScope($me, $target->store_id) || ($newStoreId !== null && ! Permissions::inScope($me, $newStoreId))) {
+            throw new AuthorizationException('Cet utilisateur est hors de votre périmètre');
+        }
     }
 
     private function otherSuperAdmins(User $user): int
