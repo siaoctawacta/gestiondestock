@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -197,5 +198,17 @@ class WhatsAppDeliveryTest extends TestCase
         $this->fakeMeta();
         $this->artisan('mm:daily-summary', ['--no-whatsapp' => true])->assertSuccessful();
         Http::assertNothingSent();
+    }
+
+    public function test_invalid_numbers_are_logged_not_silently_dropped(): void
+    {
+        $this->fakeMeta();
+        Log::spy();
+        $this->u['admin']->update(['phone' => '123']);
+        $this->sellAll($this->product(4))->assertCreated();
+
+        $this->assertSame(['22890000002'], array_column($this->messages('mm_rupture_stock'), 'to'));
+        Log::shouldHaveReceived('warning')->withArgs(fn ($m) => str_contains((string) $m, $this->u['admin']->id)
+            && str_contains((string) $m, 'numéro') && ! str_contains((string) $m, '123'));
     }
 }

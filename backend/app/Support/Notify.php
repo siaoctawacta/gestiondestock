@@ -66,8 +66,19 @@ final class Notify
             ->where('is_active', true)
             ->whereNull('deleted_at')
             ->get()
-            ->filter(fn (User $u) => WhatsApp::normalize($u->phone) !== null)
             ->filter(fn (User $u) => $storeId === null || Permissions::inScope($u, $storeId))
+            ->filter(function (User $u) {
+                if (WhatsApp::normalize($u->phone) !== null) {
+                    return true;
+                }
+                // Case cochée mais numéro absent ou invalide : on le signale (sans le numéro) pour le dépannage
+                try {
+                    Log::warning("WhatsApp : compte {$u->id} ({$u->email}) sans numéro de téléphone valide, message non envoyé.");
+                } catch (\Throwable) {
+                }
+
+                return false;
+            })
             ->values();
     }
 
