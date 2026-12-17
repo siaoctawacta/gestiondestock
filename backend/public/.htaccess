@@ -6,9 +6,8 @@
 
 DirectoryIndex index.html index.php
 
-<IfModule mod_negotiation.c>
-    Options -MultiViews -Indexes
-</IfModule>
+# Pas de directive « Options » (interdite dans .htaccess chez LWS et d'autres hébergeurs : erreur 500).
+# Les listes de dossiers sont évitées plus bas : un dossier n'est jamais servi tel quel.
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
@@ -26,9 +25,8 @@ DirectoryIndex index.html index.php
     # API Laravel
     RewriteRule ^(api|up)(/.*)?$ index.php [L]
 
-    # Fichiers et dossiers existants
-    RewriteCond %{REQUEST_FILENAME} -f [OR]
-    RewriteCond %{REQUEST_FILENAME} -d
+    # Fichiers existants (assets/, uploads/…) servis tels quels ; un dossier n'est jamais listé
+    RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^ - [L]
 
     # Application monopage

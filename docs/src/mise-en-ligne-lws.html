@@ -239,6 +239,7 @@ chmod -R 775 storage bootstrap/cache public/uploads</code></pre>
 <table>
   <thead><tr><th style="width:34%">Symptôme</th><th>Solution</th></tr></thead>
   <tbody>
+    <tr><td>Page orange <b>LWS</b> « ERROR 500 - INTERNAL SERVER ERROR » sur toutes les pages, même l'accueil</td><td>C'est le serveur web qui refuse un fichier <code>.htaccess</code>, avant l'application. Cause connue : une ligne <code>Options …</code>, interdite chez LWS (archives fabriquées avant le 17 décembre 2026). Refabriquez l'archive (étape 6) et remplacez les deux fichiers <code>.htaccess</code> (à la racine du site et dans <code>public/</code>), ou supprimez à la main les lignes qui commencent par <code>Options</code> et le bloc <code>&lt;IfModule mod_negotiation.c&gt;</code> qui l'entoure.</td></tr>
     <tr><td>Erreur 500 / page « Server Error »</td><td>Lisez la fin du journal : <code>tail -n 40 storage/logs/laravel.log</code>. Souvent : <code>.env</code> mal rempli, <code>APP_KEY</code> vide (refaire l'étape 9, première ligne), droits (<code>chmod</code> de l'étape 9). Après toute modification du <code>.env</code> : <code>php artisan optimize</code>.</td></tr>
     <tr><td>« SQLSTATE … Connection refused » ou « Access denied »</td><td><code>DB_HOST</code>, nom, utilisateur ou mot de passe de la base inexacts : recopiez-les depuis LWS Panel (étape 4), puis <code>php artisan optimize</code>.</td></tr>
     <tr><td>Page blanche ou erreur de syntaxe PHP</td><td>Version PHP du site ou du terminal inférieure à 8.2 (étape 3).</td></tr>

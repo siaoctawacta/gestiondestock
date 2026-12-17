@@ -8,12 +8,11 @@ RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # Application monopage : toute URL inconnue (/pos, /stores…) est servie par index.html
+# (un dossier n'est jamais listé : il est servi par index.html aussi)
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [L]
 
-# Pas de listing des dossiers
-Options -Indexes
+# Pas de directive « Options » : interdite dans .htaccess chez LWS (erreur 500)
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"

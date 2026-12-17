@@ -5,9 +5,7 @@
 
 DirectoryIndex index.html
 
-<IfModule mod_negotiation.c>
-    Options -MultiViews -Indexes
-</IfModule>
+# Pas de directive « Options » : interdite dans .htaccess chez LWS (erreur 500)
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
@@ -18,8 +16,8 @@ DirectoryIndex index.html
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-    RewriteCond %{REQUEST_FILENAME} -f [OR]
-    RewriteCond %{REQUEST_FILENAME} -d
+    # Fichiers existants servis tels quels ; un dossier n'est jamais listé
+    RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^ - [L]
 
     RewriteRule ^ index.html [L]

@@ -3,10 +3,12 @@
 # Toutes les requêtes sont servies depuis public/ ; le reste (.env, code, vendor/)
 # n'est jamais accessible depuis le web. Inutile si la racine est déjà public/.
 
-Options -Indexes
+# Pas de directive « Options » : beaucoup d'hébergements mutualisés (dont LWS) l'interdisent
+# dans .htaccess et répondent alors « 500 Internal Server Error » sur toutes les pages.
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 
