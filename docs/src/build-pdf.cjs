@@ -14,6 +14,7 @@ const DOCS = [
   ['guide-utilisateur.html', 'MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf', 'Guide d’utilisation'],
   ['support-formation.html', 'MM-Cosmetiques-Stock-Pro_Support-de-formation.pdf', 'Support de formation des utilisateurs'],
   ['dossier-livraison.html', 'MM-Cosmetiques-Stock-Pro_Dossier-de-livraison.pdf', 'Dossier de livraison et de recette'],
+  ['mise-en-ligne-lws.html', 'MM-Cosmetiques-Stock-Pro_Mise-en-ligne-LWS.pdf', 'Mise en ligne sur LWS, pas à pas'],
 ]
 
 const footer = (title) => `

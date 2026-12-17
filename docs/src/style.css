@@ -33,7 +33,7 @@ body { margin: 0; }
   background: radial-gradient(circle, rgba(178,205,138,.18), rgba(178,205,138,0) 70%); }
 .cover .logo { height: 22mm; position: relative; align-self: flex-start; }
 .cover .kicker { margin-top: auto; position: relative; font-size: 10pt; letter-spacing: .22em; text-transform: uppercase; color: var(--sage); font-weight: 600; }
-.cover h1 { position: relative; font-family: 'Inter Display', 'Inter', sans-serif; font-size: 34pt; line-height: 1.08; margin: 4mm 0 0; font-weight: 700; letter-spacing: -.01em; }
+.cover h1 { position: relative; font-family: 'Inter Display', 'Inter', sans-serif; font-size: 34pt; line-height: 1.08; margin: 4mm 0 0; font-weight: 700; letter-spacing: -.01em; color: #fff; }
 .cover .subtitle { position: relative; font-size: 13pt; color: #dfe9d3; margin-top: 6mm; max-width: 150mm; }
 .cover .meta { position: relative; margin-top: 18mm; display: grid; grid-template-columns: repeat(3, auto); gap: 4mm 12mm; font-size: 9pt; color: #cfdcc4; }
 .cover .meta b { display: block; color: #fff; font-weight: 600; font-size: 10pt; }

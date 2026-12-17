@@ -22,6 +22,7 @@ Documents livrés avec l'application (PDF, sources dans [`docs/`](docs/)) :
 | Document | Public |
 |---|---|
 | [Guide technique](docs/MM-Cosmetiques-Stock-Pro_Guide-technique.pdf) | Responsable technique, prestataire |
+| [Mise en ligne sur LWS, pas à pas](docs/MM-Cosmetiques-Stock-Pro_Mise-en-ligne-LWS.pdf) | Personne qui installe l’application sur LWS (14 étapes à cocher) |
 | [Guide d'utilisation](docs/MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf) | Toutes les équipes des boutiques |
 | [Support de formation des utilisateurs](docs/MM-Cosmetiques-Stock-Pro_Support-de-formation.pdf) | Formateurs et participants |
 | [Dossier de livraison et de recette](docs/MM-Cosmetiques-Stock-Pro_Dossier-de-livraison.pdf) | Direction, responsable technique |

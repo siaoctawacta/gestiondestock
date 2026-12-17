@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Mise en ligne sur LWS — MM Cosmétiques Stock Pro</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<section class="cover">
+  <img class="logo" src="../../frontend/public/logo-white.png" alt="MM Cosmétiques" />
+  <div class="kicker">Mise en ligne pas à pas</div>
+  <h1>Mettre Stock Pro en service sur LWS</h1>
+  <div class="subtitle">De l'hébergement mutualisé LWS (formule Standard, LWS Panel) à l'application en production sur <b>stockpro.mmconsultingtg.com</b> : 14 étapes à cocher, environ 1 h 30, sans outil à installer sur votre ordinateur.</div>
+  <div class="meta">
+    <div><b>Version</b>1.0 — décembre 2026 (application 1.0)</div>
+    <div><b>Public</b>Personne qui installe l'application (Super Admin, prestataire)</div>
+    <div><b>Complément</b>Guide technique, chapitres 3 à 8</div>
+  </div>
+</section>
+
+<section class="toc">
+  <h1>Les étapes</h1>
+  <ol>
+    <li><span class="n">0</span>Vérifier la formule LWS<span class="d">5 min — Terminal SSH, PHP 8.2+, MySQL, tâches cron</span></li>
+    <li><span class="n">1</span>Créer le sous-domaine<span class="d">5 min</span></li>
+    <li><span class="n">2</span>Activer le HTTPS<span class="d">5 min</span></li>
+    <li><span class="n">3</span>Régler PHP<span class="d">5 min</span></li>
+    <li><span class="n">4</span>Créer la base MySQL<span class="d">5 min</span></li>
+    <li><span class="n">5</span>Créer la boîte email d'envoi<span class="d">5 min</span></li>
+    <li><span class="n">6</span>Fabriquer l'archive sur GitHub<span class="d">5 min</span></li>
+    <li><span class="n">7</span>Envoyer les fichiers<span class="d">10 min</span></li>
+    <li><span class="n">8</span>Écrire le fichier .env<span class="d">10 min</span></li>
+    <li><span class="n">9</span>Installer la base et le Super Admin<span class="d">5 min</span></li>
+    <li><span class="n">10</span>Programmer le bilan du soir<span class="d">5 min</span></li>
+    <li><span class="n">11</span>Contrôler le site en ligne<span class="d">10 min</span></li>
+    <li><span class="n">12</span>Paramétrer avant l'ouverture<span class="d">boutiques, comptes, produits, stock de départ</span></li>
+    <li><span class="n">13</span>Sauvegarder et mettre à jour<span class="d">la routine ensuite</span></li>
+  </ol>
+  <div class="box info" style="margin-top:8mm"><span class="t">Comment lire ce guide</span>
+    Chaque étape se termine par un <b>contrôle</b> : ne passez à la suivante que s'il est bon. Les blocs gris sont à copier tels quels dans le <b>Terminal SSH</b> de LWS Panel ; les lignes qui commencent par <code>#</code> sont des explications, pas des commandes. Les intitulés des menus LWS peuvent varier légèrement selon la version du panneau.
+  </div>
+  <div class="box warn"><span class="t">À garder sous la main</span>
+    Un <b>gestionnaire de mots de passe</b> (ou une feuille rangée en lieu sûr) pour noter au fur et à mesure : identifiants de la base, mot de passe de la boîte email, clé du bilan, mot de passe du Super Admin, copie du fichier <code>.env</code>.
+  </div>
+</section>
+
+<!-- ===================================================== 0 -->
+<span class="chapter-no">Étape 0</span>
+<h1 class="chapter">Vérifier la formule LWS</h1>
+<p class="lead">L'application est un site <b>Laravel (PHP) + MySQL</b>. Une formule mutualisée LWS convient si elle offre les quatre éléments ci-dessous. Vérifiez-les avant tout, dans l'<b>espace client LWS</b> → votre hébergement → <b>Gérer</b> (LWS Panel).</p>
+<table>
+  <thead><tr><th style="width:32%">Il faut</th><th>Où le voir dans LWS Panel</th></tr></thead>
+  <tbody>
+    <tr><td><b>PHP 8.2 ou plus récent</b> (8.3 conseillé)</td><td>Rubrique <b>Configuration PHP</b> / <b>Version PHP</b> : la liste propose 8.2 ou 8.3.</td></tr>
+    <tr><td><b>Une base MySQL</b> libre</td><td>Rubrique <b>MySQL &amp; phpMyAdmin</b> : au moins une base disponible (ou celle d'un installateur à réutiliser).</td></tr>
+    <tr><td><b>Terminal SSH</b></td><td>Rubrique <b>Terminal SSH</b> (terminal dans le navigateur). Indispensable : l'installation lance quelques commandes.</td></tr>
+    <tr><td><b>Tâches cron</b></td><td>Rubrique <b>Tâches Cron</b> / <b>Tâches planifiées</b> : pour le bilan du soir (étape 10).</td></tr>
+  </tbody>
+</table>
+<div class="box danger"><span class="t">Pas de Terminal SSH dans votre formule ?</span>
+Selon les formules et les périodes, LWS ne propose pas le SSH partout. Si la rubrique n'existe pas, demandez au <b>support LWS</b> s'il peut l'activer, sinon passez à la formule supérieure qui l'inclut (le changement de formule garde le domaine et les fichiers). N'essayez pas d'installer sans terminal : la création des tables et du premier compte en a besoin.
+</div>
+<div class="box info"><span class="t">Ressources nécessaires</span>
+Environ 100 Mo de disque pour l'application, plus les photos des produits et la base (quelques dizaines de Mo la première année). Une formule mutualisée d'entrée de gamme suffit largement pour deux boutiques.
+</div>
+<p><b>Contrôle :</b> les quatre lignes du tableau sont présentes dans votre LWS Panel.</p>
+
+<!-- ===================================================== 1 -->
+<span class="chapter-no">Étape 1</span>
+<h1 class="chapter">Créer le sous-domaine</h1>
+<p class="lead">L'application vit sur son propre sous-domaine, par exemple <code>stockpro.mmconsultingtg.com</code>.</p>
+<ol class="steps">
+  <li>LWS Panel → rubrique <b>Sous-domaines</b> → <b>Ajouter</b> : saisissez <code>stockpro</code>, domaine <code>mmconsultingtg.com</code>.</li>
+  <li>Laissez LWS créer le dossier proposé, en général <code>htdocs/stockpro.mmconsultingtg.com</code>. Notez son chemin exact : il sert aux étapes 7 à 10.</li>
+  <li>Si le domaine n'est pas géré chez LWS, ajoutez chez votre registraire un enregistrement DNS <b>A</b> <code>stockpro</code> vers l'adresse IP de l'hébergement indiquée par LWS.</li>
+</ol>
+<div class="box warn"><span class="t">Si un « Laravel d'exemple » est déjà installé</span>
+Si vous avez utilisé l'installateur automatique Laravel de LWS sur ce sous-domaine, ouvrez d'abord son fichier <code>.env</code> (Gestionnaire de fichiers → <b>Modifier</b>) et <b>notez</b> <code>DB_HOST</code>, <code>DB_DATABASE</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code> : vous réutiliserez cette base à l'étape 4. Son dossier sera mis de côté à l'étape 7.
+</div>
+<p><b>Contrôle :</b> le dossier du sous-domaine existe dans le Gestionnaire de fichiers. L'adresse <code>http://stockpro.mmconsultingtg.com</code> répond (page vide ou page LWS par défaut) ; la propagation DNS peut prendre jusqu'à quelques heures.</p>
+
+<!-- ===================================================== 2 -->
+<span class="chapter-no">Étape 2</span>
+<h1 class="chapter">Activer le HTTPS</h1>
+<ol class="steps">
+  <li>LWS Panel → rubrique <b>SSL</b> (ou <b>Certificats SSL</b>) → choisissez <code>stockpro.mmconsultingtg.com</code> → activez le certificat gratuit <b>Let's Encrypt</b>.</li>
+  <li>Attendez la fin de l'émission (quelques minutes).</li>
+</ol>
+<p><b>Contrôle :</b> <code>https://stockpro.mmconsultingtg.com</code> s'ouvre avec le cadenas dans la barre d'adresse. L'application forcera ensuite le HTTPS toute seule.</p>
+
+<!-- ===================================================== 3 -->
+<span class="chapter-no">Étape 3</span>
+<h1 class="chapter">Régler PHP</h1>
+<ol class="steps">
+  <li>Rubrique <b>Configuration PHP</b> du sous-domaine : choisissez <b>PHP 8.3</b> (ou 8.2 au minimum).</li>
+  <li>Vérifiez que ces extensions sont cochées : <code>pdo_mysql</code>, <code>mbstring</code>, <code>openssl</code>, <code>xml</code>, <code>ctype</code>, <code>fileinfo</code>, <code>bcmath</code>, <code>intl</code>, <code>zip</code>, <code>gd</code>.</li>
+  <li>Taille d'envoi maximale (<code>upload_max_filesize</code> et <code>post_max_size</code>) : <b>8 Mo</b> au moins, pour les photos des produits.</li>
+  <li>Ouvrez le <b>Terminal SSH</b>. En haut de sa page, cliquez sur le lien « <i>Si vous souhaitez changer la version PHP du terminal par défaut, cliquez ici</i> » et choisissez <b>la même version</b>.</li>
+</ol>
+<p>Dans le terminal :</p>
+<pre><code>php -v        <span class="c"># doit afficher PHP 8.2.x ou 8.3.x</span></code></pre>
+<p><b>Contrôle :</b> <code>php -v</code> affiche 8.2 ou plus. Sinon, rouvrez le terminal après avoir changé sa version.</p>
+
+<!-- ===================================================== 4 -->
+<span class="chapter-no">Étape 4</span>
+<h1 class="chapter">Créer la base MySQL</h1>
+<ol class="steps">
+  <li>Rubrique <b>MySQL &amp; phpMyAdmin</b> → <b>Créer une base</b>. Choisissez un mot de passe long (16 caractères ou plus).</li>
+  <li>Notez les <b>quatre valeurs</b> affichées : <b>serveur</b> (hôte), <b>nom de la base</b>, <b>utilisateur</b>, <b>mot de passe</b>.</li>
+</ol>
+<div class="box warn"><span class="t">Le serveur MySQL</span>
+Sur l'hébergement mutualisé LWS, le serveur MySQL n'est pas forcément <code>localhost</code> : recopiez <b>exactement</b> l'hôte indiqué par LWS. Une base déjà créée par l'installateur Laravel (étape 1) peut être réutilisée : ses tables d'exemple seront remplacées à l'étape 9.
+</div>
+<p><b>Contrôle :</b> les quatre valeurs sont notées ; phpMyAdmin s'ouvre sur la base (vide ou avec les tables d'exemple).</p>
+
+<!-- ===================================================== 5 -->
+<span class="chapter-no">Étape 5</span>
+<h1 class="chapter">Créer la boîte email d'envoi</h1>
+<p class="lead">Elle envoie les emails « mot de passe oublié », les alertes de stock et le bilan du soir.</p>
+<ol class="steps">
+  <li>Rubrique <b>Emails</b> → <b>Créer une adresse</b> : par exemple <code>stockpro@mmconsultingtg.com</code>, avec un mot de passe long.</li>
+  <li>Notez son <b>serveur SMTP</b> : en général <code>mail.mmconsultingtg.com</code>, port <b>465</b>, SSL.</li>
+</ol>
+<p><b>Contrôle :</b> le webmail LWS s'ouvre avec cette adresse et ce mot de passe.</p>
+
+<!-- ===================================================== 6 -->
+<span class="chapter-no">Étape 6</span>
+<h1 class="chapter">Fabriquer l'archive sur GitHub</h1>
+<p class="lead">Un seul fichier à envoyer : <code>mm-stockpro.zip</code>. Il contient l'API Laravel avec ses dépendances et l'application déjà compilée pour votre adresse. Rien à installer sur votre ordinateur.</p>
+<ol class="steps">
+  <li>Sur GitHub, ouvrez le dépôt <code>siaoctawacta/gestiondestock</code> → onglet <b>Actions</b>.</li>
+  <li>À gauche, choisissez <b>Archive LWS</b> → bouton <b>Run workflow</b> (branche <code>main</code>).</li>
+  <li>Vérifiez l'adresse proposée : <code>https://stockpro.mmconsultingtg.com</code> (à changer si votre sous-domaine est différent, sans <code>/</code> final) → <b>Run workflow</b>.</li>
+  <li>Après 2 à 3 minutes, ouvrez l'exécution terminée (coche verte) ; en bas, section <b>Artifacts</b>, cliquez sur <b>mm-stockpro</b>.</li>
+  <li>Gardez le fichier <code>mm-stockpro.zip</code> tel quel, sans le décompresser sur votre ordinateur.</li>
+</ol>
+<div class="box warn"><span class="t">L'adresse est gravée dans l'archive</span>
+L'application compilée connaît l'adresse de son API. Si vous changez un jour de sous-domaine, refabriquez l'archive avec la nouvelle adresse.
+</div>
+<p><b>Contrôle :</b> <code>mm-stockpro.zip</code> est sur votre ordinateur (quelques dizaines de Mo).</p>
+
+<!-- ===================================================== 7 -->
+<span class="chapter-no">Étape 7</span>
+<h1 class="chapter">Envoyer les fichiers</h1>
+<p>S'il existe déjà un dossier pour le sous-domaine (Laravel d'exemple ou page par défaut), mettez-le de côté dans le <b>Terminal SSH</b> :</p>
+<pre><code>cd ~/htdocs
+mv stockpro.mmconsultingtg.com stockpro-ancien   <span class="c"># supprimé à l'étape 11, une fois tout vérifié</span></code></pre>
+<p>Puis dans le <b>Gestionnaire de fichiers</b> :</p>
+<ol class="steps">
+  <li>Ouvrez <code>htdocs</code> → <b>Charger</b> (ou <b>Téléverser</b>) → envoyez <code>mm-stockpro.zip</code>.</li>
+  <li>Sélectionnez le fichier → <b>Extraire</b> : un dossier <code>mm-stockpro</code> apparaît.</li>
+  <li>Renommez <code>mm-stockpro</code> en <b><code>stockpro.mmconsultingtg.com</code></b> (exactement le nom du dossier noté à l'étape 1).</li>
+  <li>Supprimez <code>mm-stockpro.zip</code>.</li>
+</ol>
+<p>Ou, pour les deux dernières opérations, dans le terminal :</p>
+<pre><code>cd ~/htdocs
+mv mm-stockpro stockpro.mmconsultingtg.com
+rm mm-stockpro.zip</code></pre>
+<p><b>Contrôle :</b> <code>htdocs/stockpro.mmconsultingtg.com/</code> contient <code>.htaccess</code>, <code>.env.example</code>, <code>app/</code>, <code>public/</code>, <code>vendor/</code> ; et <code>public/</code> contient <code>index.html</code>, <code>index.php</code>, <code>.htaccess</code>. (Affichez les fichiers cachés si <code>.htaccess</code> n'apparaît pas.)</p>
+
+<!-- ===================================================== 8 -->
+<span class="chapter-no">Étape 8</span>
+<h1 class="chapter">Écrire le fichier .env</h1>
+<p class="lead">Le fichier <code>.env</code> contient la configuration et les mots de passe du serveur. Il n'est jamais dans l'archive : on le crée ici.</p>
+<p>Dans le terminal, créez le fichier et générez la clé du bilan du soir :</p>
+<pre><code>cd ~/htdocs/stockpro.mmconsultingtg.com
+cp .env.example .env
+php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"   <span class="c"># copiez la ligne affichée : c'est MM_CRON_KEY</span></code></pre>
+<p>Ouvrez <code>.env</code> dans le Gestionnaire de fichiers (<b>Modifier</b>) et renseignez ces lignes (laissez les autres telles quelles) :</p>
+<pre><code>APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://stockpro.mmconsultingtg.com
+FRONTEND_URL=https://stockpro.mmconsultingtg.com
+
+DB_CONNECTION=mysql
+DB_HOST=<span class="c">serveur noté à l'étape 4</span>
+DB_PORT=3306
+DB_DATABASE=<span class="c">nom de la base</span>
+DB_USERNAME=<span class="c">utilisateur</span>
+DB_PASSWORD=<span class="c">mot de passe de la base</span>
+
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
+MAIL_HOST=mail.mmconsultingtg.com
+MAIL_PORT=465
+MAIL_USERNAME=stockpro@mmconsultingtg.com
+MAIL_PASSWORD=<span class="c">mot de passe de la boîte (étape 5)</span>
+MAIL_FROM_ADDRESS=stockpro@mmconsultingtg.com
+MAIL_FROM_NAME="MM Cosmétiques"
+
+MM_CRON_KEY=<span class="c">la ligne générée ci-dessus</span></code></pre>
+<div class="box danger"><span class="t">Trois règles</span>
+<b>APP_DEBUG=false</b> toujours en production (sinon une erreur afficherait les mots de passe). Pas de <code>/</code> à la fin des adresses. Un mot de passe qui contient des espaces ou un <code>#</code> s'écrit entre guillemets : <code>DB_PASSWORD="mon#mot de passe"</code>.
+</div>
+<p><b>Contrôle :</b> le fichier est enregistré ; gardez-en une copie dans votre gestionnaire de mots de passe.</p>
+
+<!-- ===================================================== 9 -->
+<span class="chapter-no">Étape 9</span>
+<h1 class="chapter">Installer la base et le Super Admin</h1>
+<p>Dans le terminal, copiez ces lignes une par une :</p>
+<pre><code>cd ~/htdocs/stockpro.mmconsultingtg.com
+php artisan key:generate --force     <span class="c"># clé de chiffrement : UNE SEULE FOIS, à l'installation</span>
+php artisan migrate:fresh --force    <span class="c"># crée les tables (efface la base : installation seulement)</span>
+php artisan db:seed --force          <span class="c"># rôles, boutiques Agbalépédo et Cacaveli, catégories</span>
+php artisan mm:create-admin votre.email@mmconsultingtg.com --first=Prénom --last=Nom
+php artisan optimize                 <span class="c"># met la configuration en cache</span>
+chmod -R 775 storage bootstrap/cache public/uploads</code></pre>
+<p><code>mm:create-admin</code> demande le mot de passe du premier <b>Super Admin</b> (8 caractères minimum ; rien ne s'affiche pendant la saisie, c'est normal). Tous les autres comptes se créent ensuite dans l'application.</p>
+<div class="box danger"><span class="t">Plus jamais après l'ouverture</span>
+<code>migrate:fresh</code> et <code>key:generate</code> ne se lancent <b>qu'à la première installation</b>. Sur un site en service, <code>migrate:fresh</code> efface toutes les données, et <code>key:generate</code> déconnecte tout le monde. Pour les mises à jour : <code>php artisan migrate --force</code> (étape 13).
+</div>
+<p><b>Contrôle :</b> chaque commande se termine sans ligne rouge « ERROR » ; <code>mm:create-admin</code> affiche « Super Admin prêt : … ».</p>
+
+<!-- ===================================================== 10 -->
+<span class="chapter-no">Étape 10</span>
+<h1 class="chapter">Programmer le bilan du soir</h1>
+<p class="lead">Chaque soir, la direction reçoit par email le bilan de la journée (chiffre d'affaires, ventes, ruptures, fichier Excel).</p>
+<ol class="steps">
+  <li>LWS Panel → rubrique <b>Tâches Cron</b> → <b>Ajouter une tâche</b>.</li>
+  <li>Type <b>appel d'une adresse (URL)</b>, tous les jours à <b>21 h 00</b>, adresse :<br /><code>https://stockpro.mmconsultingtg.com/api/cron/daily-summary?key=</code><i>votre MM_CRON_KEY</i></li>
+  <li>Si votre panneau ne propose que l'exécution d'une commande : tous les jours à 21 h 00,<br /><code>cd ~/htdocs/stockpro.mmconsultingtg.com &amp;&amp; php artisan mm:daily-summary</code></li>
+</ol>
+<p><b>Contrôle :</b> ouvrez l'adresse ci-dessus dans votre navigateur : la réponse commence par <code>{"status":"ok"</code> et l'email « Bilan du … » arrive chez le Super Admin. Le bilan ne part qu'une fois par jour, même si l'adresse est rappelée.</p>
+
+<!-- ===================================================== 11 -->
+<span class="chapter-no">Étape 11</span>
+<h1 class="chapter">Contrôler le site en ligne</h1>
+<ul class="check">
+  <li><code>https://stockpro.mmconsultingtg.com/api/health</code> affiche <code>{"status":"ok", …}</code>.</li>
+  <li><code>https://stockpro.mmconsultingtg.com/.env</code> ne s'affiche <b>pas</b> (erreur 403 ou 404).</li>
+  <li><code>https://stockpro.mmconsultingtg.com</code> affiche l'écran de connexion, <b>sans</b> bandeau « Mode démo », avec le cadenas.</li>
+  <li>Connexion du Super Admin réussie ; un rechargement de page (F5) sur la caisse ne donne pas d'erreur 404.</li>
+  <li><b>Mot de passe oublié</b> testé depuis l'écran de connexion : l'email arrive et son lien fonctionne.</li>
+  <li>Une photo de produit s'envoie et s'affiche.</li>
+  <li>Tout est bon : supprimez l'ancien dossier, s'il existe : <code>cd ~/htdocs &amp;&amp; rm -rf stockpro-ancien</code>.</li>
+</ul>
+<h2>Si quelque chose ne va pas</h2>
+<table>
+  <thead><tr><th style="width:34%">Symptôme</th><th>Solution</th></tr></thead>
+  <tbody>
+    <tr><td>Erreur 500 / page « Server Error »</td><td>Lisez la fin du journal : <code>tail -n 40 storage/logs/laravel.log</code>. Souvent : <code>.env</code> mal rempli, <code>APP_KEY</code> vide (refaire l'étape 9, première ligne), droits (<code>chmod</code> de l'étape 9). Après toute modification du <code>.env</code> : <code>php artisan optimize</code>.</td></tr>
+    <tr><td>« SQLSTATE … Connection refused » ou « Access denied »</td><td><code>DB_HOST</code>, nom, utilisateur ou mot de passe de la base inexacts : recopiez-les depuis LWS Panel (étape 4), puis <code>php artisan optimize</code>.</td></tr>
+    <tr><td>Page blanche ou erreur de syntaxe PHP</td><td>Version PHP du site ou du terminal inférieure à 8.2 (étape 3).</td></tr>
+    <tr><td>Erreur 404 en rechargeant une page</td><td>Fichiers <code>.htaccess</code> manquants (racine et <code>public/</code>) : réextrayez l'archive en affichant les fichiers cachés.</td></tr>
+    <tr><td>Bandeau « Mode démo » affiché</td><td>L'archive a été fabriquée sans l'adresse du site : refaites l'étape 6 avec la bonne adresse.</td></tr>
+    <tr><td>« Network error » à la connexion</td><td><code>APP_URL</code> / <code>FRONTEND_URL</code> différents de l'adresse réelle (http au lieu de https, <code>/</code> final, faute de frappe).</td></tr>
+    <tr><td>Aucun email ne part</td><td>Paramètres <code>MAIL_…</code> du <code>.env</code> ; testez la boîte dans le webmail. Les erreurs d'envoi sont dans <code>storage/logs/</code>.</td></tr>
+    <tr><td>Photo refusée</td><td>Taille d'envoi PHP trop faible (étape 3) ou dossier <code>public/uploads</code> sans droits (<code>chmod</code> de l'étape 9).</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================== 12 -->
+<span class="chapter-no">Étape 12</span>
+<h1 class="chapter">Paramétrer avant l'ouverture</h1>
+<p class="lead">Connecté en Super Admin, dans cet ordre (détails dans le Guide d'utilisation) :</p>
+<ol class="steps">
+  <li><b>Administration → Boutiques</b> : adresses, téléphones et en-têtes de ticket d'Agbalépédo et de Cacaveli (ou vos boutiques).</li>
+  <li><b>Administration → Caisse et paiements</b> : remises, modes de paiement, opérateurs Mobile Money, informations demandées au client, fidélité.</li>
+  <li><b>Administration → Catégories &amp; fournisseurs</b> : compléter ou adapter la liste.</li>
+  <li><b>Stock → Produits → Ajouter un produit</b> : chaque produit avec son prix, son seuil d'alerte et, dans <b>Stock de départ</b>, la quantité présente en boutique avec son numéro de lot.</li>
+  <li><b>Administration → Utilisateurs</b> : un compte par personne, avec son rôle et sa boutique ; communiquez les mots de passe de vive voix.</li>
+  <li>Une vente test en caisse, puis un retour test, pour vérifier tickets et stock.</li>
+</ol>
+<div class="box info"><span class="t">Faire une répétition générale puis repartir de zéro</span>
+Vous pouvez saisir des produits et des ventes d'essai, former l'équipe, puis tout effacer avant l'ouverture : <b>Paramètres → Repartir à zéro</b> (Super Admin) efface produits, stock et opérations, et garde boutiques, comptes, catégories et fournisseurs. <b>Sauvegardez la base avant</b> (étape 13).
+</div>
+
+<!-- ===================================================== 13 -->
+<span class="chapter-no">Étape 13</span>
+<h1 class="chapter">Sauvegarder et mettre à jour</h1>
+<h2>Sauvegarder (au moins chaque semaine, et avant toute mise à jour)</h2>
+<ol class="steps">
+  <li><b>Base</b> : LWS Panel → <b>MySQL &amp; phpMyAdmin</b> → ouvrir la base → <b>Exporter</b> → <b>Exécuter</b>. Gardez le fichier <code>.sql</code> hors de l'hébergement (ordinateur, clé, cloud).</li>
+  <li><b>Photos des produits</b> : Gestionnaire de fichiers → dossier <code>public/uploads</code> → <b>Archiver</b> → <b>Télécharger</b>.</li>
+  <li><b>Configuration</b> : copie du fichier <code>.env</code> dans le gestionnaire de mots de passe.</li>
+</ol>
+<h2>Mettre à jour vers une nouvelle version</h2>
+<ol class="steps">
+  <li>Sauvegardez (ci-dessus) et fabriquez la nouvelle archive (étape 6).</li>
+  <li>Dans <code>htdocs</code> : renommez <code>stockpro.mmconsultingtg.com</code> en <code>stockpro-ancien</code>, envoyez et extrayez le nouveau <code>mm-stockpro.zip</code>, renommez <code>mm-stockpro</code> en <code>stockpro.mmconsultingtg.com</code>.</li>
+  <li>Recopiez depuis <code>stockpro-ancien</code> le fichier <code>.env</code> et le dossier <code>public/uploads</code>.</li>
+  <li>Dans le terminal :
+<pre><code>cd ~/htdocs/stockpro.mmconsultingtg.com
+php artisan migrate --force      <span class="c"># jamais migrate:fresh ici</span>
+php artisan optimize
+chmod -R 775 storage bootstrap/cache public/uploads</code></pre></li>
+  <li>Refaites les contrôles de l'étape 11, puis supprimez <code>stockpro-ancien</code>.</li>
+</ol>
+<div class="box warn"><span class="t">Effacements irréversibles</span>
+« Repartir à zéro » et « Supprimer définitivement » un produit ne peuvent pas être annulés depuis l'application : seule une sauvegarde de la base permet de revenir en arrière.
+</div>
+
+<h2>Aide-mémoire</h2>
+<table>
+  <thead><tr><th style="width:44%">Commande (dans le dossier du site)</th><th>Quand</th></tr></thead>
+  <tbody>
+    <tr><td><code>php artisan migrate --force</code></td><td>Après chaque mise à jour</td></tr>
+    <tr><td><code>php artisan optimize</code></td><td>Après chaque mise à jour ou modification du <code>.env</code></td></tr>
+    <tr><td><code>php artisan down</code> / <code>php artisan up</code></td><td>Fermer / rouvrir l'accès pendant une intervention</td></tr>
+    <tr><td><code>tail -n 40 storage/logs/laravel.log</code></td><td>Voir les dernières erreurs</td></tr>
+    <tr><td><code>php artisan mm:create-admin email@… --first=… --last=…</code></td><td>Recréer un accès Super Admin perdu</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>
