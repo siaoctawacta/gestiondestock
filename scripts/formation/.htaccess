@@ -3,8 +3,6 @@
 #   fichiers présents → servis tels quels (assets/, logos…)
 #   toute autre URL   → application React (index.html), qui gère ses pages (/pos, /stores…)
 
-DirectoryIndex index.html
-
 # Pas de directive « Options » : interdite dans .htaccess chez LWS (erreur 500)
 
 <IfModule mod_rewrite.c>
@@ -16,6 +14,9 @@ DirectoryIndex index.html
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+    # Fichiers cachés (.htaccess…) : interdits
+    RewriteRule (^|/)\.(env|git|ht) - [F,L]
+
     # Fichiers existants servis tels quels ; un dossier n'est jamais listé
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^ - [L]
@@ -23,9 +24,6 @@ DirectoryIndex index.html
     RewriteRule ^ index.html [L]
 </IfModule>
 
-<FilesMatch "^\.(env|git|ht)">
-    Require all denied
-</FilesMatch>
 
 <IfModule mod_headers.c>
     # Site de formation : pas d'indexation par les moteurs de recherche

@@ -1,17 +1,16 @@
-# MM Cosmétiques Stock Pro — hébergements où la racine du sous-domaine est ce dossier
-# (et non public/), par exemple LWS Panel : htdocs/stockpro.mmconsultingtg.com/.
-# Toutes les requêtes sont servies depuis public/ ; le reste (.env, code, vendor/)
-# n'est jamais accessible depuis le web. Inutile si la racine est déjà public/.
+# MM Cosmétiques Stock Pro — racine du sous-domaine sur LWS (htdocs/stockpro.mmconsultingtg.com/).
+# Tout est servi depuis public/ : le code, .env et vendor/ ne sont jamais accessibles.
+# Seules des règles de réécriture (mod_rewrite) : LWS refuse « Options », « Require »… dans .htaccess
+# et répond alors « 500 Internal Server Error » sur toutes les pages.
 
-# Pas de directive « Options » : beaucoup d'hébergements mutualisés (dont LWS) l'interdisent
-# dans .htaccess et répondent alors « 500 Internal Server Error » sur toutes les pages.
+RewriteEngine On
 
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteCond %{REQUEST_URI} !^/public/
-    RewriteRule ^(.*)$ public/$1 [L]
-</IfModule>
+# HTTPS obligatoire
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-<IfModule !mod_rewrite.c>
-    Require all denied
-</IfModule>
+# Tout est servi depuis public/ (le code, .env et vendor/ restent inaccessibles)
+RewriteRule ^public/ - [L]
+RewriteRule ^(.*)$ public/$1 [L]
