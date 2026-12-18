@@ -1,15 +1,17 @@
-# MM Cosmétiques Stock Pro — hébergements où la racine du sous-domaine est ce dossier
-# (et non public/), par exemple LWS Panel : htdocs/stockpro.mmconsultingtg.com/.
-# Toutes les requêtes sont servies depuis public/ ; le reste (.env, code, vendor/)
-# n'est jamais accessible depuis le web. Inutile si la racine est déjà public/.
+# MM Cosmétiques Stock Pro — racine du sous-domaine sur LWS (htdocs/stockpro.mmconsultingtg.com/).
+# Tout est servi depuis public/ : le code, .env et vendor/ ne sont jamais accessibles.
+# Règles vérifiées sur LWS (18 déc. 2026) :
+#  - seules des règles de réécriture : « Options », « Require »… provoquent une erreur 500 ;
+#  - « RewriteBase » est obligatoire, sinon erreur 500 ;
+#  - le bloc PHP 8.4 ajouté par LWS est conservé (il choisit la version de PHP du site).
+# Le passage en HTTPS se règle dans LWS Panel (certificat SSL), pas ici.
 
-Options -Indexes
+RewriteEngine On
+RewriteBase /
 
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteRule ^(.*)$ public/$1 [L]
-</IfModule>
+RewriteRule ^public/ - [L]
+RewriteRule ^(.*)$ public/$1 [L]
 
-<IfModule !mod_rewrite.c>
-    Require all denied
-</IfModule>
+<IfFile /var/www/mmconsultingtg.com/php8.4.socket>
+AddHandler "proxy:unix:/var/www/mmconsultingtg.com/php8.4.socket|fcgi://127.0.0.1:9000/" .php
+</IfFile>

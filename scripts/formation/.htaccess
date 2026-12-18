@@ -3,14 +3,11 @@
 #   fichiers présents → servis tels quels (assets/, logos…)
 #   toute autre URL   → application React (index.html), qui gère ses pages (/pos, /stores…)
 
-DirectoryIndex index.html
-
-<IfModule mod_negotiation.c>
-    Options -MultiViews -Indexes
-</IfModule>
+# Pas de directive « Options » : interdite dans .htaccess chez LWS (erreur 500)
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteBase /
 
     # Forcer HTTPS (activez d'abord le certificat SSL du sous-domaine)
     RewriteCond %{HTTPS} !=on
@@ -18,16 +15,16 @@ DirectoryIndex index.html
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-    RewriteCond %{REQUEST_FILENAME} -f [OR]
-    RewriteCond %{REQUEST_FILENAME} -d
+    # Fichiers cachés (.htaccess…) : interdits
+    RewriteRule (^|/)\.(env|git|ht) - [F,L]
+
+    # Fichiers existants servis tels quels ; un dossier n'est jamais listé
+    RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^ - [L]
 
     RewriteRule ^ index.html [L]
 </IfModule>
 
-<FilesMatch "^\.(env|git|ht)">
-    Require all denied
-</FilesMatch>
 
 <IfModule mod_headers.c>
     # Site de formation : pas d'indexation par les moteurs de recherche

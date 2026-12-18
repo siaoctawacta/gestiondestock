@@ -22,6 +22,7 @@ Documents livrés avec l'application (PDF, sources dans [`docs/`](docs/)) :
 | Document | Public |
 |---|---|
 | [Guide technique](docs/MM-Cosmetiques-Stock-Pro_Guide-technique.pdf) | Responsable technique, prestataire |
+| [Mise en ligne sur LWS, pas à pas](docs/MM-Cosmetiques-Stock-Pro_Mise-en-ligne-LWS.pdf) | Personne qui installe l’application sur LWS (14 étapes à cocher) |
 | [Guide d'utilisation](docs/MM-Cosmetiques-Stock-Pro_Guide-utilisateur.pdf) | Toutes les équipes des boutiques |
 | [Support de formation des utilisateurs](docs/MM-Cosmetiques-Stock-Pro_Support-de-formation.pdf) | Formateurs et participants |
 | [Dossier de livraison et de recette](docs/MM-Cosmetiques-Stock-Pro_Dossier-de-livraison.pdf) | Direction, responsable technique |
@@ -92,7 +93,7 @@ Elle contient l'API avec ses dépendances (`vendor/`, donc **pas de Composer sur
 
 ### 2. Régler PHP et la base de données (LWS Panel)
 
-1. **Version PHP** du site : **8.2 ou plus récente** (8.3 conseillé), avec les extensions `pdo_mysql`, `mbstring`, `openssl`, `xml`, `ctype`, `fileinfo`, `bcmath`, `intl`, `zip`. Taille d'envoi maximale (`upload_max_filesize`, `post_max_size`) : 8 Mo au moins.
+1. **Version PHP** du site : **8.4** (version de la mise en service ; 8.2 au minimum), avec les extensions `pdo_mysql`, `mbstring`, `openssl`, `xml`, `ctype`, `fileinfo`, `bcmath`, `intl`, `zip`. Taille d'envoi maximale (`upload_max_filesize`, `post_max_size`) : 8 Mo au moins.
 2. **Version PHP du terminal** : en haut du **Terminal SSH**, lien « *Si vous souhaitez changer la version PHP du terminal par défaut, cliquez ici* » → choisissez la même version. Vérifiez ensuite avec `php -v`.
 3. **Base MySQL** : la base créée par l'installateur automatique de Laravel peut être réutilisée. Ses identifiants (`DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`) sont dans `htdocs/stockpro.mmconsultingtg.com/.env` : **notez-les avant l'étape 3**. Sinon, créez une base dans la rubrique MySQL de LWS Panel et notez le serveur, le nom, l'utilisateur et le mot de passe indiqués.
 
@@ -103,6 +104,7 @@ Le Laravel installé automatiquement par LWS n'est qu'un projet vide : il est re
 ```bash
 cd ~/htdocs
 mv stockpro.mmconsultingtg.com stockpro-ancien    # mise de côté (à supprimer à la fin)
+grep -A1 IfFile stockpro-ancien/.htaccess         # version de PHP écrite par LWS (php8.4…)
 ```
 
 Puis dans le **Gestionnaire de fichiers** :
@@ -112,11 +114,15 @@ Puis dans le **Gestionnaire de fichiers** :
 3. Renommez `mm-stockpro` en **`stockpro.mmconsultingtg.com`** (ou dans le terminal : `cd ~/htdocs && mv mm-stockpro stockpro.mmconsultingtg.com`).
 4. Supprimez `mm-stockpro.zip`.
 
-Vérifiez que `htdocs/stockpro.mmconsultingtg.com/` contient bien `.htaccess`, `.env.example`, `app/`, `public/`, `vendor/`, et que `public/` contient `index.html`, `index.php` et `.htaccess` (affichez les fichiers cachés si besoin).
+Vérifiez que `htdocs/stockpro.mmconsultingtg.com/` contient bien `.htaccess`, `.env.example`, `app/`, `public/`, `vendor/`, et que `public/` contient `index.html`, `index.php` et `.htaccess` (affichez les fichiers cachés si besoin). Supprimez `default_index.html` (page « Félicitations » de LWS) s'il apparaît.
+
+> **Gardez les `.htaccess` de l'archive.** LWS répond « ERROR 500 » sur toutes les pages si un `.htaccess` contient `Options` ou `Require`, ou s'il lui manque `RewriteBase` (constaté à la mise en service du 18/12/2026). Ceux de l'archive en tiennent compte et reprennent le bloc PHP 8.4 que LWS écrit (`<IfFile …/php8.4.socket>`). Si le `grep` ci-dessus montre une autre version, remplacez les deux `php8.4` du `.htaccess` racine par celle-ci.
+>
+> **Terminal LWS** : une commande à la fois, collée une seule fois ; `head`, `tail` et `base64` n'y existent pas (journaux : `php artisan mm:errors`).
 
 ### 4. Certificat SSL
 
-Dans LWS Panel, rubrique SSL : activez le certificat (Let's Encrypt) pour `stockpro.mmconsultingtg.com`. Le site redirige ensuite automatiquement vers HTTPS.
+Dans LWS Panel, rubrique SSL : activez le certificat (Let's Encrypt) pour `stockpro.mmconsultingtg.com`. Si la rubrique propose la redirection automatique vers HTTPS, activez-la : les `.htaccess` de l'application ne la font pas, pour rester compatibles avec LWS.
 
 ### 5. Configurer l'application (`.env`)
 
@@ -158,12 +164,12 @@ php -v                               # 8.2 ou plus, sinon voir l'étape 2
 php artisan key:generate --force     # clé de chiffrement (une seule fois)
 php artisan migrate:fresh --force    # PREMIÈRE INSTALLATION SEULEMENT : vide la base et crée toutes les tables
 php artisan db:seed --force          # rôles + boutiques Agbalépédo et Cacaveli + catégories
-php artisan mm:create-admin votre.email@mmconsultingtg.com --first=Prénom --last=Nom
+php artisan mm:create-admin votre.email@mmconsultingtg.com --first="Prénom" --last="Nom"
 php artisan optimize                 # à relancer après chaque modification du .env
-chmod -R 775 storage bootstrap/cache public/uploads
+chmod -R 755 storage bootstrap/cache public/uploads   # jamais 777
 ```
 
-`mm:create-admin` demande le mot de passe du premier **Super Admin** (8 caractères minimum). Les autres comptes se créent ensuite depuis l'écran **Utilisateurs** de l'application.
+`mm:create-admin` demande le mot de passe du premier **Super Admin** (8 caractères minimum). Prénom et nom **entre guillemets** (sinon « Too many arguments » avec un nom composé). Les autres comptes se créent ensuite depuis l'écran **Utilisateurs** de l'application.
 
 `migrate:fresh` supprime d'abord les tables d'exemple laissées par l'installateur LWS : certaines portent le même nom que celles de l'application (`users`…), et un simple `migrate` les garderait. Cette commande **efface toute la base** : ne la relancez jamais une fois l'application en service. Pour les mises à jour, c'est `php artisan migrate --force`.
 
@@ -171,26 +177,30 @@ Catalogue de formation (facultatif, à **ne pas** lancer sur une base réelle d�
 
 ### 7. Vérifier, puis nettoyer
 
+0. Depuis le terminal, sans cache du navigateur : `for u in / /pos /api/health /.env; do echo "$u $(curl -s -o /dev/null -w '%{http_code}' https://stockpro.mmconsultingtg.com$u)"; done` → `200`, `200`, `200`, `403`.
 1. `https://stockpro.mmconsultingtg.com/api/health` → `{"status":"ok",…}`.
 2. `https://stockpro.mmconsultingtg.com/.env` → refusé (403).
 3. `https://stockpro.mmconsultingtg.com` → écran de connexion **sans** bandeau « Mode démo » ; connexion avec le Super Admin.
 4. **Boutiques** : adresses et téléphones ; **Catalogue** : un produit avec image ; **Utilisateurs** : comptes du personnel.
 5. **Mot de passe oublié** depuis l'écran de connexion : l'email arrive avec un lien vers `stockpro.mmconsultingtg.com/reset-password`.
 6. **Bilan du soir** : générez une clé avec `php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`, mettez-la dans `.env` (`MM_CRON_KEY=…`), lancez `php artisan optimize`, puis créez dans LWS Panel une tâche planifiée (Cron) **chaque jour à 21 h 00** qui appelle `https://stockpro.mmconsultingtg.com/api/cron/daily-summary?key=<MM_CRON_KEY>` (ou, si le panneau exécute des commandes : `cd ~/htdocs/stockpro.mmconsultingtg.com && php artisan mm:daily-summary`). Ouvrir cette adresse dans un navigateur envoie le bilan tout de suite : réponse `{"status":"ok",…}`. Le bilan part par email avec son fichier Excel ; pour le recevoir aussi **sur WhatsApp**, suivre le Guide technique, section 8.8 (compte Meta Business, numéro, modèles, `WHATSAPP_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` dans `.env`).
-7. Tout fonctionne : supprimez l'ancienne installation.
+7. Tout fonctionne : supprimez l'ancienne installation (et toute copie du `.env` laissée sur l'hébergement).
    ```bash
    cd ~/htdocs && rm -rf stockpro-ancien
    ```
 
 | Symptôme | Cause probable |
 |---|---|
-| Erreur 500 | `.env` incomplet ou clé manquante : lire `storage/logs/laravel-<date>.log` |
+| Page orange LWS « ERROR 500 » sur toutes les pages | `.htaccess` refusé par LWS (`Options`, `Require`, `RewriteBase` absent) : remettre ceux de l'archive |
+| Erreur 500 sur `/api/…` seulement | `.env` incomplet ou clé manquante : `php artisan mm:errors` |
+| Page LWS « Félicitations » | `default_index.html` resté dans le dossier, ou cache du navigateur (tester en navigation privée) |
+| « Too many arguments to "mm:create-admin" » | prénom ou nom avec une espace : les mettre entre guillemets |
 | Page d'accueil Laravel ou liste de fichiers | ancienne installation encore en place, ou `.htaccess` racine absent (fichier caché non extrait) |
 | « Failed to fetch » à la connexion | archive construite pour une autre adresse, ou certificat SSL absent |
 | Bandeau « Mode démo » | archive construite sans adresse : refaire l'étape 1 |
 | `SQLSTATE[HY000] [1045]`, `[1044]` ou `[2002]` | identifiants ou serveur MySQL faux dans `.env` (`DB_HOST` compris) |
 | `php artisan` : erreur de syntaxe ou version | PHP du terminal trop ancien : étape 2, point 2 |
-| Images produits non affichées | droits d'écriture sur `public/uploads` (`chmod -R 775`) |
+| Images produits non affichées | droits d'écriture sur `public/uploads` (`chmod -R 755`) |
 | Emails non reçus | identifiants SMTP ou dossier spam ; tester la boîte dans le Webmail |
 | Modification du `.env` sans effet | relancer `php artisan optimize` |
 | Pas de bilan le soir | tâche planifiée absente, ou clé différente de `MM_CRON_KEY` (l'adresse répond 404) |
@@ -199,14 +209,14 @@ Catalogue de formation (facultatif, à **ne pas** lancer sur une base réelle d�
 
 | Opération | Comment |
 |---|---|
-| Mettre à jour l'application | Refaire l'étape 1. Dans `htdocs`, renommer `stockpro.mmconsultingtg.com` en `stockpro-ancien`, extraire le nouveau `mm-stockpro.zip` et renommer `mm-stockpro` en `stockpro.mmconsultingtg.com`. Y recopier depuis `stockpro-ancien` le fichier `.env` et le dossier `public/uploads`, puis `php artisan migrate --force && php artisan optimize && chmod -R 775 storage bootstrap/cache public/uploads`. Supprimer `stockpro-ancien` une fois vérifié. `migrate --force` applique les migrations pas encore lancées, sans perte de données (par exemple `000400` à `001100` pour passer aux clients, aux retours, à la relance des clients, aux corrections de stock et au catalogue réservé au Super Admin). |
+| Mettre à jour l'application | Refaire l'étape 1. Dans `htdocs`, renommer `stockpro.mmconsultingtg.com` en `stockpro-ancien`, extraire le nouveau `mm-stockpro.zip` et renommer `mm-stockpro` en `stockpro.mmconsultingtg.com`. Y recopier depuis `stockpro-ancien` le fichier `.env` et le dossier `public/uploads`, puis `php artisan migrate --force && php artisan optimize && chmod -R 755 storage bootstrap/cache public/uploads`. Garder les `.htaccess` de la nouvelle archive. Supprimer `stockpro-ancien` une fois vérifié. `migrate --force` applique les migrations pas encore lancées, sans perte de données (par exemple `000400` à `001100` pour passer aux clients, aux retours, à la relance des clients, aux corrections de stock et au catalogue réservé au Super Admin). |
 | Sauvegarde de la base | phpMyAdmin (rubrique MySQL de LWS Panel) → **Exporter**. Au moins une fois par semaine, à conserver **hors** de l'hébergement. |
 | Sauvegarde des images | dossier `public/uploads` (Gestionnaire de fichiers → **Archiver**, puis **Télécharger**). |
 | Restaurer | phpMyAdmin → **Importer** le fichier `.sql`. |
-| Journaux d'erreurs | `storage/logs/` (un fichier par jour, 14 jours conservés). |
+| Journaux d'erreurs | `php artisan mm:errors` (dernières erreurs, `--count=10` pour plus) ; fichiers dans `storage/logs/` (un par jour, 14 jours conservés). |
 | Mettre l'API en maintenance | `php artisan down` puis `php artisan up`. |
 | Renvoyer le bilan d'un jour | `php artisan mm:daily-summary --date=AAAA-MM-JJ --force` (`--no-mail` : sans email, `--no-whatsapp` : sans WhatsApp). |
-| Compte Super Admin perdu | `php artisan mm:create-admin email@… --first=… --last=…` (crée ou réinitialise le compte). |
+| Compte Super Admin perdu | `php artisan mm:create-admin email@… --first="…" --last="…"` (crée ou réinitialise le compte). |
 
 > **Autre hébergeur (cPanel, VPS)** : si la racine du sous-domaine peut pointer directement sur le dossier `public/`, faites-le ; le `.htaccess` racine est alors simplement ignoré. Les étapes 5 et 6 sont identiques.
 
