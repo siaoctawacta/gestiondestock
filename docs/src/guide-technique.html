@@ -546,18 +546,20 @@ Une panne de WhatsApp n'empêche jamais une vente : le message part après la r�
   </tbody>
 </table>
 <p>Les données de formation restent dans le navigateur du poste qui les a saisies : deux participants ne se voient pas mutuellement, et rien ne peut atteindre la base de production. Chaque participant remet ses données à zéro par <b>Paramètres → Données de démonstration → Réinitialiser</b>.</p>
+<p>Installer, réinstaller ou mettre à jour le site <b>n'efface pas</b> ces données : elles sont dans le navigateur, pas sur le serveur, et une nouvelle version les met à niveau. Elles disparaissent seulement par <b>Réinitialiser</b>, par l'effacement des données de navigation, en fenêtre de navigation privée (à la fermeture) ou en changeant d'adresse. Pendant la formation : fenêtre normale, un poste par participant.</p>
 
 <h2>9.2 Installer le site de formation</h2>
 <ol class="steps">
-  <li>Dans LWS Panel, créez le sous-domaine <code>stockpro-formation</code> de <code>mmconsultingtg.com</code> (même rubrique que pour <code>stockpro</code>) et activez son certificat SSL (4.3).</li>
+  <li>Dans LWS Panel, créez le sous-domaine <code>stockpro-formation</code> de <code>mmconsultingtg.com</code> (même rubrique que pour <code>stockpro</code>) et activez son certificat SSL et « Forcer le HTTPS » (4.3).</li>
   <li>Téléchargez l'artifact <b>mm-stockpro-formation</b> (chapitre 3) : c'est <code>mm-stockpro-formation.zip</code>.</li>
   <li>Dans le terminal, mettez de côté le contenu créé par défaut, puis chargez et extrayez l'archive dans <code>htdocs</code> :
 <pre><code>cd ~/htdocs
 mv stockpro-formation.mmconsultingtg.com formation-ancien
 <span class="c"># Gestionnaire de fichiers : Charger mm-stockpro-formation.zip dans htdocs, puis Extraire</span>
 mv mm-stockpro-formation stockpro-formation.mmconsultingtg.com
-cp formation-ancien/.user.ini stockpro-formation.mmconsultingtg.com/ 2&gt;/dev/null
-rm mm-stockpro-formation.zip</code></pre></li>
+rm mm-stockpro-formation.zip
+chmod -R 755 stockpro-formation.mmconsultingtg.com</code></pre>
+  Gardez le <code>.htaccess</code> de l'archive tel quel (pas de bloc PHP : le site est statique).</li>
   <li>Ouvrez <code>https://stockpro-formation.mmconsultingtg.com</code> : l'écran de connexion affiche « Mode démo — connexion rapide ». Connectez-vous en caissier, ouvrez la caisse, actualisez la page (F5) : pas d'erreur 404.</li>
   <li>Supprimez <code>formation-ancien</code>.</li>
 </ol>

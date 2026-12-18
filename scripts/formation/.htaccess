@@ -3,17 +3,12 @@
 #   fichiers présents → servis tels quels (assets/, logos…)
 #   toute autre URL   → application React (index.html), qui gère ses pages (/pos, /stores…)
 
-# Pas de directive « Options » : interdite dans .htaccess chez LWS (erreur 500)
+# Règles vérifiées sur LWS (18 déc. 2026) : pas de « Options » ni « Require » (erreur 500),
+# RewriteBase obligatoire ; le HTTPS se force dans LWS Panel (« Forcer HTTPS »), pas ici
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /
-
-    # Forcer HTTPS (activez d'abord le certificat SSL du sous-domaine)
-    RewriteCond %{HTTPS} !=on
-    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
-    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
-    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
     # Fichiers cachés (.htaccess…) : interdits
     RewriteRule (^|/)\.(env|git|ht) - [F,L]
