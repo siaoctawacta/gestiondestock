@@ -40,6 +40,9 @@
   <div class="box info" style="margin-top:8mm"><span class="t">Comment lire ce guide</span>
     Chaque étape se termine par un <b>contrôle</b> : ne passez à la suivante que s'il est bon. Les blocs gris sont à copier tels quels dans le <b>Terminal SSH</b> de LWS Panel ; les lignes qui commencent par <code>#</code> sont des explications, pas des commandes. Les intitulés des menus LWS peuvent varier légèrement selon la version du panneau.
   </div>
+  <div class="box info"><span class="t">Le terminal LWS, mode d'emploi</span>
+    Copiez <b>une commande à la fois</b> et collez-la <b>une seule fois</b> avant d'appuyer sur Entrée : le terminal coupe visuellement les longues lignes, c'est normal. Il ne connaît pas certains outils courants (<code>head</code>, <code>tail</code>, <code>base64</code>) : les commandes de ce guide s'en passent. Pour contrôler une page dans le navigateur, utilisez une <b>fenêtre de navigation privée</b> : sinon le navigateur peut réafficher une ancienne page (page LWS « Félicitations », ancienne erreur).
+  </div>
   <div class="box warn"><span class="t">À garder sous la main</span>
     Un <b>gestionnaire de mots de passe</b> (ou une feuille rangée en lieu sûr) pour noter au fur et à mesure : identifiants de la base, mot de passe de la boîte email, clé du bilan, mot de passe du Super Admin, copie du fichier <code>.env</code>.
   </div>
@@ -52,7 +55,7 @@
 <table>
   <thead><tr><th style="width:32%">Il faut</th><th>Où le voir dans LWS Panel</th></tr></thead>
   <tbody>
-    <tr><td><b>PHP 8.2 ou plus récent</b> (8.3 conseillé)</td><td>Rubrique <b>Configuration PHP</b> / <b>Version PHP</b> : la liste propose 8.2 ou 8.3.</td></tr>
+    <tr><td><b>PHP 8.2 ou plus récent</b> (8.4 conseillé)</td><td>Rubrique <b>Configuration PHP</b> / <b>Version PHP</b> : la liste propose 8.2 ou plus.</td></tr>
     <tr><td><b>Une base MySQL</b> libre</td><td>Rubrique <b>MySQL &amp; phpMyAdmin</b> : au moins une base disponible (ou celle d'un installateur à réutiliser).</td></tr>
     <tr><td><b>Terminal SSH</b></td><td>Rubrique <b>Terminal SSH</b> (terminal dans le navigateur). Indispensable : l'installation lance quelques commandes.</td></tr>
     <tr><td><b>Tâches cron</b></td><td>Rubrique <b>Tâches Cron</b> / <b>Tâches planifiées</b> : pour le bilan du soir (étape 10).</td></tr>
@@ -87,19 +90,20 @@ Si vous avez utilisé l'installateur automatique Laravel de LWS sur ce sous-doma
   <li>LWS Panel → rubrique <b>SSL</b> (ou <b>Certificats SSL</b>) → choisissez <code>stockpro.mmconsultingtg.com</code> → activez le certificat gratuit <b>Let's Encrypt</b>.</li>
   <li>Attendez la fin de l'émission (quelques minutes).</li>
 </ol>
-<p><b>Contrôle :</b> <code>https://stockpro.mmconsultingtg.com</code> s'ouvre avec le cadenas dans la barre d'adresse. L'application forcera ensuite le HTTPS toute seule.</p>
+<p><b>Contrôle :</b> <code>https://stockpro.mmconsultingtg.com</code> s'ouvre avec le cadenas dans la barre d'adresse. Si la rubrique SSL propose une option de redirection automatique vers HTTPS (« Forcer le HTTPS »), activez-la : les fichiers <code>.htaccess</code> de l'application s'en tiennent au strict nécessaire pour rester compatibles avec LWS et ne font pas cette redirection.</p>
 
 <!-- ===================================================== 3 -->
 <span class="chapter-no">Étape 3</span>
 <h1 class="chapter">Régler PHP</h1>
 <ol class="steps">
-  <li>Rubrique <b>Configuration PHP</b> du sous-domaine : choisissez <b>PHP 8.3</b> (ou 8.2 au minimum).</li>
+  <li>Rubrique <b>Configuration PHP</b> du sous-domaine : choisissez <b>PHP 8.4</b>, la version de la mise en service (8.2 au minimum).</li>
   <li>Vérifiez que ces extensions sont cochées : <code>pdo_mysql</code>, <code>mbstring</code>, <code>openssl</code>, <code>xml</code>, <code>ctype</code>, <code>fileinfo</code>, <code>bcmath</code>, <code>intl</code>, <code>zip</code>, <code>gd</code>.</li>
   <li>Taille d'envoi maximale (<code>upload_max_filesize</code> et <code>post_max_size</code>) : <b>8 Mo</b> au moins, pour les photos des produits.</li>
+  <li>LWS enregistre ce choix dans le fichier <code>.htaccess</code> du dossier, sous la forme d'un bloc <code>&lt;IfFile …/php8.4.socket&gt; … &lt;/IfFile&gt;</code>. L'archive de l'application contient déjà ce bloc pour PHP 8.4. Si vous choisissez une autre version, voyez l'étape 7.</li>
   <li>Ouvrez le <b>Terminal SSH</b>. En haut de sa page, cliquez sur le lien « <i>Si vous souhaitez changer la version PHP du terminal par défaut, cliquez ici</i> » et choisissez <b>la même version</b>.</li>
 </ol>
 <p>Dans le terminal :</p>
-<pre><code>php -v        <span class="c"># doit afficher PHP 8.2.x ou 8.3.x</span></code></pre>
+<pre><code>php -v        <span class="c"># doit afficher PHP 8.4.x (8.2 au minimum)</span></code></pre>
 <p><b>Contrôle :</b> <code>php -v</code> affiche 8.2 ou plus. Sinon, rouvrez le terminal après avoir changé sa version.</p>
 
 <!-- ===================================================== 4 -->
@@ -145,7 +149,8 @@ L'application compilée connaît l'adresse de son API. Si vous changez un jour d
 <h1 class="chapter">Envoyer les fichiers</h1>
 <p>S'il existe déjà un dossier pour le sous-domaine (Laravel d'exemple ou page par défaut), mettez-le de côté dans le <b>Terminal SSH</b> :</p>
 <pre><code>cd ~/htdocs
-mv stockpro.mmconsultingtg.com stockpro-ancien   <span class="c"># supprimé à l'étape 11, une fois tout vérifié</span></code></pre>
+mv stockpro.mmconsultingtg.com stockpro-ancien   <span class="c"># supprimé à l'étape 11, une fois tout vérifié</span>
+grep -A1 IfFile stockpro-ancien/.htaccess        <span class="c"># bloc PHP écrit par LWS : notez la version (php8.4…)</span></code></pre>
 <p>Puis dans le <b>Gestionnaire de fichiers</b> :</p>
 <ol class="steps">
   <li>Ouvrez <code>htdocs</code> → <b>Charger</b> (ou <b>Téléverser</b>) → envoyez <code>mm-stockpro.zip</code>.</li>
@@ -157,6 +162,9 @@ mv stockpro.mmconsultingtg.com stockpro-ancien   <span class="c"># supprimé à 
 <pre><code>cd ~/htdocs
 mv mm-stockpro stockpro.mmconsultingtg.com
 rm mm-stockpro.zip</code></pre>
+<div class="box danger"><span class="t">Les deux fichiers .htaccess de l'archive sont faits pour LWS</span>
+Ne les remplacez jamais par ceux d'un Laravel d'exemple ou d'un autre site : LWS répond « ERROR 500 » à toutes les pages si un <code>.htaccess</code> contient <code>Options</code> ou <code>Require</code>, ou s'il lui manque la ligne <code>RewriteBase</code>. Seul réglage éventuel : si la commande <code>grep</code> ci-dessus montre une autre version que <code>php8.4</code>, ouvrez <code>stockpro.mmconsultingtg.com/.htaccess</code> (<b>Modifier</b>) et remplacez les deux <code>php8.4</code> par la version affichée. Si un fichier <code>default_index.html</code> (page « Félicitations » de LWS) apparaît dans le dossier, supprimez-le.
+</div>
 <p><b>Contrôle :</b> <code>htdocs/stockpro.mmconsultingtg.com/</code> contient <code>.htaccess</code>, <code>.env.example</code>, <code>app/</code>, <code>public/</code>, <code>vendor/</code> ; et <code>public/</code> contient <code>index.html</code>, <code>index.php</code>, <code>.htaccess</code>. (Affichez les fichiers cachés si <code>.htaccess</code> n'apparaît pas.)</p>
 
 <!-- ===================================================== 8 -->
@@ -203,10 +211,11 @@ MM_CRON_KEY=<span class="c">la ligne générée ci-dessus</span></code></pre>
 php artisan key:generate --force     <span class="c"># clé de chiffrement : UNE SEULE FOIS, à l'installation</span>
 php artisan migrate:fresh --force    <span class="c"># crée les tables (efface la base : installation seulement)</span>
 php artisan db:seed --force          <span class="c"># rôles, boutiques Agbalépédo et Cacaveli, catégories</span>
-php artisan mm:create-admin votre.email@mmconsultingtg.com --first=Prénom --last=Nom
+php artisan mm:create-admin votre.email@mmconsultingtg.com --first="Prénom" --last="Nom"
 php artisan optimize                 <span class="c"># met la configuration en cache</span>
-chmod -R 775 storage bootstrap/cache public/uploads</code></pre>
-<p><code>mm:create-admin</code> demande le mot de passe du premier <b>Super Admin</b> (8 caractères minimum ; rien ne s'affiche pendant la saisie, c'est normal). Tous les autres comptes se créent ensuite dans l'application.</p>
+chmod -R 755 storage bootstrap/cache public/uploads   <span class="c"># jamais 777</span></code></pre>
+<p><code>mm:create-admin</code> demande le mot de passe du premier <b>Super Admin</b> (8 caractères minimum ; rien ne s'affiche pendant la saisie, c'est normal). Mettez le prénom et le nom <b>entre guillemets</b> : sans eux, un nom composé (<code>--last=MM Consulting</code>) donne l'erreur « Too many arguments ». Tous les autres comptes se créent ensuite dans l'application.</p>
+<p>Les droits <code>755</code> suffisent : chez LWS, PHP tourne sous votre propre compte. Des droits plus larges (<code>777</code>) peuvent provoquer une erreur 500.</p>
 <div class="box danger"><span class="t">Plus jamais après l'ouverture</span>
 <code>migrate:fresh</code> et <code>key:generate</code> ne se lancent <b>qu'à la première installation</b>. Sur un site en service, <code>migrate:fresh</code> efface toutes les données, et <code>key:generate</code> déconnecte tout le monde. Pour les mises à jour : <code>php artisan migrate --force</code> (étape 13).
 </div>
@@ -226,6 +235,9 @@ chmod -R 775 storage bootstrap/cache public/uploads</code></pre>
 <!-- ===================================================== 11 -->
 <span class="chapter-no">Étape 11</span>
 <h1 class="chapter">Contrôler le site en ligne</h1>
+<p>Contrôle depuis le serveur lui-même, sans le cache du navigateur :</p>
+<pre><code>for u in / /pos /api/health /.env; do echo "$u $(curl -s -o /dev/null -w '%{http_code}' https://stockpro.mmconsultingtg.com$u)"; done</code></pre>
+<p>Résultat attendu : <code>/ 200</code>, <code>/pos 200</code>, <code>/api/health 200</code>, <code>/.env 403</code>. Puis, dans une fenêtre de navigation privée :</p>
 <ul class="check">
   <li><code>https://stockpro.mmconsultingtg.com/api/health</code> affiche <code>{"status":"ok", …}</code>.</li>
   <li><code>https://stockpro.mmconsultingtg.com/.env</code> ne s'affiche <b>pas</b> (erreur 403 ou 404).</li>
@@ -233,21 +245,25 @@ chmod -R 775 storage bootstrap/cache public/uploads</code></pre>
   <li>Connexion du Super Admin réussie ; un rechargement de page (F5) sur la caisse ne donne pas d'erreur 404.</li>
   <li><b>Mot de passe oublié</b> testé depuis l'écran de connexion : l'email arrive et son lien fonctionne.</li>
   <li>Une photo de produit s'envoie et s'affiche.</li>
-  <li>Tout est bon : supprimez l'ancien dossier, s'il existe : <code>cd ~/htdocs &amp;&amp; rm -rf stockpro-ancien</code>.</li>
+  <li><code>http://stockpro.mmconsultingtg.com</code> (sans « s ») bascule sur <code>https://</code> ; sinon, activez la redirection dans la rubrique SSL (étape 2).</li>
+  <li>Tout est bon : supprimez l'ancien dossier, s'il existe, ainsi que toute copie du <code>.env</code> laissée sur l'hébergement : <code>cd ~/htdocs &amp;&amp; rm -rf stockpro-ancien</code>.</li>
 </ul>
 <h2>Si quelque chose ne va pas</h2>
 <table>
   <thead><tr><th style="width:34%">Symptôme</th><th>Solution</th></tr></thead>
   <tbody>
     <tr><td>Page orange <b>LWS</b> « ERROR 500 - INTERNAL SERVER ERROR » sur toutes les pages, même l'accueil</td><td>C'est le serveur web qui refuse un fichier <code>.htaccess</code>, avant l'application. Chez LWS : (1) pas de directives <code>Options</code>, <code>Require</code>, <code>DirectoryIndex</code> ; (2) la ligne <code>RewriteBase</code> est <b>obligatoire</b> (<code>RewriteBase /</code> à la racine, <code>RewriteBase /public/</code> dans <code>public/</code>) ; (3) gardez le bloc <code>&lt;IfFile …php8.4.socket&gt;</code> que LWS place dans le <code>.htaccess</code> de la racine (il choisit la version de PHP). Les archives fabriquées depuis le 18 décembre 2026 respectent ces trois points : n'écrasez pas leurs <code>.htaccess</code> par ceux d'une installation Laravel de LWS. Test rapide : <code>…/public/index.html</code> s'affiche mais pas l'accueil → c'est le <code>.htaccess</code> de la racine.</td></tr>
-    <tr><td>Erreur 500 / page « Server Error »</td><td>Lisez la fin du journal : <code>tail -n 40 storage/logs/laravel.log</code>. Souvent : <code>.env</code> mal rempli, <code>APP_KEY</code> vide (refaire l'étape 9, première ligne), droits (<code>chmod</code> de l'étape 9). Après toute modification du <code>.env</code> : <code>php artisan optimize</code>.</td></tr>
+    <tr><td>La page LWS « Félicitations » s'affiche à la place de l'application</td><td>Le fichier <code>default_index.html</code> de LWS est resté dans le dossier, ou le navigateur montre une page gardée en mémoire. Supprimez le fichier et contrôlez en navigation privée (ou avec la commande <code>curl</code> ci-dessus).</td></tr>
+    <tr><td>Accueil correct mais <code>/api/health</code> en erreur 500 / page « Server Error »</td><td>Erreur de l'application : <code>php artisan mm:errors</code> affiche les dernières erreurs enregistrées. Souvent : <code>.env</code> mal rempli, <code>APP_KEY</code> vide (refaire l'étape 9, première ligne), droits (<code>chmod</code> de l'étape 9). Après toute modification du <code>.env</code> : <code>php artisan optimize</code>.</td></tr>
     <tr><td>« SQLSTATE … Connection refused » ou « Access denied »</td><td><code>DB_HOST</code>, nom, utilisateur ou mot de passe de la base inexacts : recopiez-les depuis LWS Panel (étape 4), puis <code>php artisan optimize</code>.</td></tr>
+    <tr><td>« Too many arguments to "mm:create-admin" »</td><td>Prénom ou nom contenant une espace : mettez-les entre guillemets (<code>--last="MM Consulting"</code>).</td></tr>
+    <tr><td>« command not found » (<code>head</code>, <code>tail</code>, <code>base64</code>…)</td><td>Outil absent du terminal LWS. Pour le journal : <code>php artisan mm:errors</code>. Pour lire un fichier : <code>cat</code> ou le Gestionnaire de fichiers.</td></tr>
     <tr><td>Page blanche ou erreur de syntaxe PHP</td><td>Version PHP du site ou du terminal inférieure à 8.2 (étape 3).</td></tr>
     <tr><td>Erreur 404 en rechargeant une page</td><td>Fichiers <code>.htaccess</code> manquants (racine et <code>public/</code>) : réextrayez l'archive en affichant les fichiers cachés.</td></tr>
     <tr><td>Bandeau « Mode démo » affiché</td><td>L'archive a été fabriquée sans l'adresse du site : refaites l'étape 6 avec la bonne adresse.</td></tr>
     <tr><td>« Network error » à la connexion</td><td><code>APP_URL</code> / <code>FRONTEND_URL</code> différents de l'adresse réelle (http au lieu de https, <code>/</code> final, faute de frappe).</td></tr>
     <tr><td>Aucun email ne part</td><td>Paramètres <code>MAIL_…</code> du <code>.env</code> ; testez la boîte dans le webmail. Les erreurs d'envoi sont dans <code>storage/logs/</code>.</td></tr>
-    <tr><td>Photo refusée</td><td>Taille d'envoi PHP trop faible (étape 3) ou dossier <code>public/uploads</code> sans droits (<code>chmod</code> de l'étape 9).</td></tr>
+    <tr><td>Photo refusée</td><td>Taille d'envoi PHP trop faible (étape 3) ou dossier <code>public/uploads</code> sans droits (<code>chmod -R 755</code> de l'étape 9).</td></tr>
   </tbody>
 </table>
 
@@ -279,13 +295,13 @@ Vous pouvez saisir des produits et des ventes d'essai, former l'équipe, puis to
 <h2>Mettre à jour vers une nouvelle version</h2>
 <ol class="steps">
   <li>Sauvegardez (ci-dessus) et fabriquez la nouvelle archive (étape 6).</li>
-  <li>Dans <code>htdocs</code> : renommez <code>stockpro.mmconsultingtg.com</code> en <code>stockpro-ancien</code>, envoyez et extrayez le nouveau <code>mm-stockpro.zip</code>, renommez <code>mm-stockpro</code> en <code>stockpro.mmconsultingtg.com</code>.</li>
+  <li>Dans <code>htdocs</code> : renommez <code>stockpro.mmconsultingtg.com</code> en <code>stockpro-ancien</code>, envoyez et extrayez le nouveau <code>mm-stockpro.zip</code>, renommez <code>mm-stockpro</code> en <code>stockpro.mmconsultingtg.com</code>. Gardez les <code>.htaccess</code> de la nouvelle archive ; si vous aviez adapté la version de PHP (étape 7), refaites la même modification.</li>
   <li>Recopiez depuis <code>stockpro-ancien</code> le fichier <code>.env</code> et le dossier <code>public/uploads</code>.</li>
   <li>Dans le terminal :
 <pre><code>cd ~/htdocs/stockpro.mmconsultingtg.com
 php artisan migrate --force      <span class="c"># jamais migrate:fresh ici</span>
 php artisan optimize
-chmod -R 775 storage bootstrap/cache public/uploads</code></pre></li>
+chmod -R 755 storage bootstrap/cache public/uploads</code></pre></li>
   <li>Refaites les contrôles de l'étape 11, puis supprimez <code>stockpro-ancien</code>.</li>
 </ol>
 <div class="box warn"><span class="t">Effacements irréversibles</span>
@@ -299,8 +315,8 @@ chmod -R 775 storage bootstrap/cache public/uploads</code></pre></li>
     <tr><td><code>php artisan migrate --force</code></td><td>Après chaque mise à jour</td></tr>
     <tr><td><code>php artisan optimize</code></td><td>Après chaque mise à jour ou modification du <code>.env</code></td></tr>
     <tr><td><code>php artisan down</code> / <code>php artisan up</code></td><td>Fermer / rouvrir l'accès pendant une intervention</td></tr>
-    <tr><td><code>tail -n 40 storage/logs/laravel.log</code></td><td>Voir les dernières erreurs</td></tr>
-    <tr><td><code>php artisan mm:create-admin email@… --first=… --last=…</code></td><td>Recréer un accès Super Admin perdu</td></tr>
+    <tr><td><code>php artisan mm:errors</code></td><td>Voir les dernières erreurs</td></tr>
+    <tr><td><code>php artisan mm:create-admin email@… --first="…" --last="…"</code></td><td>Recréer un accès Super Admin perdu</td></tr>
   </tbody>
 </table>
 
