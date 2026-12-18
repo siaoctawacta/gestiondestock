@@ -37,6 +37,7 @@
     <li><span class="n">12</span>Paramétrer avant l'ouverture<span class="d">boutiques, comptes, produits, stock de départ</span></li>
     <li><span class="n">13</span>Sauvegarder et mettre à jour<span class="d">la routine ensuite</span></li>
     <li><span class="n">14</span>Installer le site de formation<span class="d">15 min — facultatif, mode démo, sans base</span></li>
+    <li><span class="n">15</span>Activer les notifications WhatsApp<span class="d">1 h + 1 à 2 jours de validation Meta — facultatif</span></li>
   </ol>
   <div class="box info" style="margin-top:8mm"><span class="t">Comment lire ce guide</span>
     Chaque étape se termine par un <b>contrôle</b> : ne passez à la suivante que s'il est bon. Les blocs gris sont à copier tels quels dans le <b>Terminal SSH</b> de LWS Panel ; les lignes qui commencent par <code>#</code> sont des explications, pas des commandes. Les intitulés des menus LWS peuvent varier légèrement selon la version du panneau.
@@ -355,6 +356,72 @@ Elles ne sont pas sur le serveur : chaque navigateur les crée à sa première v
 Un poste et un navigateur par participant, en fenêtre <b>normale</b> (pas privée). Le site n'est pas indexé par les moteurs de recherche ; pour en réserver l'accès, protégez le dossier par mot de passe dans LWS Panel, ou supprimez-le entre deux sessions et réinstallez-le avant la suivante (les données des postes restent).
 </div>
 <p><b>Mettre à jour</b> le site de formation : à chaque nouvelle version, refaites les étapes 3 à 5 ci-dessus avec la nouvelle archive, puis le contrôle.</p>
+
+<!-- ===================================================== 15 -->
+<span class="chapter-no">Étape 15</span>
+<h1 class="chapter">Activer les notifications WhatsApp</h1>
+<p class="lead">Chaque soir, les personnes choisies reçoivent sur WhatsApp le résumé du bilan <b>avec le fichier Excel</b>, et chaque <b>rupture de stock</b> de leurs boutiques dès qu'elle se produit. L'application passe par la voie officielle, l'<b>API WhatsApp Cloud de Meta</b> : rien à installer chez LWS, deux lignes à ajouter au <code>.env</code>.</p>
+<div class="box warn"><span class="t">À prévoir</span>
+Un <b>numéro de téléphone dédié</b> à l'application, qui reçoit SMS ou appels et qui <b>n'est pas déjà utilisé</b> dans WhatsApp ou WhatsApp Business (sinon, supprimer d'abord ce compte WhatsApp du téléphone). Une <b>carte bancaire</b> : Meta facture chaque message à l'unité, selon le pays du destinataire. Le bilan du soir doit déjà fonctionner (étape 10).
+</div>
+
+<h2>1. Chez Meta (une fois)</h2>
+<ol class="steps">
+  <li><code>business.facebook.com</code> : créez le portefeuille d'entreprise <b>MM Cosmétiques</b>.</li>
+  <li><code>developers.facebook.com</code> → <b>Mes apps → Créer une app</b>, type <b>Entreprise</b>, rattachée au portefeuille ; ajoutez-lui le produit <b>WhatsApp</b>.</li>
+  <li><b>WhatsApp → Configuration de l'API</b> → <b>Ajouter un numéro de téléphone</b> : nom affiché « MM Cosmétiques », le numéro dédié, le code reçu. Notez l'<b>Identifiant du numéro de téléphone</b> (Phone number ID).</li>
+  <li><b>WhatsApp Manager → Paiements</b> : ajoutez la carte.</li>
+  <li><b>Paramètres de l'entreprise → Utilisateurs système</b> : créez « stockpro » (Administrateur), attribuez-lui l'app et le compte WhatsApp (contrôle total), puis <b>Générer un jeton</b> : expiration <b>Jamais</b>, autorisations <code>whatsapp_business_messaging</code> et <code>whatsapp_business_management</code>. Copiez le jeton dans le gestionnaire de mots de passe : il ne s'affiche qu'une fois.</li>
+  <li><b>WhatsApp Manager → Modèles de message → Créer un modèle</b>, catégorie <b>Utilitaire</b>, langue <b>Français</b>, noms exacts :</li>
+</ol>
+<table>
+  <thead><tr><th style="width:22%">Nom</th><th>Contenu à recopier</th></tr></thead>
+  <tbody>
+    <tr><td><code>mm_bilan_jour</code></td><td>En-tête <b>Document</b> (exemple : un bilan Excel exporté depuis Pilotage → Bilan du jour).<br>Corps : <code>Bilan MM Cosmétiques du {{1}} ({{2}}) : chiffre d'affaires {{3}}, {{4}} vente(s), marge {{5}}, {{6}} rupture(s), {{7}} produit(s) à réapprovisionner. Détail : {{8}}</code></td></tr>
+    <tr><td><code>mm_rupture_stock</code></td><td>Corps : <code>Rupture de stock : {{1}} est épuisé à {{2}}. Voir les stocks : {{3}}</code></td></tr>
+  </tbody>
+</table>
+<p>Meta demande un exemple par variable (voir le Guide technique, 8.8) et valide les modèles en 1 à 2 jours. Le message de test utilise le modèle <code>hello_world</code>, fourni d'office.</p>
+
+<h2>2. Sur le serveur LWS</h2>
+<ol class="steps">
+  <li>Vérifiez que le serveur joint Meta (Terminal SSH). Un nombre comme <code>400</code> est le bon résultat : Meta répond, il manque seulement le jeton. Seul <code>000</code> signale un problème.
+<pre><code>curl -s -o /dev/null -w '%{http_code}\n' https://graph.facebook.com/v21.0/</code></pre></li>
+  <li><b>Gestionnaire de fichiers</b> → <code>htdocs/stockpro.mmconsultingtg.com/.env</code> → <b>Modifier</b>. Complétez les deux lignes (déjà présentes, vides), sans espace ni guillemets, puis enregistrez :
+<pre><code>WHATSAPP_TOKEN=le_jeton_copie_chez_meta
+WHATSAPP_PHONE_NUMBER_ID=123456789012345</code></pre>
+  Si les lignes n'existent pas (ancien <code>.env</code>), ajoutez-les à la fin.</li>
+  <li>Terminal SSH, une commande à la fois :
+<pre><code>cd ~/htdocs/stockpro.mmconsultingtg.com
+php artisan migrate --force
+php artisan optimize</code></pre></li>
+  <li>LWS Panel, configuration PHP du sous-domaine : le mode doit être <b>PHP-FPM</b> (ou LiteSpeed). Ainsi la caisse n'attend jamais WhatsApp quand une vente épuise un produit.</li>
+</ol>
+
+<h2>3. Dans l'application</h2>
+<ol class="steps">
+  <li>Connecté en Super Admin, votre fiche doit avoir un <b>Téléphone</b> (8 chiffres = indicatif +228 ajouté d'office).</li>
+  <li><b>Paramètres → WhatsApp</b> affiche <b>Configuré</b> → <b>Envoyer un message WhatsApp de test</b> : « Hello World » arrive sur votre téléphone.</li>
+  <li><b>Administration → Utilisateurs</b> → la fiche de chaque destinataire → cochez <b>Recevoir sur WhatsApp</b> (avec un téléphone renseigné). Un Admin Boutique ou un Chef de Pôle ne reçoit que les chiffres de ses boutiques.</li>
+  <li>Une fois les deux modèles <b>Approuvés</b> chez Meta, testez le bilan dans le terminal :
+<pre><code>php artisan mm:daily-summary --force</code></pre>
+  La dernière ligne indique « WhatsApp : <i>n</i> » : le nombre de messages acceptés par Meta.</li>
+</ol>
+<p><b>Contrôle :</b> le message de test et le bilan arrivent sur WhatsApp ; ensuite, le bilan part chaque soir avec la tâche cron de l'étape 10, sans autre réglage.</p>
+
+<h2>Si quelque chose ne va pas</h2>
+<table>
+  <thead><tr><th style="width:34%">Ce que vous voyez</th><th>Quoi faire</th></tr></thead>
+  <tbody>
+    <tr><td>Paramètres → WhatsApp : « Non configuré »</td><td>Une des deux lignes du <code>.env</code> est vide ou mal écrite ; corrigez-la, puis <code>php artisan optimize</code>.</td></tr>
+    <tr><td>Test : « Meta a refusé l'envoi »</td><td><code>php artisan mm:errors</code> affiche le motif. Souvent : jeton qui expire (refaire avec « Jamais »), autorisations manquantes, moyen de paiement absent, ou numéro de test Meta utilisé à la place du numéro dédié.</td></tr>
+    <tr><td>Test reçu, mais pas le bilan</td><td>Modèle <code>mm_bilan_jour</code> pas encore approuvé ou nom différent ; case « Recevoir sur WhatsApp » non cochée ; fiche sans téléphone (<code>php artisan mm:errors</code> le signale).</td></tr>
+    <tr><td><code>curl</code> ne répond pas ou répond <code>000</code></td><td>Le serveur ne joint pas Meta : contactez le support LWS (connexions sortantes vers <code>graph.facebook.com</code>).</td></tr>
+  </tbody>
+</table>
+<div class="box danger"><span class="t">Le jeton est un mot de passe</span>
+Ne l'envoyez ni par email ni par WhatsApp, ne le collez pas dans une capture d'écran. Pour couper WhatsApp, videz les deux lignes du <code>.env</code> puis <code>php artisan optimize</code> ; pour changer de jeton, générez-en un nouveau chez Meta et remplacez la ligne.
+</div>
 
 </body>
 </html>
