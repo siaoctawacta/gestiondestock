@@ -741,7 +741,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
 <table>
   <thead><tr><th style="width:34%">Symptôme</th><th style="width:33%">Cause probable</th><th>Solution</th></tr></thead>
   <tbody>
-    <tr><td>Page orange LWS « ERROR 500 - INTERNAL SERVER ERROR » sur toutes les pages</td><td>Directive <code>Options</code> dans un <code>.htaccess</code>, interdite par LWS (archives antérieures au 17/12/2026)</td><td>Refabriquer l'archive, ou supprimer les lignes <code>Options …</code> des <code>.htaccess</code> (racine et <code>public/</code>)</td></tr>
+    <tr><td>Page orange LWS « ERROR 500 - INTERNAL SERVER ERROR » sur toutes les pages</td><td><code>.htaccess</code> refusé par LWS : directive <code>Options</code>/<code>Require</code>, ou <code>RewriteBase</code> absent (archives antérieures au 18/12/2026)</td><td>Refabriquer l'archive ; sinon ajouter <code>RewriteBase /</code> (racine) et <code>RewriteBase /public/</code> (<code>public/</code>), retirer les lignes <code>Options …</code>, garder le bloc PHP <code>&lt;IfFile …&gt;</code> de LWS</td></tr>
     <tr><td>Erreur 500 sur l'API</td><td><code>.env</code> incomplet, clé absente, droits des dossiers</td><td>Lire le dernier fichier de <code>storage/logs/</code> ; vérifier <code>key:generate</code> et <code>chmod</code> (chapitre 6)</td></tr>
     <tr><td>« Failed to fetch » ou erreur réseau à la connexion</td><td>Archive construite pour une autre adresse, ou certificat SSL absent</td><td>Refabriquer l'archive avec <code>https://stockpro.mmconsultingtg.com</code> ; activer le SSL (4.4)</td></tr>
     <tr><td>Bandeau « Mode démo » en production</td><td>Archive construite sans adresse du site</td><td>Refabriquer <code>mm-stockpro.zip</code> (chapitre 3)</td></tr>

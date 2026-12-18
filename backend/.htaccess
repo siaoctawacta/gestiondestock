@@ -1,16 +1,17 @@
 # MM Cosmétiques Stock Pro — racine du sous-domaine sur LWS (htdocs/stockpro.mmconsultingtg.com/).
 # Tout est servi depuis public/ : le code, .env et vendor/ ne sont jamais accessibles.
-# Seules des règles de réécriture (mod_rewrite) : LWS refuse « Options », « Require »… dans .htaccess
-# et répond alors « 500 Internal Server Error » sur toutes les pages.
+# Règles vérifiées sur LWS (18 déc. 2026) :
+#  - seules des règles de réécriture : « Options », « Require »… provoquent une erreur 500 ;
+#  - « RewriteBase » est obligatoire, sinon erreur 500 ;
+#  - le bloc PHP 8.4 ajouté par LWS est conservé (il choisit la version de PHP du site).
+# Le passage en HTTPS se règle dans LWS Panel (certificat SSL), pas ici.
 
 RewriteEngine On
+RewriteBase /
 
-# HTTPS obligatoire
-RewriteCond %{HTTPS} !=on
-RewriteCond %{HTTP:X-Forwarded-Proto} !=https
-RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
-RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-
-# Tout est servi depuis public/ (le code, .env et vendor/ restent inaccessibles)
 RewriteRule ^public/ - [L]
 RewriteRule ^(.*)$ public/$1 [L]
+
+<IfFile /var/www/mmconsultingtg.com/php8.4.socket>
+AddHandler "proxy:unix:/var/www/mmconsultingtg.com/php8.4.socket|fcgi://127.0.0.1:9000/" .php
+</IfFile>

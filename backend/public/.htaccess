@@ -3,15 +3,11 @@
 #   fichiers présents → servis tels quels (assets/, uploads/, logos…)
 #   toute autre URL   → application React (index.html), qui gère ses pages (/pos, /stores…)
 # Seules des règles de réécriture : LWS refuse « Options », « Require », « DirectoryIndex »…
-# dans .htaccess (erreur 500 sur toutes les pages).
+# dans .htaccess (erreur 500 sur toutes les pages), et exige « RewriteBase ».
 
 RewriteEngine On
-
-# HTTPS obligatoire
-RewriteCond %{HTTPS} !=on
-RewriteCond %{HTTP:X-Forwarded-Proto} !=https
-RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
-RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# Obligatoire chez LWS (sinon erreur 500)
+RewriteBase /public/
 
 # Fichiers sensibles (.env, .git, .htaccess) : interdits
 RewriteRule (^|/)\.(env|git|ht) - [F,L]
