@@ -36,6 +36,7 @@
     <li><span class="n">11</span>Contrôler le site en ligne<span class="d">10 min</span></li>
     <li><span class="n">12</span>Paramétrer avant l'ouverture<span class="d">boutiques, comptes, produits, stock de départ</span></li>
     <li><span class="n">13</span>Sauvegarder et mettre à jour<span class="d">la routine ensuite</span></li>
+    <li><span class="n">14</span>Installer le site de formation<span class="d">15 min — facultatif, mode démo, sans base</span></li>
   </ol>
   <div class="box info" style="margin-top:8mm"><span class="t">Comment lire ce guide</span>
     Chaque étape se termine par un <b>contrôle</b> : ne passez à la suivante que s'il est bon. Les blocs gris sont à copier tels quels dans le <b>Terminal SSH</b> de LWS Panel ; les lignes qui commencent par <code>#</code> sont des explications, pas des commandes. Les intitulés des menus LWS peuvent varier légèrement selon la version du panneau.
@@ -319,6 +320,41 @@ chmod -R 755 storage bootstrap/cache public/uploads</code></pre></li>
     <tr><td><code>php artisan mm:create-admin email@… --first="…" --last="…"</code></td><td>Recréer un accès Super Admin perdu</td></tr>
   </tbody>
 </table>
+
+<!-- ===================================================== 14 -->
+<span class="chapter-no">Étape 14</span>
+<h1 class="chapter">Installer le site de formation</h1>
+<p class="lead">Une copie de l'application en <b>mode démo</b> sur <code>stockpro-formation.mmconsultingtg.com</code> : bandeau jaune « Mode démo » en haut de chaque page, données fictives (deux boutiques, une trentaine de produits, deux mois de ventes), connexion rapide par rôle avec le mot de passe <code>demo1234</code>. Chaque navigateur a sa propre copie des données. Ni PHP, ni base, ni <code>.env</code> : ce site ne peut jamais toucher la production.</p>
+
+<h2>Installer</h2>
+<ol class="steps">
+  <li><b>Sous-domaine</b> : dans LWS Panel, créez <code>stockpro-formation</code> de <code>mmconsultingtg.com</code> comme à l'étape 1, puis activez son certificat SSL et « Forcer le HTTPS » comme à l'étape 2.</li>
+  <li><b>Archive</b> : la même exécution <b>Archive LWS</b> que l'étape 6 fournit, en bas de page, un second artifact <b>mm-stockpro-formation</b>. Téléchargez-le : c'est <code>mm-stockpro-formation.zip</code>, à garder tel quel.</li>
+  <li><b>Terminal SSH</b> : mettez de côté le dossier créé par LWS.
+<pre><code>cd ~/htdocs
+mv stockpro-formation.mmconsultingtg.com formation-ancien</code></pre></li>
+  <li><b>Gestionnaire de fichiers</b> : dans <code>htdocs</code>, <b>Charger</b> <code>mm-stockpro-formation.zip</code>, puis <b>Extraire</b> : un dossier <code>mm-stockpro-formation</code> apparaît.</li>
+  <li><b>Terminal SSH</b> :
+<pre><code>cd ~/htdocs
+mv mm-stockpro-formation stockpro-formation.mmconsultingtg.com
+rm mm-stockpro-formation.zip
+chmod -R 755 stockpro-formation.mmconsultingtg.com   <span class="c"># jamais 777</span></code></pre></li>
+</ol>
+<div class="box danger"><span class="t">Ne mélangez pas les deux sites</span>
+Le <code>.htaccess</code> de l'archive de formation est fait pour LWS et pour un site sans PHP : gardez-le tel quel, ne le remplacez ni par celui de la production ni par celui que LWS avait créé (le bloc PHP <code>IfFile</code> n'est pas utile ici). N'envoyez jamais <code>mm-stockpro.zip</code> (production) dans ce dossier, ni l'archive de formation dans celui de la production.
+</div>
+
+<h2>Contrôler</h2>
+<pre><code>for u in / /pos /robots.txt /.htaccess; do echo "$u $(curl -s -o /dev/null -w '%{http_code}' https://stockpro-formation.mmconsultingtg.com$u)"; done</code></pre>
+<p>Résultat attendu : <code>/ 200</code>, <code>/pos 200</code>, <code>/robots.txt 200</code>, <code>/.htaccess 403</code>. Puis dans le navigateur : le bandeau jaune « Mode démo » est visible, l'écran de connexion propose la connexion rapide ; connectez-vous en caissier, ouvrez la caisse, actualisez la page (F5) : pas d'erreur. Si tout est bon : <code>rm -rf ~/htdocs/formation-ancien</code>.</p>
+
+<div class="box info"><span class="t">Les données fictives ne sont jamais effacées par une installation</span>
+Elles ne sont pas sur le serveur : chaque navigateur les crée à sa première visite et les garde pour lui. Installer, réinstaller ou mettre à jour le site (remplacer le dossier comme ci-dessus) les laisse intactes ; une nouvelle version les met à niveau d'elle-même, sans rien perdre. Ce qui les efface : le bouton <b>Paramètres → Données de démonstration → Réinitialiser</b> (voulu, pour repartir propre en début de session), l'effacement des données de navigation du site, une <b>fenêtre de navigation privée</b> (tout disparaît à sa fermeture) ou une autre adresse que <code>stockpro-formation.mmconsultingtg.com</code>. Un autre navigateur ou un autre poste a sa propre copie, neuve.
+</div>
+<div class="box warn"><span class="t">Pendant la formation</span>
+Un poste et un navigateur par participant, en fenêtre <b>normale</b> (pas privée). Le site n'est pas indexé par les moteurs de recherche ; pour en réserver l'accès, protégez le dossier par mot de passe dans LWS Panel, ou supprimez-le entre deux sessions et réinstallez-le avant la suivante (les données des postes restent).
+</div>
+<p><b>Mettre à jour</b> le site de formation : à chaque nouvelle version, refaites les étapes 3 à 5 ci-dessus avec la nouvelle archive, puis le contrôle.</p>
 
 </body>
 </html>
