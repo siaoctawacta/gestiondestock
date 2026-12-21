@@ -165,3 +165,12 @@ table.form-meta td { height: 9mm; border: 1px solid var(--line); }
 .att-name { font-size: 13pt; margin: 4mm 0 5mm; }
 .att-mods { font-size: 9.6pt; line-height: 2; color: var(--ink); }
 .att-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 12mm; text-align: left; font-size: 10pt; min-height: 40mm; }
+
+/* Aperçu de messages WhatsApp (support de formation) */
+.wa { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; margin: 3mm 0 4mm; break-inside: avoid; }
+.wa-phone { background: #e9e2d6; border-radius: 4mm; padding: 4mm; display: flex; flex-direction: column; gap: 3mm; }
+.wa-msg { background: #fff; border-radius: 0 3mm 3mm 3mm; padding: 2.6mm 3.2mm; font-size: 9pt; line-height: 1.4; box-shadow: 0 .3mm .6mm rgba(0,0,0,.08); }
+.wa-msg .from { font-weight: 700; color: var(--green-2); font-size: 8.4pt; margin-bottom: 1mm; }
+.wa-msg .doc { background: #f1f4ee; border-radius: 1.5mm; padding: 1.6mm 2.2mm; margin-bottom: 1.6mm; font-size: 8.6pt; }
+.wa-msg .doc b { background: #1f7a3c; color: #fff; font-size: 7.4pt; padding: .5mm 1.4mm; border-radius: 1mm; margin-right: 1.5mm; }
+.wa-msg .time { text-align: right; color: #6b7768; font-size: 8pt; margin-top: .8mm; }
