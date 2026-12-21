@@ -38,7 +38,9 @@ describe('Mobile Money (Togo) en mode démo', () => {
 
   it('accepte Mixx by Yas et Moov Money, refuse les anciens opérateurs', async () => {
     const me = await demoApi.signIn('caisse.agbalepedo@mmcg.tg', DEMO_PASSWORD)
-    const p = (await demoApi.listProducts())[0]
+    // Un produit dont la boutique du caissier a au moins 2 unités : le stock de la démo dépend de la date du jour
+    const inv = (await demoApi.listInventory()).find((i) => i.store_id === me.store_id && i.quantity >= 2)!
+    const p = (await demoApi.listProducts()).find((x) => x.id === inv.product_id)!
     const pay = (provider: string) =>
       demoApi.createSale({
         store_id: me.store_id!, items: [{ product_id: p.id, quantity: 1 }], discount_amount: 0,
