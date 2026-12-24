@@ -246,4 +246,32 @@ class SalesSettingsTest extends TestCase
             ->assertStatus(422)->assertJsonPath('message', "La boutique {$this->cac->name} n'aurait plus aucun mode de paiement");
         $this->assertTrue(SalesSettings::cashEnabled());
     }
+
+    public function test_relance_message_saved_and_readable_by_cashier(): void
+    {
+        $this->as('caisseagb')->getJson('/api/sales-settings')->assertOk()
+            ->assertJsonPath('relance.message', SalesSettings::DEFAULT_RELANCE_MESSAGE);
+        $this->as('admin')->putJson('/api/sales-settings', [
+            'supervisor_threshold' => 15, 'max' => 100, 'cash' => true, 'card' => true,
+            'relance' => ['inactive_days' => 60, 'message' => '  Bonjour {nom}, revenez !  '],
+        ])->assertOk()->assertJsonPath('relance.message', 'Bonjour {nom}, revenez !');
+        $this->as('caisseagb')->getJson('/api/sales-settings')->assertJsonPath('relance.message', 'Bonjour {nom}, revenez !');
+        $this->assertDatabaseHas('audit_logs', ['details' => 'Relance des clients : message modifié']);
+
+        // Changer le délai seul garde le message
+        $this->as('admin')->putJson('/api/sales-settings', [
+            'supervisor_threshold' => 15, 'max' => 100, 'cash' => true, 'card' => true, 'relance' => ['inactive_days' => 30],
+        ])->assertOk()->assertJsonPath('relance.message', 'Bonjour {nom}, revenez !')->assertJsonPath('relance.inactive_days', 30);
+    }
+
+    public function test_relance_message_length_checked(): void
+    {
+        $this->as('admin');
+        foreach (['Trop cour', str_repeat('x', 501)] as $message) {
+            $this->putJson('/api/sales-settings', [
+                'supervisor_threshold' => 15, 'max' => 100, 'cash' => true, 'card' => true,
+                'relance' => ['inactive_days' => 60, 'message' => $message],
+            ])->assertStatus(422)->assertJsonPath('message', 'Le message de relance doit faire entre 10 et 500 caractères.');
+        }
+    }
 }

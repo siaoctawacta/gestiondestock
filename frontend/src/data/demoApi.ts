@@ -1,4 +1,5 @@
 import type { DataApi } from './api'
+import { DEFAULT_RELANCE_MESSAGE, RELANCE_MAX, RELANCE_MIN } from '@/lib/relanceMessage'
 import { buildSeed, DB_VERSION, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
 import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
@@ -249,6 +250,13 @@ function requireStore(user: Profile, storeId: string) {
 }
 
 /** Applique un changement de paramètres de caisse ; annulé si une boutique (ouverte ou fermée) n'a plus aucun mode de paiement. */
+/** Paramètres de la caisse ; bases démo d'avant le message de relance : message par défaut. */
+function salesSettingsOut() {
+  const s = clone(load().sales_settings)
+  s.relance = { ...s.relance, message: s.relance.message ?? DEFAULT_RELANCE_MESSAGE }
+  return s
+}
+
 function writeSalesSettings(change: (db: DemoDb) => void) {
   const db = load()
   const before = structuredClone(db.sales_settings)
@@ -911,7 +919,7 @@ export const demoApi: DataApi = {
   /* ---------------- Paramètres de la caisse ---------------- */
   async getSalesSettings() {
     me()
-    return delay(clone(load().sales_settings), 40)
+    return delay(salesSettingsOut(), 40)
   },
   async saveSalesSettings(input) {
     guard(me(), 'settings.manage')
@@ -927,8 +935,12 @@ export const demoApi: DataApi = {
     const days = input.relance?.inactive_days
     if (days !== undefined && !(Number.isInteger(days) && days >= 15 && days <= 365)) throw new Error('Délai avant relance : entre 15 et 365 jours')
     const changedDays = days !== undefined && days !== current.relance.inactive_days
+    const message = input.relance?.message?.trim()
+    if (message !== undefined && (message.length < RELANCE_MIN || message.length > RELANCE_MAX)) throw new Error('Le message de relance doit faire entre 10 et 500 caractères.')
+    const currentMessage = current.relance.message ?? DEFAULT_RELANCE_MESSAGE
+    const changedMessage = message !== undefined && message !== currentMessage
     writeSalesSettings((db) => {
-      if (days !== undefined) db.sales_settings.relance = { inactive_days: days }
+      if (days !== undefined) db.sales_settings.relance = { inactive_days: days, message: message ?? currentMessage }
       db.sales_settings.discount = { supervisor_threshold: t, max }
       db.sales_settings.methods = { cash: input.cash, card: input.card }
       db.sales_settings.fields = { ...fields }
@@ -942,8 +954,9 @@ export const demoApi: DataApi = {
         `Caisse : téléphone client ${lv[fields.customer_phone]}, nom client ${lv[fields.customer_name]}, référence Mobile Money ${lv[fields.mobile_money_reference]} ; fidélité ${loyalty.enabled ? 'active' : 'inactive'} (1 point pour ${loyalty.xof_per_point} XOF, point à ${loyalty.point_value} XOF, minimum ${loyalty.min_redeem}, validation au-delà de ${loyalty.supervisor_points === null ? 'jamais' : `${loyalty.supervisor_points} points`})`)
     }
     if (changedDays) audit('UPDATE', 'settings', null, `Relance des clients : à rappeler après ${days} jours sans achat`)
+    if (changedMessage) audit('UPDATE', 'settings', null, 'Relance des clients : message modifié')
     commit('sales_settings', 'audit_logs')
-    return delay(clone(load().sales_settings))
+    return delay(salesSettingsOut())
   },
   async addPaymentProvider(input) {
     guard(me(), 'settings.manage')
@@ -996,7 +1009,7 @@ export const demoApi: DataApi = {
     audit('UPDATE', 'store_payment_exclusions', storeId,
       list.length ? `Modes retirés à ${store.name} : ${list.join(', ')}` : `Tous les modes de paiement proposés à ${store.name}`)
     commit('sales_settings', 'audit_logs')
-    return delay(clone(load().sales_settings))
+    return delay(salesSettingsOut())
   },
 
   /* ---------------- Référentiels ---------------- */

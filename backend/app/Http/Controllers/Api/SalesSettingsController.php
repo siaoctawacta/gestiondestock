@@ -43,9 +43,14 @@ class SalesSettingsController extends Controller
             'loyalty.supervisor_points' => 'present_with:loyalty|nullable|integer|min:0|max:10000000',
             'relance' => 'sometimes|array',
             'relance.inactive_days' => 'required_with:relance|integer',
+            'relance.message' => 'sometimes|nullable|string',
         ]);
         if (isset($data['relance']) && ($data['relance']['inactive_days'] < 15 || $data['relance']['inactive_days'] > 365)) {
             throw new BusinessException('Délai avant relance : entre 15 et 365 jours');
+        }
+        $message = isset($data['relance']['message']) ? trim((string) $data['relance']['message']) : null;
+        if ($message !== null && (mb_strlen($message) < 10 || mb_strlen($message) > 500)) {
+            throw new BusinessException('Le message de relance doit faire entre 10 et 500 caractères.');
         }
         $fields = $data['fields'] ?? array_combine(SalesSettings::FIELDS, array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS));
         $loyalty = $data['loyalty'] ?? SalesSettings::loyalty();
@@ -64,7 +69,7 @@ class SalesSettingsController extends Controller
             'payment.cash_enabled' => (bool) $data['cash'],
             'payment.card_enabled' => (bool) $data['card'],
         ];
-        $this->apply(function () use ($values, $data, $fields, $loyalty) {
+        $this->apply(function () use ($values, $data, $fields, $loyalty, $message) {
             foreach ($values as $key => $value) {
                 SalesSettings::set($key, $value);
             }
@@ -79,6 +84,10 @@ class SalesSettingsController extends Controller
             if (isset($data['relance']) && (int) $data['relance']['inactive_days'] !== SalesSettings::inactiveDays()) {
                 SalesSettings::set('customers.inactive_days', (int) $data['relance']['inactive_days']);
                 Audit::log('UPDATE', 'settings', null, "Relance des clients : à rappeler après {$data['relance']['inactive_days']} jours sans achat");
+            }
+            if ($message !== null && $message !== SalesSettings::relanceMessage()) {
+                SalesSettings::set('customers.relance_message', $message);
+                Audit::log('UPDATE', 'settings', null, 'Relance des clients : message modifié');
             }
         });
 
@@ -212,7 +221,7 @@ class SalesSettingsController extends Controller
             'exclusions' => (object) SalesSettings::exclusions(),
             'fields' => array_combine(SalesSettings::FIELDS, array_map(fn ($f) => SalesSettings::field($f), SalesSettings::FIELDS)),
             'loyalty' => SalesSettings::loyalty(),
-            'relance' => ['inactive_days' => SalesSettings::inactiveDays()],
+            'relance' => ['inactive_days' => SalesSettings::inactiveDays(), 'message' => SalesSettings::relanceMessage()],
         ];
     }
 

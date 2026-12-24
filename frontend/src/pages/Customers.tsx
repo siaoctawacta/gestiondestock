@@ -1,6 +1,7 @@
+import { differenceInCalendarDays } from 'date-fns'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Ban, Download, Eraser, MessageCircle, Pencil, Phone, PhoneCall, Plus, Printer, Star, UserRound } from 'lucide-react'
+import { Ban, Download, Eraser, Pencil, Phone, PhoneCall, Plus, Printer, Star, UserRound } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +13,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ContactDialog } from '@/components/customers/ContactDialog'
 import { TopCustomersTab } from '@/components/customers/TopCustomersTab'
+import { RelanceButtons } from '@/components/customers/RelanceButtons'
 import { ToCallTab } from '@/components/customers/ToCallTab'
 import { useAction, useCustomer, useCustomers, useCustomersToCall, useLookups, useSalesSettings, useStores } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
@@ -205,11 +207,15 @@ function CustomerSheet({ id, onClose, onEdit }: { id: string | null; onClose: ()
                       <Phone /> Appeler
                     </a>
                   </Button>
-                  <Button asChild variant="outline" size="sm">
-                    <a href={`https://wa.me/${c.phone}`} target="_blank" rel="noreferrer">
-                      <MessageCircle /> WhatsApp
-                    </a>
-                  </Button>
+                  <RelanceButtons
+                    phone={c.phone}
+                    data={{
+                      name: c.name,
+                      days: c.last_purchase_at ? Math.max(0, differenceInCalendarDays(new Date(), new Date(c.last_purchase_at))) : 0,
+                      store: L.store.get([...c.sales].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.store_id ?? c.created_store_id ?? '')?.name ?? null,
+                      points: c.points,
+                    }}
+                  />
                   {can(user, 'customers.contact') && (
                     <Button variant="outline" size="sm" onClick={() => setCalling(true)}>
                       <PhoneCall /> Noter l’appel

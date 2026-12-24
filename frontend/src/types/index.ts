@@ -45,6 +45,8 @@ export interface Store {
   created_at: string
   /** Suppression logique : ventes et mouvements conservés. */
   deleted_at?: string | null
+  /** « warehouse » : magasin central (stock et livraisons, jamais de vente). Absent = boutique. */
+  kind?: 'shop' | 'warehouse'
 }
 
 export interface Category {
@@ -230,7 +232,7 @@ export interface SalesSettings {
   fields: CashierFields
   loyalty: LoyaltySettings
   /** Relance : un client est à rappeler après ce nombre de jours sans achat (15 à 365). */
-  relance: { inactive_days: number }
+  relance: { inactive_days: number; message: string }
 }
 
 export interface SalesSettingsInput {
@@ -240,7 +242,7 @@ export interface SalesSettingsInput {
   card: boolean
   fields?: CashierFields
   loyalty?: LoyaltySettings
-  relance?: { inactive_days: number }
+  relance?: { inactive_days: number; message?: string }
 }
 
 /** Client vu sur une vente : téléphone masqué pour qui n'a pas « Clients : consulter ». */

@@ -1,3 +1,4 @@
+import { DEFAULT_RELANCE_MESSAGE } from './relanceMessage'
 import type { CashierFields, FieldLevel, LoyaltySettings, PaymentMethod, SalesSettings } from '@/types'
 
 /** Valeurs d'origine (identiques à la migration Laravel). Utilisées hors API Laravel et avant chargement. */
@@ -14,7 +15,7 @@ export const DEFAULT_SALES_SETTINGS: SalesSettings = {
   exclusions: {},
   fields: { customer_phone: 'optional', customer_name: 'optional', mobile_money_reference: 'optional' },
   loyalty: { enabled: false, xof_per_point: 1000, point_value: 10, min_redeem: 100, supervisor_points: 500 },
-  relance: { inactive_days: 60 },
+  relance: { inactive_days: 60, message: DEFAULT_RELANCE_MESSAGE },
 }
 
 /** Mode Supabase : rien de nouveau à la caisse (champs masqués, fidélité inactive). */
