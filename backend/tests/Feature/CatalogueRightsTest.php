@@ -162,7 +162,7 @@ class CatalogueRightsTest extends TestCase
     public function test_only_super_admin_manages_categories_and_suppliers_by_default(): void
     {
         $this->assertSame(['super_admin'], Permissions::DEFAULTS['catalog.settings']);
-        $this->assertSame(['Catégories et fournisseurs : créer, modifier, supprimer', 'Catalogue'], Permissions::LABELS['catalog.settings']);
+        $this->assertSame(['Catégories, fournisseurs et distributeurs : créer, modifier, supprimer', 'Catalogue'], Permissions::LABELS['catalog.settings']);
         $cat = $this->p1->category_id;
         foreach (['storeadmin', 'stock'] as $key) {
             $this->assertNotContains('catalog.settings', Permissions::effective($this->u[$key]));
