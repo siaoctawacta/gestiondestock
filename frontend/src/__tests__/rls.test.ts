@@ -37,7 +37,7 @@ describe('Étanchéité multi-boutiques (RLS émulée)', () => {
   it('le super admin a une vue réseau complète', async () => {
     await login('admin@mmcg.tg')
     const inv = await demoApi.listInventory()
-    expect(new Set(inv.map((i) => i.store_id)).size).toBe(2)
+    expect(new Set(inv.map((i) => i.store_id)).size).toBe(3) // deux boutiques et le magasin central
   })
 
   it('une remise > 15 % par un caissier exige un superviseur', async () => {

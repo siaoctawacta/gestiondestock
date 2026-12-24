@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { demoApi, reloadDemoData, resetDemoData } from '@/data/demoApi'
+import { demoApi, recordHistoricalEntry, reloadDemoData, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import { DEFAULT_MATRIX, PERMISSION_CATALOG } from '@/lib/permissions'
 import type { InventoryItem, Product, Store } from '@/types'
@@ -14,7 +14,7 @@ let A: Store, C: Store
 
 async function entry(s: Store, qty: number) {
   const p = (await demoApi.listProducts()).find((x) => x.is_active)!
-  await demoApi.stockEntry({ store_id: s.id, product_id: p.id, quantity: qty, lot_number: 'L', expiry_date: null, reference: 'BL' })
+  await recordHistoricalEntry({ store_id: s.id, product_id: p.id, quantity: qty, lot_number: 'L', expiry_date: null, reference: 'BL' })
   return p
 }
 

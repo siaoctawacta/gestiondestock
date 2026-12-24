@@ -87,3 +87,9 @@ export function errorMessage(err: unknown) {
   if (typeof err === 'object' && err && 'message' in err) return String((err as { message: unknown }).message)
   return 'Une erreur inattendue est survenue'
 }
+
+/** Magasin central : lieu de stock où arrivent les livraisons, jamais un point de vente. */
+export const isWarehouse = (s: { kind?: 'shop' | 'warehouse' } | null | undefined) => s?.kind === 'warehouse'
+
+/** Points de vente seulement (caisse, ventes, déclarations, rapports). */
+export const shopsOnly = <T extends { kind?: 'shop' | 'warehouse' }>(list: T[]): T[] => list.filter((s) => !isWarehouse(s))

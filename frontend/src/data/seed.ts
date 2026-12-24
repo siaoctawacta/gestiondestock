@@ -94,7 +94,7 @@ export interface DemoPointsRow {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 15
+export const DB_VERSION = 16
 
 function rng(seed: number) {
   return () => {
@@ -108,6 +108,33 @@ function rng(seed: number) {
 
 const id = (prefix: string, n: number) =>
   `${prefix.padEnd(8, '0').slice(0, 8)}-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+/** Identifiant du magasin central de la démo. */
+export const DEMO_WAREHOUSE_ID = id('5707e', 9)
+
+/**
+ * Magasin central de la démo : stock de départ de chaque produit (entrée « Stock initial » il y a 62 jours).
+ * Utilisé par la graine et pour ajouter le magasin aux bases démo existantes (version 15 → 16).
+ */
+export function warehouseSeed(products: Product[], userId: string) {
+  const created = new Date()
+  created.setDate(created.getDate() - 62)
+  created.setHours(7, 30, 0, 0)
+  const at = created.toISOString()
+  const store: Store = {
+    id: DEMO_WAREHOUSE_ID, code: 'MAG', name: 'Magasin central', kind: 'warehouse', address: 'Zone portuaire', region: 'Grand Lomé',
+    phone: '(+228) 93 65 53 41', email: 'contact@mmcosmetiques.com', manager_id: null, is_active: true, created_at: at,
+  }
+  const quantity = (i: number) => 120 + ((i * 37) % 90)
+  const inventory: InventoryItem[] = products.map((p, i) => ({
+    id: id('1e7f', i + 1), store_id: store.id, product_id: p.id, quantity: quantity(i), min_stock_level: null, updated_at: at,
+  }))
+  const movements: StockMovement[] = products.map((p, i) => ({
+    id: id('70e4', i + 1), product_id: p.id, store_id: store.id, user_id: userId, type: 'entry', quantity: quantity(i),
+    reason: 'Stock initial', lot_number: `LOT-MAG-${String(i + 1).padStart(3, '0')}`, expiry_date: null, reference: 'BR-MAG-INIT', created_at: at,
+  }))
+  return { store, inventory, movements }
+}
 
 export function buildSeed(): DemoDb {
   const r = rng(42)
@@ -131,6 +158,7 @@ export function buildSeed(): DemoDb {
     id: id('5707e', i + 1),
     code: `BTQ-${code}`,
     name,
+    kind: 'shop',
     address,
     region,
     phone: '(+228) 93 65 53 41',
@@ -672,6 +700,13 @@ export function buildSeed(): DemoDb {
     { id: id('a0d1', 5), user_id: superAdmin.id, action: 'REJECT', entity: 'daily_reports', entity_id: null, details: 'Justificatif de transport manquant.', created_at: iso(daysAgo(1, 9)) },
     { id: id('a0d1', 6), user_id: superAdmin.id, action: 'UPDATE', entity: 'users', entity_id: users[6].id, details: `Réaffectation à ${stores[1].name}`, created_at: iso(daysAgo(10, 15)) },
   ]
+
+  /* ---------- Magasin central (ajouté en dernier : ne change pas l'historique des boutiques) ---------- */
+  const wh = warehouseSeed(products, stockManager.id)
+  stores.push(wh.store)
+  inventory.push(...wh.inventory)
+  movements.push(...wh.movements)
+  movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
 
   return {
     version: DB_VERSION,

@@ -1,6 +1,6 @@
 import type { DataApi } from './api'
 import { DEFAULT_RELANCE_MESSAGE, RELANCE_MAX, RELANCE_MIN } from '@/lib/relanceMessage'
-import { buildSeed, DB_VERSION, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
+import { buildSeed, DB_VERSION, warehouseSeed, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
 import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
   ALWAYS,
@@ -37,10 +37,11 @@ import type {
   Transfer,
   EntryVersion,
   TransferCorrectionInput,
+  StockEntryInput,
 } from '@/types'
 import { CONTACT_RESULT_LABEL, RETURN_REASON_LABEL } from '@/types'
 import { classifyToCall, RETURN_WINDOW_DAYS } from '@/lib/customerInsights'
-import { uid } from '@/lib/utils'
+import { isWarehouse, uid } from '@/lib/utils'
 import { differenceInCalendarDays, format, subDays, subMonths } from 'date-fns'
 import {
   activeProviders,
@@ -64,6 +65,7 @@ import { buildDailySummary, summaryHeadline } from '@/lib/dailySummary'
 import { isCounted } from '@/lib/analytics'
 
 const DB_KEY = 'mmcg-demo-db'
+const NO_SALES = 'Le magasin central ne fait pas de ventes.'
 const SESSION_KEY = 'mmcg-demo-session'
 const listeners = new Set<(t: string) => void>()
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mmcg-demo') : null
@@ -78,7 +80,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14 || parsed.version === 15) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -108,6 +110,15 @@ function load(): DemoDb {
         const reserved: Permission[] = [...(from < 14 ? (['products.edit'] as Permission[]) : []), 'catalog.settings']
         for (const role of ['store_admin', 'stock_manager'] as Role[])
           parsed.role_permissions[role] = (parsed.role_permissions[role] ?? []).filter((p) => !reserved.includes(p))
+        // 15 → 16 : magasin central (toutes les livraisons y arrivent) ; le stock des boutiques ne bouge pas
+        parsed.stores.forEach((s) => (s.kind = s.kind ?? 'shop'))
+        if (!parsed.stores.some((s) => s.kind === 'warehouse')) {
+          const wh = warehouseSeed(parsed.products, (parsed.users.find((u) => u.role === 'stock_manager') ?? parsed.users.find((u) => u.role === 'super_admin') ?? parsed.users[0]).id)
+          parsed.stores.push(wh.store)
+          parsed.inventory.push(...wh.inventory)
+          parsed.movements.push(...wh.movements)
+          parsed.movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
+        }
         parsed.version = DB_VERSION
         cache = parsed
         persist()
@@ -140,6 +151,19 @@ function commit(...tables: string[]) {
 }
 
 /** Relit les données enregistrées (tests). */
+/**
+ * Entrée de marchandise en boutique comme il en existe dans l'historique d'avant le magasin central
+ * (l'application les refuse désormais). Sert aux tests des corrections et du bip sur ces entrées.
+ */
+export function recordHistoricalEntry(input: StockEntryInput) {
+  const user = me()
+  applyMovement({
+    product_id: input.product_id, store_id: input.store_id, user_id: user.id, type: 'entry', quantity: input.quantity,
+    reason: 'Réception marchandise', lot_number: input.lot_number, expiry_date: input.expiry_date, reference: input.reference,
+  })
+  commit('inventory', 'movements', 'notifications')
+}
+
 export function reloadDemoData() {
   cache = null
 }
@@ -757,7 +781,7 @@ export const demoApi: DataApi = {
       return clone(s)
     }
     const s = {
-      id: uid(), code: '', name: '', address: '', phone: '', email: '', region: '', manager_id: null, is_active: true,
+      id: uid(), code: '', name: '', address: '', phone: '', email: '', region: '', manager_id: null, is_active: true, kind: 'shop',
       created_at: nowIso(), ...input,
     } as DemoDb['stores'][number]
     db.stores.push(s)
@@ -1221,6 +1245,11 @@ export const demoApi: DataApi = {
     requireStore(user, input.store_id)
     if (input.quantity <= 0) throw new Error('La quantité doit être positive.')
     if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
+    const db = load()
+    if (!db.stores.some((s) => s.kind === 'warehouse' && s.is_active && !s.deleted_at))
+      throw new Error("Créez d'abord le magasin central (Administration → Boutiques).")
+    const target = db.stores.find((s) => s.id === input.store_id && s.is_active && !s.deleted_at)
+    if (!isWarehouse(target)) throw new Error('Les livraisons se réceptionnent au magasin central.')
     applyMovement({
       product_id: input.product_id, store_id: input.store_id, user_id: user.id, type: 'entry', quantity: input.quantity,
       reason: 'Réception marchandise', lot_number: input.lot_number, expiry_date: input.expiry_date, reference: input.reference,
@@ -1436,6 +1465,7 @@ export const demoApi: DataApi = {
     guard(user, 'pos')
     requireStore(user, input.store_id)
     const db = load()
+    if (isWarehouse(db.stores.find((s) => s.id === input.store_id))) throw new Error(NO_SALES)
     const settings = db.sales_settings
     const map = new Map(db.products.map((p) => [p.id, p]))
     const pre = computeSaleTotals(input.items, map, input.discount_amount)
@@ -1846,6 +1876,7 @@ export const demoApi: DataApi = {
     const user = me()
     guard(user, 'reports.daily.edit')
     requireStore(user, input.store_id)
+    if (isWarehouse(load().stores.find((s) => s.id === input.store_id))) throw new Error(NO_SALES)
     if (!(input.declared_amount >= 0)) throw new Error('Le montant encaissé ne peut pas être négatif.')
     if (input.expenses.some((e) => e.amount < 0)) throw new Error('Une dépense ne peut pas être négative.')
     const db = load()

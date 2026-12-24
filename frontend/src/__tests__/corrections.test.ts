@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { format } from 'date-fns'
-import { demoApi, reloadDemoData, resetDemoData } from '@/data/demoApi'
+import { demoApi, recordHistoricalEntry, reloadDemoData, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import { buildDailySummary } from '@/lib/dailySummary'
 import { DEFAULT_MATRIX, PERMISSION_CATALOG } from '@/lib/permissions'
@@ -25,7 +25,7 @@ async function stock(s: Store, p: Product) {
 }
 
 async function entry(s: Store, p: Product, qty: number): Promise<StockMovement> {
-  await demoApi.stockEntry({ store_id: s.id, product_id: p.id, quantity: qty, lot_number: 'LOT-1', expiry_date: null, reference: 'BL-1' })
+  await recordHistoricalEntry({ store_id: s.id, product_id: p.id, quantity: qty, lot_number: 'LOT-1', expiry_date: null, reference: 'BL-1' })
   return (await demoApi.listMovements()).find((m) => m.type === 'entry' && m.product_id === p.id)!
 }
 

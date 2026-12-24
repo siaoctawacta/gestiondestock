@@ -36,16 +36,19 @@ describe('Alertes de stock, arrivages et bilan du jour', () => {
   it('une entrée de stock et une réception de transfert annoncent un arrivage', async () => {
     await login('stock@mmcg.tg')
     const stores = await demoApi.listStores()
-    const [agb, cac] = [stores.find((s) => s.code === 'BTQ-AGB')!, stores.find((s) => s.code === 'BTQ-CAC')!]
+    const [agb, cac, mag] = [stores.find((s) => s.code === 'BTQ-AGB')!, stores.find((s) => s.code === 'BTQ-CAC')!, stores.find((s) => s.code === 'MAG')!]
     const p = (await demoApi.listProducts())[5]
-    await demoApi.stockEntry({ store_id: cac.id, product_id: p.id, quantity: 24, lot_number: 'LOT-7', expiry_date: null, reference: 'BR-12' })
+    // Les livraisons arrivent au magasin central
+    await demoApi.stockEntry({ store_id: mag.id, product_id: p.id, quantity: 24, lot_number: 'LOT-7', expiry_date: null, reference: 'BR-12' })
+    const atMag = (await demoApi.listNotifications()).filter((n) => n.type === 'stock_in' && n.store_id === mag.id)
+    expect(atMag.some((n) => n.message.startsWith(`24 × ${p.name} reçu(s) à Magasin central`) && n.message.includes('LOT-7'))).toBe(true)
     const inv = (await demoApi.listInventory()).find((i) => i.store_id === agb.id && i.quantity > 3)!
     const t = await demoApi.createTransfer({ source_store_id: agb.id, dest_store_id: cac.id, notes: null, items: [{ product_id: inv.product_id, quantity: 2 }] })
     await demoApi.receiveTransfer(t.id)
 
     await login('caisse.cacaveli@mmcg.tg')
     const arrivals = (await demoApi.listNotifications()).filter((n) => n.type === 'stock_in' && n.store_id === cac.id)
-    expect(arrivals.some((n) => n.message.startsWith(`24 × ${p.name}`) && n.message.includes('LOT-7'))).toBe(true)
+    expect(arrivals.some((n) => n.message.startsWith(`24 × ${p.name}`))).toBe(false) // la livraison du magasin ne concerne pas la boutique
     expect(arrivals.some((n) => n.title === 'Transfert réceptionné' && n.message.includes(t.reference))).toBe(true)
   })
 

@@ -1,5 +1,6 @@
 import { format, parseISO, subDays } from 'date-fns'
 import type { DailyReport, InventoryItem, Product, Sale, SaleReturn, StockMovement, Store, Transfer } from '@/types'
+import { isWarehouse, shopsOnly } from '@/lib/utils'
 import { byCashier, byPaymentMethod, delta, effectiveMin, isCounted, localDay, summarize, summarizeReturns, topProducts } from '@/lib/analytics'
 
 /**
@@ -40,9 +41,26 @@ export interface ReorderLine extends StockLine {
   suggested: number
 }
 
+/** Magasin central : valeur au prix d'achat, ruptures, stocks faibles, livraisons du jour ; null hors périmètre. */
+function warehouseBlock(input: DailySummaryInput, ids: Set<string>) {
+  if (!ids.size) return null
+  const rows = input.inventory.filter((i) => ids.has(i.store_id) && input.products.get(i.product_id)?.is_active)
+  const entries = input.movements.filter((m) => ids.has(m.store_id) && m.type === 'entry' && localDay(m.created_at) === input.date)
+  return {
+    value: Math.round(rows.reduce((a, i) => a + Math.max(0, i.quantity) * (input.products.get(i.product_id)?.purchase_price ?? 0), 0)),
+    out_count: rows.filter((i) => i.quantity <= 0).length,
+    low_count: rows.filter((i) => i.quantity > 0 && i.quantity <= effectiveMin(i, input.products.get(i.product_id)!)).length,
+    arrivals_units: entries.reduce((a, m) => a + m.quantity, 0),
+    arrivals_lines: entries.length,
+  }
+}
+
 export function buildDailySummary(input: DailySummaryInput) {
   const { date, products } = input
-  const stores = input.stores.filter((s) => !s.deleted_at && (!input.storeIds || input.storeIds.includes(s.id)))
+  const covered = input.stores.filter((s) => !s.deleted_at && (!input.storeIds || input.storeIds.includes(s.id)))
+  // Ventes, déclarations, ruptures et réassort : boutiques seulement ; le magasin central a sa propre rubrique
+  const stores = shopsOnly(covered)
+  const warehouseIds = new Set(covered.filter(isWarehouse).map((s) => s.id))
   const ids = new Set(stores.map((s) => s.id))
   const storeName = new Map(stores.map((s) => [s.id, s.name]))
   const completed = input.sales.filter((s) => isCounted(s) && ids.has(s.store_id))
@@ -137,6 +155,7 @@ export function buildDailySummary(input: DailySummaryInput) {
       plus: fixes.filter((m) => m.quantity > 0).reduce((a, m) => a + m.quantity, 0),
       minus: -fixes.filter((m) => m.quantity < 0).reduce((a, m) => a + m.quantity, 0),
     },
+    warehouse: warehouseBlock(input, warehouseIds),
     transfers: {
       received: input.transfers.filter((t) => t.status === 'received' && ids.has(t.dest_store_id) && t.received_at && localDay(t.received_at) === date).length,
       inTransit: input.transfers.filter((t) => t.status === 'in_transit' && (ids.has(t.dest_store_id) || ids.has(t.source_store_id))).length,
