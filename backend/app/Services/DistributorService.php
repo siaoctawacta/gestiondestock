@@ -134,6 +134,8 @@ class DistributorService
                     $this->stock->apply($op->warehouse_id, $it->product_id, $it->quantity, 'consign_return', $label, null, null, $op->reference);
                 } else {
                     if ($op->type === 'return') {
+                        // Ne pas reprendre ce qu'un transfert en route a déjà réservé
+                        $this->checkAvailable($op->warehouse_id, $it->product_id, $it->quantity, Product::whereKey($it->product_id)->value('name') ?? 'produit');
                         $this->stock->apply($op->warehouse_id, $it->product_id, -$it->quantity, 'consign_out', $label, null, null, $op->reference);
                     }
                     $this->hold($d, $op->warehouse_id, $it->product_id, $it->quantity, $it->unit_net_price);
@@ -157,6 +159,19 @@ class DistributorService
 
         return round((float) $q->sum('amount_due') - (float) $q->sum('amount_paid'));
     }
+
+    /** Vrai si des distributeurs ont encore de la marchandise ou un solde non nul sur ce magasin. */
+    public static function warehouseInUse(string $warehouseId): bool
+    {
+        if (DB::table('distributor_stock')->where('warehouse_id', $warehouseId)->where('quantity', '>', 0)->exists()) {
+            return true;
+        }
+        $ops = DB::table('distributor_operations')->where('warehouse_id', $warehouseId)->whereNull('cancelled_at');
+
+        return round((float) (clone $ops)->sum('amount_due') - (float) $ops->sum('amount_paid')) != 0;
+    }
+
+    public const WAREHOUSE_IN_USE = "Des distributeurs ont encore de la marchandise ou un solde sur ce magasin : faites les retours et versements d'abord.";
 
     /** Magasins centraux du périmètre de la personne (null = tous). */
     public static function warehouseScope(User $user): ?array

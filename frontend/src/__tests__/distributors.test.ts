@@ -137,6 +137,46 @@ describe('Distributeurs (dépôt-vente) — démo', () => {
     await expect(demoApi.saveDistributor({ name: 'Trop', discount_rate: 95 })).rejects.toThrow('La remise doit être comprise entre 0 et 90 %.')
   })
 
+  it('annuler un retour ne reprend pas un stock réservé par un transfert en route', async () => {
+    await as(STOCK)
+    const start = await magQty()
+    await demoApi.consignToDistributor(D, { warehouse_id: MAG.id, items: items(start) })
+    const ret = await demoApi.returnFromDistributor(D, { warehouse_id: MAG.id, items: items(10) })
+    await demoApi.createTransfer({ source_store_id: MAG.id, dest_store_id: AGB.id, notes: null, items: items(10) })
+    await as(ADMIN)
+    await expect(demoApi.cancelDistributorOperation(ret.id)).rejects.toThrow(`Stock disponible insuffisant pour « ${P.name} » (0).`)
+    expect(await magQty()).toBe(10)
+  })
+
+  it('magasin avec marchandise ou solde chez un distributeur : ni supprimé ni changé en boutique', async () => {
+    await as(STOCK)
+    await demoApi.consignToDistributor(D, { warehouse_id: MAG.id, items: items(2) })
+    await as(ADMIN)
+    const msg = "Des distributeurs ont encore de la marchandise ou un solde sur ce magasin : faites les retours et versements d'abord."
+    await expect(demoApi.saveStore({ ...MAG, kind: 'shop' })).rejects.toThrow(msg)
+    await expect(demoApi.deleteStore(MAG.id)).rejects.toThrow(msg)
+    await as(STOCK)
+    await demoApi.returnFromDistributor(D, { warehouse_id: MAG.id, items: items(2) })
+    await as(ADMIN)
+    await expect(demoApi.saveStore({ ...MAG, name: 'Magasin central' })).resolves.toBeTruthy()
+  })
+
+  it('bilan : le reste dû vient du solde de la fiche, même si l’historique est tronqué', async () => {
+    await as(STOCK)
+    await demoApi.consignToDistributor(D, { warehouse_id: MAG.id, items: items(10) })
+    await demoApi.settleDistributor(D, { warehouse_id: MAG.id, items: items(5), amount_paid: 1000, payment_method: 'cash' })
+    const details = await Promise.all((await demoApi.listDistributors()).map((d) => demoApi.getDistributor(d.id)))
+    const expected = details.reduce((a, d) => a + d.distributor.balance, 0)
+    const truncated = details.map((d) => ({ ...d, operations: [] }))
+    expect(expected).toBeGreaterThan(0)
+    const products = await demoApi.listProducts()
+    const s = buildDailySummary({
+      date: format(new Date(), 'yyyy-MM-dd'), stores: await demoApi.listStores(), products: new Map(products.map((x) => [x.id, x])),
+      sales: [], inventory: [], movements: [], transfers: [], reports: [], distributors: truncated,
+    })
+    expect(s.distributors?.total_balance).toBe(expected)
+  })
+
   it('bilan : versements du jour à part du chiffre d’affaires', async () => {
     await as(STOCK)
     await demoApi.consignToDistributor(D, { warehouse_id: MAG.id, items: items(10) })

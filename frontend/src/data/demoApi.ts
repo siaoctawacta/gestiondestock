@@ -821,6 +821,16 @@ function closeOperation(db: DemoDb, op: DemoDistributorOperation, d: DemoDistrib
   return delay(presentDistributorOp(db, op))
 }
 
+const WAREHOUSE_IN_USE = "Des distributeurs ont encore de la marchandise ou un solde sur ce magasin : faites les retours et versements d'abord."
+
+/** Vrai si des distributeurs ont encore de la marchandise ou un solde non nul sur ce magasin. */
+function warehouseInUse(db: DemoDb, warehouseId: string) {
+  distributorTables(db)
+  if (db.distributor_stock.some((s) => s.warehouse_id === warehouseId && s.quantity > 0)) return true
+  const ops = db.distributor_operations.filter((o) => o.warehouse_id === warehouseId && !o.cancelled_at)
+  return Math.round(ops.reduce((a, o) => a + o.amount_due - o.amount_paid, 0)) !== 0
+}
+
 const unitsOf = (lines: { quantity: number }[]) => lines.reduce((a, l) => a + l.quantity, 0)
 const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} FCFA`
 
@@ -885,6 +895,7 @@ export const demoApi: DataApi = {
     if (input.id) {
       const s = db.stores.find((x) => x.id === input.id && !x.deleted_at)
       if (!s) throw new Error('Boutique introuvable ou supprimée.')
+      if (isWarehouse(s) && (input.kind ?? 'warehouse') !== 'warehouse' && warehouseInUse(db, s.id)) throw new Error(WAREHOUSE_IN_USE)
       Object.assign(s, input)
       audit('UPDATE', 'stores', s.id, `Modification de ${s.name}`)
       commit('stores', 'audit_logs')
@@ -908,6 +919,7 @@ export const demoApi: DataApi = {
     const db = load()
     const s = db.stores.find((x) => x.id === id && !x.deleted_at)
     if (!s) throw new Error('Boutique introuvable ou déjà supprimée.')
+    if (isWarehouse(s) && warehouseInUse(db, id)) throw new Error(WAREHOUSE_IN_USE)
     if (db.transfers.some((t) => t.status === 'in_transit' && (t.source_store_id === id || t.dest_store_id === id)))
       throw new Error('Des transferts sont en transit avec cette boutique : réceptionnez-les ou annulez-les d’abord.')
     const assigned = db.users.filter((u) => !u.deleted_at && u.store_id === id)
@@ -1504,6 +1516,11 @@ export const demoApi: DataApi = {
           releaseStock(heldRow(db, d, op.warehouse_id, it.product_id, it.quantity), it.quantity, it.unit_net_price)
           applyMovement({ product_id: it.product_id, store_id: op.warehouse_id, user_id: user.id, type: 'consign_return', quantity: it.quantity, reason: label, lot_number: null, expiry_date: null, reference: op.reference })
         } else {
+          if (op.type === 'return') {
+            // Ne pas reprendre ce qu'un transfert en route a déjà réservé
+            const avail = available(db, op.warehouse_id, it.product_id)
+            if (avail < it.quantity) throw new Error(`Stock disponible insuffisant pour « ${db.products.find((p) => p.id === it.product_id)?.name ?? 'produit'} » (${avail}).`)
+          }
           if (op.type === 'return')
             applyMovement({ product_id: it.product_id, store_id: op.warehouse_id, user_id: user.id, type: 'consign_out', quantity: -it.quantity, reason: label, lot_number: null, expiry_date: null, reference: op.reference })
           holdStock(db, d, op.warehouse_id, it.product_id, it.quantity, it.unit_net_price)

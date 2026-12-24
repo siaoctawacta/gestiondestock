@@ -254,6 +254,29 @@ class DistributorsTest extends TestCase
         $this->assertStringContainsString('Distributeurs : versements du jour (FCFA)', $strings);
     }
 
+    public function test_cancel_return_respects_in_transit_reservation(): void
+    {
+        $this->as('stock')->op('consign', 50)->assertCreated();
+        $ret = $this->op('returns', 10)->assertCreated()->json('id');
+        $this->postJson('/api/transfers', ['source_store_id' => $this->mag->id, 'dest_store_id' => $this->agb->id,
+            'items' => [['product_id' => $this->p->id, 'quantity' => 10]]])->assertCreated();
+        $this->as('admin')->postJson("/api/distributor-operations/{$ret}/cancel")->assertStatus(422)
+            ->assertJsonPath('message', "Stock disponible insuffisant pour « {$this->p->name} » (0).");
+        $this->assertSame(10, $this->magStock());
+    }
+
+    public function test_warehouse_with_distributor_goods_cannot_be_deleted_or_retyped(): void
+    {
+        $this->as('stock')->op('consign', 2)->assertCreated();
+        $msg = "Des distributeurs ont encore de la marchandise ou un solde sur ce magasin : faites les retours et versements d'abord.";
+        $this->as('admin')->putJson("/api/stores/{$this->mag->id}", ['kind' => 'shop'])->assertStatus(422)->assertJsonPath('message', $msg);
+        User::where('store_id', $this->mag->id)->update(['store_id' => null]);
+        $this->deleteJson("/api/stores/{$this->mag->id}")->assertStatus(422)->assertJsonPath('message', $msg);
+        $this->as('stock')->op('returns', 2)->assertCreated();
+        $this->as('admin')->putJson("/api/stores/{$this->mag->id}", ['name' => 'Magasin central'])->assertOk();
+        $this->deleteJson("/api/stores/{$this->mag->id}")->assertNoContent();
+    }
+
     public function test_reset_clears_distributor_tables(): void
     {
         $this->as('stock')->op('consign', 2)->assertCreated();

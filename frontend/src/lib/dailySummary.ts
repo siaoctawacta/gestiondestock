@@ -72,7 +72,8 @@ function distributorsBlock(input: DailySummaryInput, ids: Set<string>) {
     by_method: { cash: sum(paid.filter((o) => o.payment_method === 'cash'), (o) => o.amount_paid), mobile_money: sum(paid.filter((o) => o.payment_method === 'mobile_money'), (o) => o.amount_paid) },
     by_user: [...byUser].map(([name, amount]) => ({ name, amount: Math.round(amount) })).sort((a, b) => b.amount - a.amount),
     declared_due: sum(today, (o) => o.amount_due),
-    total_balance: sum(ops, (o) => o.amount_due - o.amount_paid),
+    // Solde de chaque fiche (calculé par le serveur sur tout l'historique, l'historique renvoyé pouvant être tronqué)
+    total_balance: Math.round(input.distributors.reduce((a, d) => a + d.distributor.balance, 0)),
     held_value: Math.round(input.distributors.flatMap((d) => d.stock).filter((s) => ids.has(s.warehouse_id)).reduce((a, s) => a + s.quantity * s.unit_net_price, 0)),
   }
 }
