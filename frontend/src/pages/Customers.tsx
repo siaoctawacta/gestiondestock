@@ -22,7 +22,7 @@ import { can, storeScope } from '@/lib/permissions'
 import { formatPhone, normalizePhone } from '@/lib/salesSettings'
 import { exportExcel } from '@/lib/export'
 import { generateReceiptPdf } from '@/lib/receipt'
-import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/utils'
+import { formatDate, formatDateTime, formatMoney, formatNumber, shopsOnly } from '@/lib/utils'
 import { CONTACT_RESULT_LABEL, type Customer, type CustomerFilter } from '@/types'
 
 const REASON_LABEL = { earn: 'Gagnés', redeem: 'Utilisés', adjust: 'Ajustement', return_credit: 'Retour : points rendus', return_debit: 'Retour : points repris' } as const
@@ -34,7 +34,7 @@ export default function Customers() {
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState<Customer | 'new' | null>(null)
   const scope = storeScope(user)
-  const stores = (useStores().data ?? []).filter((s) => !s.deleted_at && (scope === null || scope.includes(s.id)))
+  const stores = shopsOnly(useStores().data ?? []).filter((s) => !s.deleted_at && (scope === null || scope.includes(s.id)))
   const filter: CustomerFilter = { consent: consent === '' ? undefined : consent === '1', store_id: storeId || undefined }
   const q = useCustomers(filter)
   const list = q.data ?? []

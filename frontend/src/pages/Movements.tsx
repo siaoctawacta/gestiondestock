@@ -16,8 +16,10 @@ import { cn, formatDate, formatDateTime } from '@/lib/utils'
 import { exportExcel, exportPdf } from '@/lib/export'
 import type { StockMovement } from '@/types'
 
-export default function Movements() {
-  const activeStoreId = useAuth((s) => s.activeStoreId)
+/** Journal des mouvements ; `storeId` : un seul lieu (écran Magasin), sans en-tête de page avec `embedded`. */
+export default function Movements({ storeId, embedded = false }: { storeId?: string; embedded?: boolean } = {}) {
+  const active = useAuth((s) => s.activeStoreId)
+  const activeStoreId = storeId ?? active
   const user = useAuth((s) => s.user)!
   const mayCorrect = can(user, 'stock.correct') && api.mode !== 'supabase'
   const [fixing, setFixing] = useState<StockMovement | null>(null)
@@ -44,6 +46,7 @@ export default function Movements() {
 
   return (
     <div>
+      {!embedded && (
       <PageHeader
         title="Mouvements de stock"
         description="Journal d’audit inaltérable de toutes les entrées, sorties, ventes et transferts"
@@ -54,6 +57,7 @@ export default function Movements() {
           />
         }
       />
+      )}
       <Card>
         <DataTable
           data={rows}

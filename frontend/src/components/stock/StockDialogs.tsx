@@ -6,6 +6,7 @@ import { useAction, useInventory, useLookups, useProducts, useStores } from '@/h
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { storeScope } from '@/lib/permissions'
+import { isWarehouse } from '@/lib/utils'
 import type { AdjustmentReason, InventoryItem } from '@/types'
 
 /** Fenêtres de stock partagées (écran Produits) : entrée, ajustement, seuil propre à une boutique. */
@@ -28,12 +29,15 @@ export function useScopedStores() {
   return stores.filter((s) => s.is_active && (scope === null || scope.includes(s.id)))
 }
 
-export function StockEntryDialog({ onClose, productId }: { onClose: () => void; productId?: string }) {
+export function StockEntryDialog({ onClose, productId, storeId }: { onClose: () => void; productId?: string; storeId?: string }) {
   const activeStoreId = useAuth((s) => s.activeStoreId)
-  const stores = useScopedStores()
+  const scoped = useScopedStores()
+  // Les livraisons arrivent au magasin central ; sans magasin, le serveur explique quoi faire
+  const warehouses = scoped.filter(isWarehouse)
+  const stores = warehouses.length ? warehouses : scoped
   const products = (useProducts().data ?? []).filter((p) => p.is_active)
   const [f, setF] = useState({
-    store_id: activeStoreId ?? stores[0]?.id ?? '',
+    store_id: storeId ?? stores.find((s) => s.id === activeStoreId)?.id ?? stores[0]?.id ?? '',
     product_id: productId ?? '',
     quantity: 1,
     lot_number: '',
@@ -54,7 +58,7 @@ export function StockEntryDialog({ onClose, productId }: { onClose: () => void; 
             save.mutate(undefined)
           }}
         >
-          <Field label="Boutique *">
+          <Field label="Lieu de réception *">
             <Select value={f.store_id} onChange={(e) => setF({ ...f, store_id: e.target.value })} required>
               {stores.map((s) => (
                 <option key={s.id} value={s.id}>

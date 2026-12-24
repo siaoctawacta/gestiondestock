@@ -10,6 +10,8 @@ const LABELS: Record<MovementType, string> = {
   transfer_in: 'Transfert reçu',
   return: 'Retour',
   correction: 'Correction',
+  consign_out: 'Sortie distributeur',
+  consign_return: 'Retour distributeur',
 }
 
 export function describeStockEvent(e: StockEvent): { kind: 'in' | 'out'; text: string } {

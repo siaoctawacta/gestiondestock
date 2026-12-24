@@ -103,6 +103,10 @@ export type MovementType =
   | 'transfer_in'
   | 'return'
   | 'correction'
+  /** Sortie du magasin vers un distributeur (dépôt-vente). */
+  | 'consign_out'
+  /** Retour d'invendus d'un distributeur au magasin. */
+  | 'consign_return'
 
 export type AdjustmentReason = 'breakage' | 'theft' | 'expired' | 'tester' | 'inventory' | 'other'
 

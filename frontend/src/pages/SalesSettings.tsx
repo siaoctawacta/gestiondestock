@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { useAction, useSalesSettings, useStores } from '@/hooks/queries'
 import { api } from '@/data'
 import { activeProviders, allowedModes, customerSettingsError, FIELD_LEVEL_LABEL, pctLabel, providerCode, RESERVED_MODE_CODES } from '@/lib/salesSettings'
-import { cn } from '@/lib/utils'
+import { cn, shopsOnly } from '@/lib/utils'
 import type { CashierFields, FieldLevel, PaymentProviderInfo, SalesSettings as Settings, Store } from '@/types'
 
 const PALETTE = ['#facc15', '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#0ea5e9', '#f97316', '#db2777']
@@ -19,7 +19,7 @@ const PALETTE = ['#facc15', '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#0ea5e9
 export default function SalesSettings() {
   const q = useSalesSettings()
   // Boutiques fermées comprises : rouvertes plus tard, elles doivent pouvoir encaisser
-  const stores = (useStores().data ?? []).filter((s) => !s.deleted_at)
+  const stores = shopsOnly(useStores().data ?? []).filter((s) => !s.deleted_at)
   if (api.mode === 'supabase')
     return (
       <>

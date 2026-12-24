@@ -18,6 +18,7 @@ const Customers = lazy(() => import('@/pages/Customers'))
 const Products = lazy(() => import('@/pages/Products'))
 const Inventory = lazy(() => import('@/pages/Inventory'))
 const Transfers = lazy(() => import('@/pages/Transfers'))
+const Warehouse = lazy(() => import('@/pages/Warehouse'))
 const Movements = lazy(() => import('@/pages/Movements'))
 const DailyReports = lazy(() => import('@/pages/DailyReports'))
 const Reports = lazy(() => import('@/pages/Reports'))
@@ -36,6 +37,7 @@ export const GUARDED_ROUTES: [string, Permission, React.ComponentType][] = [
   ['/sales', 'sales.view', Sales],
   ['/customers', 'customers.view', Customers],
   ['/products', 'products.view', Products],
+  ['/warehouse', 'inventory.view', Warehouse],
   ['/transfers', 'transfers.view', Transfers],
   ['/movements', 'inventory.view', Movements],
   ['/daily-reports', 'reports.daily.view', DailyReports],

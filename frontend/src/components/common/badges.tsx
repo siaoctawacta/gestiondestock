@@ -32,6 +32,8 @@ export const MOVEMENT_LABELS: Record<MovementType, string> = {
   transfer_in: 'Transfert entrant',
   return: 'Retour client',
   correction: 'Correction',
+  consign_out: 'Sortie distributeur',
+  consign_return: 'Retour distributeur',
 }
 const MOVEMENT_VARIANT: Record<MovementType, BadgeVariant> = {
   entry: 'success',
@@ -41,6 +43,8 @@ const MOVEMENT_VARIANT: Record<MovementType, BadgeVariant> = {
   transfer_in: 'info',
   return: 'success',
   correction: 'warning',
+  consign_out: 'info',
+  consign_return: 'success',
 }
 export const MovementBadge = ({ type }: { type: MovementType }) => (
   <Badge variant={MOVEMENT_VARIANT[type]}>{MOVEMENT_LABELS[type]}</Badge>

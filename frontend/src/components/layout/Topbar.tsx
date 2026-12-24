@@ -34,7 +34,7 @@ import { useUi } from '@/store/ui'
 import { ROLE_LABELS, storeScope } from '@/lib/permissions'
 import { useAction, useNotifications, useStores } from '@/hooks/queries'
 import { api } from '@/data'
-import { cn, timeAgo } from '@/lib/utils'
+import { cn, timeAgo, shopsOnly } from '@/lib/utils'
 import { Logo, SidebarNav } from './Sidebar'
 import type { AppNotification } from '@/types'
 import { summaryDateFromTitle } from '@/lib/dailySummary'
@@ -86,7 +86,8 @@ function StoreSwitcher() {
   const { activeStoreId, setActiveStore } = useAuth()
   const stores = useStores().data ?? []
   const scope = storeScope(user)
-  const options = stores.filter((s) => s.is_active && (scope === null || scope.includes(s.id)))
+  // Le magasin central n'est pas un point de vente : il a son propre écran (menu Magasin)
+  const options = shopsOnly(stores).filter((s) => s.is_active && (scope === null || scope.includes(s.id)))
   if (options.length <= 1) {
     const s = options[0]
     return s ? (
