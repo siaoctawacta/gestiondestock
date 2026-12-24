@@ -4,6 +4,9 @@ import type {
   Category,
   CustomerContact,
   DailyReport,
+  Distributor,
+  DistributorOperation,
+  DistributorOperationItem,
   InventoryItem,
   Payment,
   Product,
@@ -48,6 +51,27 @@ export interface DemoDb {
   customer_contacts: DemoContact[]
   /** Corrections d'erreurs de saisie (entrées, transferts) : avant / après et raison. */
   stock_corrections: DemoCorrection[]
+  /** Distributeurs en dépôt-vente, marchandise en main et journal des opérations. */
+  distributors: DemoDistributor[]
+  distributor_stock: DemoDistributorStock[]
+  distributor_operations: DemoDistributorOperation[]
+}
+
+export type DemoDistributor = Pick<Distributor, 'id' | 'name' | 'contact_name' | 'phone' | 'address' | 'discount_rate' | 'is_active' | 'created_at'>
+
+export interface DemoDistributorStock {
+  id: string
+  distributor_id: string
+  warehouse_id: string
+  product_id: string
+  quantity: number
+  unit_net_price: number
+}
+
+export type DemoDistributorOperation = Omit<DistributorOperation, 'created_by_name' | 'cancelled_by_name' | 'items'> & {
+  created_by: string | null
+  cancelled_by: string | null
+  items: Omit<DistributorOperationItem, 'product_name'>[]
 }
 
 export interface DemoCorrection {
@@ -134,6 +158,60 @@ export function warehouseSeed(products: Product[], userId: string) {
     reason: 'Stock initial', lot_number: `LOT-MAG-${String(i + 1).padStart(3, '0')}`, expiry_date: null, reference: 'BR-MAG-INIT', created_at: at,
   }))
   return { store, inventory, movements }
+}
+
+/**
+ * Distributeurs de la démo : « Distribution Kara » (remise 15 %) et « Afi Commerce » (20 %), avec des dépôts,
+ * un versement et un retour d'invendus. Le stock du magasin central (`wh.inventory`) est diminué d'autant.
+ */
+function distributorSeed(products: Product[], wh: ReturnType<typeof warehouseSeed>, userId: string) {
+  const at = (days: number, h = 10) => {
+    const d = new Date()
+    d.setDate(d.getDate() - days)
+    d.setHours(h, 0, 0, 0)
+    return d.toISOString()
+  }
+  const distributors: DemoDistributor[] = [
+    { id: id('d157', 1), name: 'Distribution Kara', contact_name: 'Kodjo Batchassi', phone: '+228 90 22 31 40', address: 'Kara, grand marché', discount_rate: 15, is_active: true, created_at: at(45) },
+    { id: id('d157', 2), name: 'Afi Commerce', contact_name: 'Afi Tété', phone: '+228 91 45 12 08', address: 'Tsévié, route nationale', discount_rate: 20, is_active: true, created_at: at(20) },
+  ]
+  const stock: DemoDistributorStock[] = []
+  const operations: DemoDistributorOperation[] = []
+  const movements: StockMovement[] = []
+  const net = (p: Product, rate: number) => Math.round(p.selling_price * (1 - rate / 100) * 100) / 100
+  const hold = (d: DemoDistributor, p: Product, q: number) => {
+    let row = stock.find((s) => s.distributor_id === d.id && s.product_id === p.id)
+    if (!row) stock.push((row = { id: id('d15c', stock.length + 1), distributor_id: d.id, warehouse_id: wh.store.id, product_id: p.id, quantity: 0, unit_net_price: net(p, d.discount_rate) }))
+    row.quantity += q
+  }
+  const op = (d: DemoDistributor, type: DemoDistributorOperation['type'], days: number, lines: [Product, number][], paid = 0) => {
+    const reference = `DST-${String(operations.length + 1).padStart(6, '0')}`
+    const created_at = at(days)
+    const items = lines.map(([p, quantity]) => ({ product_id: p.id, quantity, unit_price: p.selling_price, discount_rate: d.discount_rate, unit_net_price: net(p, d.discount_rate) }))
+    lines.forEach(([p, q]) => {
+      if (type === 'settlement') return hold(d, p, -q)
+      const sign = type === 'consign' ? -1 : 1
+      hold(d, p, -sign * q)
+      wh.inventory.find((i) => i.product_id === p.id)!.quantity += sign * q
+      movements.push({
+        id: id('70e5', movements.length + 1), product_id: p.id, store_id: wh.store.id, user_id: userId, type: type === 'consign' ? 'consign_out' : 'consign_return',
+        quantity: sign * q, reason: `${type === 'consign' ? 'Dépôt-vente' : 'Retour dépôt-vente'} ${d.name}`, lot_number: null, expiry_date: null, reference, created_at,
+      })
+    })
+    const due = type === 'settlement' ? Math.round(items.reduce((a, i) => a + i.quantity * i.unit_net_price, 0)) : 0
+    operations.push({
+      id: id('d150', operations.length + 1), reference, distributor_id: d.id, warehouse_id: wh.store.id, type, amount_due: due, amount_paid: paid,
+      payment_method: paid > 0 ? 'cash' : null, payment_provider: null, notes: null, created_by: userId, created_at, cancelled_at: null, cancelled_by: null, items,
+    })
+    return due
+  }
+  const [kara, afi] = distributors
+  op(kara, 'consign', 30, [[products[0], 12], [products[4], 8]])
+  const due = Math.round(6 * net(products[0], kara.discount_rate))
+  op(kara, 'settlement', 12, [[products[0], 6]], Math.max(0, due - 5000))
+  op(afi, 'consign', 6, [[products[2], 10]])
+  op(afi, 'return', 2, [[products[2], 2]])
+  return { distributors, stock, operations, movements }
 }
 
 export function buildSeed(): DemoDb {
@@ -706,6 +784,8 @@ export function buildSeed(): DemoDb {
   stores.push(wh.store)
   inventory.push(...wh.inventory)
   movements.push(...wh.movements)
+  const dist = distributorSeed(products, wh, stockManager.id)
+  movements.push(...dist.movements)
   movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
 
   return {
@@ -730,5 +810,8 @@ export function buildSeed(): DemoDb {
     sale_returns,
     stock_corrections: [],
     customer_contacts,
+    distributors: dist.distributors,
+    distributor_stock: dist.stock,
+    distributor_operations: dist.operations,
   }
 }

@@ -237,6 +237,30 @@ export const supabaseApi: DataApi = {
   async correctTransfer(): Promise<Transfer> {
     throw new Error(CORRECTIONS_LARAVEL_ONLY)
   },
+  async listDistributors(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async saveDistributor(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async deleteDistributor(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async getDistributor(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async consignToDistributor(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async returnFromDistributor(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async settleDistributor(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async cancelDistributorOperation(): Promise<never> {
+    throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
   async listStockEvents() {
     return { cursor: { since: '', id: '' }, events: [] }
   },

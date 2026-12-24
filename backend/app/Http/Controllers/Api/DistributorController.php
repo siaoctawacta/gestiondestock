@@ -72,6 +72,9 @@ class DistributorController extends Controller
             'address' => 'nullable|string|max:255',
             'discount_rate' => 'required|numeric|min:0|max:90',
             'is_active' => 'sometimes|boolean',
+        ], [
+            'discount_rate.min' => 'La remise doit être comprise entre 0 et 90 %.',
+            'discount_rate.max' => 'La remise doit être comprise entre 0 et 90 %.',
         ]);
         $data = array_map(fn ($v) => $v ?? '', $data);
         $d->fill($data)->save();

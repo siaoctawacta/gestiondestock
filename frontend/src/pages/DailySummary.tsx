@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { addDays, format, parseISO, subDays } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import {
@@ -27,7 +27,7 @@ import { StatCard } from '@/components/common/StatCard'
 import { ExportMenu } from '@/components/common/ExportMenu'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ReportStatusBadge } from '@/components/common/badges'
-import { useDailyReports, useInventory, useLookups, useMovements, useReturns, useSales, useStores } from '@/hooks/queries'
+import { useDailyReports, useDistributors, useInventory, useLookups, useMovements, useReturns, useSales, useStores } from '@/hooks/queries'
 import { api } from '@/data'
 import { useAuth } from '@/store/auth'
 import { can, storeScope } from '@/lib/permissions'
@@ -100,6 +100,14 @@ export default function DailySummary() {
     enabled: can(user, 'transfers.view'),
   })
 
+  const withDistributors = can(user, 'distributors.view') && api.mode !== 'supabase'
+  const distributorList = useDistributors(withDistributors)
+  const distributorDetails = useQueries({
+    queries: (distributorList.data ?? []).map((d) => ({ queryKey: ['distributors', 'detail', d.id], queryFn: () => api.getDistributor(d.id) })),
+  })
+  const detailsReady = withDistributors && !!distributorList.data && distributorDetails.every((q) => q.data)
+  const distributors = detailsReady ? distributorDetails.map((q) => q.data!) : undefined
+
   const scope = storeScope(user)
   const storeIds = activeStoreId ? [activeStoreId] : scope
   const loading = sales.isLoading || inventory.isLoading || stores.isLoading
@@ -117,8 +125,10 @@ export default function DailySummary() {
         reports: reports.data ?? [],
         returns: returns.data ?? [],
         storeIds,
+        distributors,
       }),
-    [date, stores.data, L.product, sales.data, returns.data, inventory.data, movements.data, transfers.data, reports.data, storeIds],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [date, stores.data, L.product, sales.data, returns.data, inventory.data, movements.data, transfers.data, reports.data, storeIds, detailsReady, distributorDetails.map((q) => q.dataUpdatedAt).join()],
   )
 
   const label = format(parseISO(date), 'EEEE d MMMM yyyy', { locale: fr })
@@ -467,6 +477,59 @@ export default function DailySummary() {
           </CardContent>
         </Card>
       </div>
+
+      {(s.warehouse || s.distributors) && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {s.warehouse && (
+            <Card className="min-w-0">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Magasin central</CardTitle>
+                <CardDescription>Stock de réserve, hors ventes des boutiques</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-sm">
+                <p>
+                  Valeur du stock (prix d'achat HT) : <b>{formatMoney(s.warehouse.value)}</b>
+                </p>
+                <p>
+                  Livraisons du jour : <b>{s.warehouse.arrivals_units}</b> unité(s) en {s.warehouse.arrivals_lines} réception(s)
+                </p>
+                <p>
+                  Ruptures : <b>{s.warehouse.out_count}</b> · stocks faibles : <b>{s.warehouse.low_count}</b>
+                </p>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/warehouse">Ouvrir le magasin</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+          {s.distributors && (
+            <Card className="min-w-0">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Distributeurs</CardTitle>
+                <CardDescription>Dépôt-vente : argent rapporté ce jour, à part du chiffre d’affaires des boutiques</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-sm">
+                <p>
+                  Versé aujourd’hui : <b>{formatMoney(s.distributors.paid)}</b> ({s.distributors.paid_count} versement(s) · espèces{' '}
+                  {formatMoney(s.distributors.by_method.cash)} · mobile money {formatMoney(s.distributors.by_method.mobile_money)})
+                </p>
+                {s.distributors.by_user.length > 0 && (
+                  <p className="text-muted-foreground">
+                    Encaissé par : {s.distributors.by_user.map((u) => `${u.name} ${formatMoney(u.amount)}`).join(' · ')}
+                  </p>
+                )}
+                <p>
+                  Ventes déclarées du jour : <b>{formatMoney(s.distributors.declared_due)}</b>
+                </p>
+                <p>
+                  Reste dû par l’ensemble des distributeurs : <b>{formatMoney(s.distributors.total_balance)}</b> · marchandise en main :{' '}
+                  <b>{formatMoney(s.distributors.held_value)}</b>
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   )
 }

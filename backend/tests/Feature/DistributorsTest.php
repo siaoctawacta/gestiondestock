@@ -220,7 +220,8 @@ class DistributorsTest extends TestCase
 
     public function test_discount_rate_bounds(): void
     {
-        $this->as('admin')->postJson('/api/distributors', ['name' => 'Trop', 'discount_rate' => 95])->assertStatus(422);
+        $this->as('admin')->postJson('/api/distributors', ['name' => 'Trop', 'discount_rate' => 95])->assertStatus(422)
+            ->assertJsonPath('errors.discount_rate.0', 'La remise doit être comprise entre 0 et 90 %.');
         $this->putJson("/api/distributors/{$this->d}", ['name' => 'Distribution Kara', 'discount_rate' => -1])->assertStatus(422);
         $this->putJson("/api/distributors/{$this->d}", ['name' => 'Distribution Kara', 'discount_rate' => 90])->assertOk()->assertJsonPath('discount_rate', 90);
     }

@@ -33,6 +33,8 @@ export type Permission =
   | 'transfers.view'
   | 'transfers.create'
   | 'transfers.receive'
+  | 'distributors.view'
+  | 'distributors.manage'
   | 'reports.daily.view'
   | 'reports.daily.edit'
   | 'reports.daily.validate'
@@ -69,6 +71,8 @@ export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   'transfers.view': ['super_admin', 'store_admin', 'store_manager', 'stock_manager'],
   'transfers.create': ['super_admin', 'store_admin', 'stock_manager'],
   'transfers.receive': ['super_admin', 'store_admin', 'store_manager', 'stock_manager'],
+  'distributors.view': ['super_admin', 'stock_manager'],
+  'distributors.manage': ['super_admin', 'stock_manager'],
   'reports.daily.view': ['super_admin', 'store_admin', 'store_manager', 'pole_chief'],
   'reports.daily.edit': ['pole_chief', 'super_admin'],
   'reports.daily.validate': ['super_admin', 'store_admin'],
@@ -117,7 +121,7 @@ const LABELS: [Permission, string, string][] = [
   ['products.view', 'Catalogue : consulter', 'Catalogue'],
   ['products.edit', 'Catalogue : créer et modifier', 'Catalogue'],
   ['products.delete', 'Catalogue : supprimer ou retirer un produit', 'Catalogue'],
-  ['catalog.settings', 'Catégories et fournisseurs : créer, modifier, supprimer', 'Catalogue'],
+  ['catalog.settings', 'Catégories, fournisseurs et distributeurs : créer, modifier, supprimer', 'Catalogue'],
   ['inventory.view', 'Stock : consulter (et mouvements)', 'Stock'],
   ['inventory.move', 'Stock : entrées de marchandise', 'Stock'],
   ['inventory.adjust', 'Stock : ajustements (casse, perte…) et seuils', 'Stock'],
@@ -125,6 +129,8 @@ const LABELS: [Permission, string, string][] = [
   ['transfers.view', 'Transferts : consulter', 'Transferts'],
   ['transfers.create', 'Transferts : expédier et annuler', 'Transferts'],
   ['transfers.receive', 'Transferts : réceptionner', 'Transferts'],
+  ['distributors.view', 'Distributeurs : consulter', 'Distributeurs'],
+  ['distributors.manage', 'Distributeurs : confier, retours et versements', 'Distributeurs'],
   ['reports.daily.view', 'Déclarations : consulter', 'Déclarations'],
   ['reports.daily.edit', 'Déclarations : saisir et envoyer', 'Déclarations'],
   ['reports.daily.validate', 'Déclarations : valider ou rejeter', 'Déclarations'],
@@ -245,6 +251,7 @@ export const REQUIRED_VIEW: Partial<Record<Permission, Permission>> = {
   'inventory.adjust': 'inventory.view',
   'transfers.create': 'transfers.view',
   'transfers.receive': 'transfers.view',
+  'distributors.manage': 'distributors.view',
   'reports.daily.edit': 'reports.daily.view',
   'reports.daily.validate': 'reports.daily.view',
   'users.manage': 'users.view',

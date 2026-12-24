@@ -184,3 +184,8 @@ export function useAction<TArgs, TRes = unknown>(
     onError: (err) => toast.error(errorMessage(err)),
   })
 }
+
+/** Distributeurs (dépôt-vente) : liste et fiche détaillée (opérations, marchandise en main). */
+export const useDistributors = (enabled = true) => useQuery({ queryKey: ['distributors'], queryFn: api.listDistributors, enabled })
+export const useDistributor = (id: string | null) =>
+  useQuery({ queryKey: ['distributors', 'detail', id], queryFn: () => api.getDistributor(id!), enabled: !!id })

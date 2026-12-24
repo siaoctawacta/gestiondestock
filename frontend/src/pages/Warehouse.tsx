@@ -17,6 +17,8 @@ import { effectiveMin } from '@/lib/analytics'
 import { formatDateTime, formatMoney, isWarehouse } from '@/lib/utils'
 import Movements from '@/pages/Movements'
 import { TransferDetail, TransferForm } from '@/pages/Transfers'
+import { DistributorsTab } from '@/components/distributors/DistributorDialogs'
+import { api } from '@/data'
 import type { Transfer } from '@/types'
 
 /** Magasin central : son stock, ses mouvements et ses transferts vers les boutiques. */
@@ -26,6 +28,7 @@ export default function Warehouse() {
   const warehouses = (useStores().data ?? []).filter((s) => isWarehouse(s) && !s.deleted_at && (scope === null || scope.includes(s.id)))
   const [picked, setPicked] = useState('')
   const [tab, setTab] = useState('stock')
+  const withDistributors = can(user, 'distributors.view') && api.mode !== 'supabase'
   const current = warehouses.find((w) => w.id === picked) ?? warehouses.find((w) => w.is_active) ?? warehouses[0]
 
   if (!current)
@@ -61,6 +64,7 @@ export default function Warehouse() {
           <TabsTrigger value="stock">Stock</TabsTrigger>
           <TabsTrigger value="movements">Mouvements</TabsTrigger>
           <TabsTrigger value="transfers">Transferts</TabsTrigger>
+          {withDistributors && <TabsTrigger value="distributors">Distributeurs</TabsTrigger>}
         </TabsList>
         <TabsContent value="stock">
           <WarehouseStock storeId={current.id} />
@@ -71,6 +75,11 @@ export default function Warehouse() {
         <TabsContent value="transfers">
           <WarehouseTransfers storeId={current.id} />
         </TabsContent>
+        {withDistributors && (
+          <TabsContent value="distributors">
+            <DistributorsTab warehouseId={current.id} />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )

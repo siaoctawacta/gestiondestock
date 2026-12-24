@@ -1,5 +1,5 @@
 import { format, parseISO, subDays } from 'date-fns'
-import type { DailyReport, InventoryItem, Product, Sale, SaleReturn, StockMovement, Store, Transfer } from '@/types'
+import type { DailyReport, DistributorDetail, InventoryItem, Product, Sale, SaleReturn, StockMovement, Store, Transfer } from '@/types'
 import { isWarehouse, shopsOnly } from '@/lib/utils'
 import { byCashier, byPaymentMethod, delta, effectiveMin, isCounted, localDay, summarize, summarizeReturns, topProducts } from '@/lib/analytics'
 
@@ -22,6 +22,8 @@ export interface DailySummaryInput {
   reports: DailyReport[]
   /** Retours (lus par leur date de retour) ; absents = aucun retour. */
   returns?: SaleReturn[]
+  /** Fiches distributeurs (opérations et marchandise en main) ; absentes = pas de rubrique Distributeurs. */
+  distributors?: DistributorDetail[]
   /** Boutiques couvertes (null = toutes celles fournies). */
   storeIds?: string[] | null
 }
@@ -52,6 +54,26 @@ function warehouseBlock(input: DailySummaryInput, ids: Set<string>) {
     low_count: rows.filter((i) => i.quantity > 0 && i.quantity <= effectiveMin(i, input.products.get(i.product_id)!)).length,
     arrivals_units: entries.reduce((a, m) => a + m.quantity, 0),
     arrivals_lines: entries.length,
+  }
+}
+
+/** Distributeurs des magasins couverts : versements du jour (hors CA des boutiques), ventes déclarées, reste dû, en main. */
+function distributorsBlock(input: DailySummaryInput, ids: Set<string>) {
+  if (!ids.size || !input.distributors) return null
+  const ops = input.distributors.flatMap((d) => d.operations).filter((o) => !o.cancelled_at && ids.has(o.warehouse_id))
+  const today = ops.filter((o) => localDay(o.created_at) === input.date)
+  const paid = today.filter((o) => o.amount_paid > 0)
+  const byUser = new Map<string, number>()
+  paid.forEach((o) => byUser.set(o.created_by_name ?? '—', (byUser.get(o.created_by_name ?? '—') ?? 0) + o.amount_paid))
+  const sum = (list: typeof ops, f: (o: (typeof ops)[number]) => number) => Math.round(list.reduce((a, o) => a + f(o), 0))
+  return {
+    paid: sum(paid, (o) => o.amount_paid),
+    paid_count: paid.length,
+    by_method: { cash: sum(paid.filter((o) => o.payment_method === 'cash'), (o) => o.amount_paid), mobile_money: sum(paid.filter((o) => o.payment_method === 'mobile_money'), (o) => o.amount_paid) },
+    by_user: [...byUser].map(([name, amount]) => ({ name, amount: Math.round(amount) })).sort((a, b) => b.amount - a.amount),
+    declared_due: sum(today, (o) => o.amount_due),
+    total_balance: sum(ops, (o) => o.amount_due - o.amount_paid),
+    held_value: Math.round(input.distributors.flatMap((d) => d.stock).filter((s) => ids.has(s.warehouse_id)).reduce((a, s) => a + s.quantity * s.unit_net_price, 0)),
   }
 }
 
@@ -156,6 +178,7 @@ export function buildDailySummary(input: DailySummaryInput) {
       minus: -fixes.filter((m) => m.quantity < 0).reduce((a, m) => a + m.quantity, 0),
     },
     warehouse: warehouseBlock(input, warehouseIds),
+    distributors: distributorsBlock(input, warehouseIds),
     transfers: {
       received: input.transfers.filter((t) => t.status === 'received' && ids.has(t.dest_store_id) && t.received_at && localDay(t.received_at) === date).length,
       inTransit: input.transfers.filter((t) => t.status === 'in_transit' && (ids.has(t.dest_store_id) || ids.has(t.source_store_id))).length,

@@ -99,7 +99,7 @@ describe('Catalogue réservé au Super Admin — mode démo', () => {
   it('catégories et fournisseurs : Super Admin seul par défaut, accordable à la personne', async () => {
     expect(DEFAULT_MATRIX['catalog.settings']).toEqual(['super_admin'])
     expect(PERMISSION_CATALOG.find((p) => p.key === 'catalog.settings')).toMatchObject({
-      label: 'Catégories et fournisseurs : créer, modifier, supprimer', group: 'Catalogue',
+      label: 'Catégories, fournisseurs et distributeurs : créer, modifier, supprimer', group: 'Catalogue',
     })
     for (const email of [STORE_ADMIN, STOCK]) {
       await as(email)
