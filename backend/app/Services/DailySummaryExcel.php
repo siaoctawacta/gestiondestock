@@ -56,6 +56,14 @@ final class DailySummaryExcel
                     ['Magasin central : ruptures', (int) $s['warehouse']['out_count']],
                     ['Magasin central : stocks faibles', (int) $s['warehouse']['low_count']],
                 ] : []),
+                ...(! empty($s['distributors']) ? [
+                    ['Distributeurs : versements du jour (FCFA)', (int) $s['distributors']['paid']],
+                    ['Distributeurs : dont espèces (FCFA)', (int) $s['distributors']['by_method']['cash']],
+                    ['Distributeurs : dont mobile money (FCFA)', (int) $s['distributors']['by_method']['mobile_money']],
+                    ['Distributeurs : ventes déclarées du jour (FCFA)', (int) $s['distributors']['declared_due']],
+                    ['Distributeurs : reste dû (FCFA)', (int) $s['distributors']['total_balance']],
+                    ['Distributeurs : marchandise en main (FCFA)', (int) $s['distributors']['held_value']],
+                ] : []),
             ],
             'Par boutique' => [
                 ['Boutique', 'CA TTC', 'Ventes', 'Articles', 'Marge HT', 'Ruptures', 'Stocks faibles'],

@@ -225,6 +225,34 @@ class DistributorsTest extends TestCase
         $this->putJson("/api/distributors/{$this->d}", ['name' => 'Distribution Kara', 'discount_rate' => 90])->assertOk()->assertJsonPath('discount_rate', 90);
     }
 
+    public function test_summary_distributors_block(): void
+    {
+        $svc = app(\App\Services\DailySummaryService::class);
+        $this->assertNull($svc->build(now(), [$this->agb->id])['distributors']);
+        $before = $svc->build(now())['total']['revenue'];
+        $this->as('stock')->op('consign', 10)->assertCreated();
+        $this->op('settlements', 5, ['amount_paid' => 3000, 'payment_method' => 'cash'])->assertCreated();
+        $this->op('settlements', 0, ['amount_paid' => 500, 'payment_method' => 'mobile_money', 'payment_provider' => 'mixx'])->assertCreated();
+        $this->as('admin')->postJson('/api/distributor-operations/'.DB::table('distributor_operations')->orderByDesc('reference')->value('id').'/cancel')->assertOk();
+        $s = $svc->build(now());
+        $this->assertEquals($before, $s['total']['revenue']);
+        $d = $s['distributors'];
+        $this->assertEquals(3000, $d['paid']);
+        $this->assertSame(1, $d['paid_count']);
+        $this->assertEquals(['cash' => 3000, 'mobile_money' => 0], $d['by_method']);
+        $this->assertEquals([['name' => 'Stock Test', 'amount' => 3000]], $d['by_user']);
+        $this->assertEquals(4000, $d['declared_due']);
+        $this->assertEquals(1000, $d['total_balance']);
+        $this->assertEquals(4000, $d['held_value']);
+        $html = (string) (new \App\Notifications\DailySummaryMail($s, 'https://stockpro.test'))->toMail($this->u['admin'])->render();
+        $this->assertStringContainsString('Distributeurs', $html);
+        $zip = new \ZipArchive;
+        $zip->open(\App\Services\DailySummaryExcel::make($s));
+        $strings = $zip->getFromName('xl/sharedStrings.xml').$zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertStringContainsString('Distributeurs : versements du jour (FCFA)', $strings);
+    }
+
     public function test_reset_clears_distributor_tables(): void
     {
         $this->as('stock')->op('consign', 2)->assertCreated();

@@ -104,6 +104,7 @@ class DailySummaryService
                     ->where(fn ($q) => $q->whereIn('dest_store_id', $ids)->orWhereIn('source_store_id', $ids))->count(),
             ],
             'warehouse' => $this->warehouse($day, $warehouseIds),
+            'distributors' => $this->distributors($day, $warehouseIds),
             'adjustments' => (int) abs((clone $movements)->where('type', 'adjustment')->where('quantity', '<', 0)->sum('quantity')),
             // Corrections d'erreurs de saisie faites ce jour-là, à part des arrivages et des ventes
             'corrections' => [
@@ -251,6 +252,37 @@ class DailySummaryService
         usort($rows, fn ($a, $b) => $b['revenue'] <=> $a['revenue']);
 
         return array_map(fn ($r) => [...$r, 'revenue' => round($r['revenue'])], array_slice($rows, 0, 5));
+    }
+
+    /**
+     * Distributeurs (dépôt-vente) des magasins du périmètre : argent versé ce jour-là (hors chiffre d'affaires des boutiques),
+     * ventes déclarées, solde total encore dû et valeur de la marchandise en main. Opérations annulées exclues.
+     */
+    private function distributors(Carbon $day, array $warehouseIds): ?array
+    {
+        if (! $warehouseIds) {
+            return null;
+        }
+        $ops = DB::table('distributor_operations')->whereIn('warehouse_id', $warehouseIds)->whereNull('cancelled_at');
+        $today = (clone $ops)->whereBetween('created_at', [$day, $day->copy()->endOfDay()])->get();
+        $paid = $today->where('amount_paid', '>', 0);
+        $names = DB::table('users')->whereIn('id', $paid->pluck('created_by')->filter()->unique())->get()
+            ->mapWithKeys(fn ($u) => [$u->id => trim("{$u->first_name} {$u->last_name}")]);
+        $byUser = $paid->groupBy('created_by')->map(fn ($g, $uid) => ['name' => $names[$uid] ?? '—', 'amount' => round($g->sum('amount_paid'))])
+            ->sortByDesc('amount')->values()->all();
+
+        return [
+            'paid' => round($paid->sum('amount_paid')),
+            'paid_count' => $paid->count(),
+            'by_method' => [
+                'cash' => round($paid->where('payment_method', 'cash')->sum('amount_paid')),
+                'mobile_money' => round($paid->where('payment_method', 'mobile_money')->sum('amount_paid')),
+            ],
+            'by_user' => $byUser,
+            'declared_due' => round($today->sum('amount_due')),
+            'total_balance' => round((float) (clone $ops)->sum('amount_due') - (float) (clone $ops)->sum('amount_paid')),
+            'held_value' => round((float) DB::table('distributor_stock')->whereIn('warehouse_id', $warehouseIds)->sum(DB::raw('quantity * unit_net_price'))),
+        ];
     }
 
     /** @return array{rows: Collection, out: Collection, low: Collection, value: float} */
