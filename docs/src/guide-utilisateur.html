@@ -927,14 +927,14 @@ Le Super Admin a toujours tous les droits. Seul <b>Rôles et droits</b> lui rest
 Chaque boutique, y compris une boutique fermée (marquée « fermée »), garde au moins un mode de paiement : la dernière case d'une boutique ne se décoche pas, et un réglage qui laisserait une boutique sans mode est refusé avec son nom.
 </div>
 <h3>Le message de relance</h3>
-<figure><img src="img/36-relance-message.jpg" alt="Message de relance" /><figcaption>Figure 10.4 — Carte Relance des clients : délai et message, avec ses variables.</figcaption></figure>
+<figure class="md"><img src="img/36-relance-message.jpg" alt="Message de relance" /><figcaption>Figure 10.4 — Carte Relance des clients : délai, message, variables et aperçu.</figcaption></figure>
 <p>Écrivez le message comme vous le diriez au client, entre 10 et 500 caractères (le compteur est sous le champ ; en dehors : « Le message de relance doit faire entre 10 et 500 caractères. »). Quatre <b>variables</b> sont remplacées pour chaque client :</p>
 <table>
   <thead><tr><th style="width:24%">Variable</th><th>Remplacée par</th></tr></thead>
   <tbody>
     <tr><td><code>{nom}</code></td><td>le nom du client</td></tr>
     <tr><td><code>{jours}</code></td><td>le nombre de jours depuis son dernier achat</td></tr>
-    <tr><td><code>{boutique}</code></td><td>sa boutique : celle de son dernier achat</td></tr>
+    <tr><td><code>{boutique}</code></td><td>sa boutique : celle de son dernier achat, sans « MM Cosmétiques » au début (« Agbalépédo »), puisque le message cite déjà la marque</td></tr>
     <tr><td><code>{points}</code></td><td>ses points de fidélité</td></tr>
   </tbody>
 </table>
