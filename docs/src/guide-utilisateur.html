@@ -30,7 +30,7 @@
     <li><span class="n">6</span>Gérer les stocks<span class="d">entrées, ajustements, seuils, mouvements</span></li>
     <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
     <li><span class="n">8</span>Déclarations de fin de journée<span class="d">Chef de Pôle, validation</span></li>
-    <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, bilan du jour, exports PDF / Excel</span></li>
+    <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, bilan du jour, WhatsApp, exports PDF / Excel</span></li>
     <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques, utilisateurs, rôles et droits, audit</span></li>
     <li><span class="n">11</span>Mon compte<span class="d">profil, mot de passe, son des opérations, repartir à zéro</span></li>
     <li><span class="n">12</span>Bonnes pratiques et questions fréquentes</li>
@@ -683,6 +683,36 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
 Commencez par « À réapprovisionner » pour passer les commandes fournisseurs, puis comparez les boutiques et les vendeurs : un écart durable signale un problème d'assortiment, d'emplacement ou de formation.
 </div>
 
+<h2>Recevoir le bilan et les ruptures sur WhatsApp</h2>
+<div class="wa">
+<div>
+<p>En plus de l'email et de la notification, l'application peut prévenir sur WhatsApp :</p>
+<ul>
+  <li><b>chaque soir à 21 h</b>, le résumé du bilan du jour (chiffre d'affaires, ventes, marge, ruptures, produits à réapprovisionner, lien vers le détail), avec le <b>fichier Excel</b> en pièce jointe ;</li>
+  <li><b>dès qu'un produit s'épuise</b> dans une de vos boutiques, un message de rupture avec le nom du produit, la boutique et le lien vers les stocks.</li>
+</ul>
+<p>Les messages partent du <b>numéro officiel de MM Cosmétiques</b>. Ils n'attendent pas de réponse : pour agir, touchez le lien ou ouvrez l'application. Chacun ne reçoit que les chiffres de ses boutiques ; le Super Admin reçoit ceux de tout le réseau.</p>
+</div>
+<div class="wa-phone" role="img" aria-label="Exemple de deux messages WhatsApp : une alerte de rupture, puis le bilan du soir avec son fichier Excel">
+<div class="wa-msg"><div class="from">MM Cosmétiques</div>Rupture de stock : Crème éclaircissante 250 ml est épuisé à Boutique Agbalépédo. Voir les stocks : stockpro.mmconsultingtg.com/…<div class="time">15:42</div></div>
+<div class="wa-msg"><div class="from">MM Cosmétiques</div><div class="doc"><b>XLSX</b>Bilan-2026-12-10.xlsx</div>Bilan MM Cosmétiques du 10/12/2026 (Tout le réseau) : chiffre d'affaires 250 000 FCFA, 42 vente(s), marge 61 000 FCFA, 3 rupture(s), 5 produit(s) à réapprovisionner. Détail : stockpro.mmconsultingtg.com/…<div class="time">21:00</div></div>
+</div>
+</div>
+<h3>Être inscrit</h3>
+<p>Seul le <b>Super Admin</b> inscrit une personne. Pour être ajouté ou retiré de la liste, adressez-vous à lui.</p>
+<ol class="steps">
+  <li><b>Administration → Utilisateurs</b> → ouvrir la fiche de la personne.</li>
+  <li>Renseigner le champ <b>Téléphone</b> avec son numéro WhatsApp. Un numéro à 8 chiffres reçoit automatiquement l'indicatif du Togo (+228) ; un numéro d'un autre pays s'écrit avec son indicatif (par exemple <code>+229…</code>).</li>
+  <li>Cocher <b>Recevoir sur WhatsApp</b>, puis <b>Enregistrer</b>. Sans téléphone, la fiche avertit « Ajoutez un numéro de téléphone : sans lui, rien ne sera envoyé ».</li>
+</ol>
+<p>Pour vérifier que tout fonctionne, le Super Admin ouvre <b>Paramètres → WhatsApp</b> : l'état doit être <b>Configuré</b>. Le bouton <b>Envoyer un message WhatsApp de test</b> envoie un message « Hello World » au numéro de sa propre fiche.</p>
+<div class="box info"><span class="t">Une première mise en place par l'informaticien</span>
+Si <b>Paramètres → WhatsApp</b> affiche <b>Non configuré</b>, le serveur n'est pas encore relié à WhatsApp. C'est une opération technique, faite une seule fois (étape 15 du guide de mise en ligne sur LWS). En attendant, le bilan arrive toujours par email et dans les notifications.
+</div>
+<div class="box warn"><span class="t">Bon à savoir</span>
+Une panne de WhatsApp ne bloque <b>jamais</b> la caisse : la vente est enregistrée, seul le message est perdu. Le bilan du soir reste toujours disponible dans <b>Pilotage → Bilan du jour</b>. Ces messages ne concernent que l'équipe : l'application n'envoie <b>aucun</b> message WhatsApp aux clients.
+</div>
+
 <h2>Le centre de reporting</h2>
 <figure><img src="img/24-rapports.jpg" alt="Rapports" /><figcaption>Figure 9.1 — Centre de reporting.</figcaption></figure>
 <ol class="steps">
@@ -852,6 +882,8 @@ Rien ne peut être récupéré depuis l'application. <b>Faites d'abord une sauve
     <tr><td>Un client rapporte un produit.</td><td>Ouvrez le ticket dans l'<b>Historique des ventes</b> → <b>Retour de produits</b> (chapitre 4). Sans le droit « Faire un retour », appelez votre responsable. Le remboursement se fait en espèces, quelle que soit la date de la vente.</td></tr>
     <tr><td>Un client veut échanger un produit.</td><td>Pas d'échange direct : faites un retour du produit, puis une nouvelle vente en caisse pour celui qu'il choisit.</td></tr>
     <tr><td>« N points non repris, déjà utilisés »</td><td>Le client a déjà dépensé une partie des points gagnés sur les produits rendus : l'application ne fait jamais passer son solde sous 0. Le retour est bien enregistré.</td></tr>
+    <tr><td>Je ne reçois pas le bilan sur WhatsApp.</td><td>Vérifiez avec le Super Admin que votre fiche a le bon <b>Téléphone</b> et que la case <b>Recevoir sur WhatsApp</b> est cochée. Si <b>Paramètres → WhatsApp</b> affiche « Non configuré », WhatsApp n'est pas encore mis en place : le bilan reste disponible par email et dans <b>Pilotage → Bilan du jour</b>.</td></tr>
+    <tr><td>Je ne veux plus recevoir les messages WhatsApp.</td><td>Demandez au Super Admin de décocher <b>Recevoir sur WhatsApp</b> sur votre fiche. L'email du bilan et les notifications de l'application continuent.</td></tr>
     <tr><td>Le paiement Mobile Money n'est pas arrivé.</td><td>Ne validez pas la vente : attendez la confirmation de l'opérateur, ou proposez un autre mode de paiement.</td></tr>
     <tr><td>« Référence déjà utilisée sur le ticket TK-… »</td><td>Cette référence Mobile Money a déjà servi pour une autre vente. Relisez-la avec le client ; en cas de doute, n'encaissez pas et prévenez votre responsable, qui peut retrouver le ticket cité dans l'historique.</td></tr>
     <tr><td>Le bouton « Utiliser des points » n'apparaît pas.</td><td>Le client n'est pas encore connu, n'a pas assez de points (100 à l'origine), ou le programme de fidélité n'est pas actif.</td></tr>
