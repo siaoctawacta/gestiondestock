@@ -15,7 +15,7 @@ import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { can, CASH_VARIANCE_TOLERANCE, inScope, storeScope } from '@/lib/permissions'
 import { computeVariance } from '@/data/logic'
-import { cn, formatDate, formatDateTime, formatMoney, formatPct, todayISO } from '@/lib/utils'
+import { cn, formatDate, formatDateTime, formatMoney, formatPct, todayISO, shopsOnly } from '@/lib/utils'
 import type { DailyReport } from '@/types'
 
 const EXPENSE_CATEGORIES = ['Transport', 'Fournitures', 'Entretien', 'Restauration', 'Électricité / eau', 'Divers']
@@ -147,7 +147,7 @@ export default function DailyReports() {
 function ReportForm({ report, onClose }: { report: DailyReport | null; onClose: () => void }) {
   const user = useAuth((s) => s.user)!
   const activeStoreId = useAuth((s) => s.activeStoreId)
-  const stores = (useStores().data ?? []).filter((s) => s.is_active)
+  const stores = shopsOnly(useStores().data ?? []).filter((s) => s.is_active)
   const scope = storeScope(user)
   const options = stores.filter((s) => scope === null || scope.includes(s.id))
   const [storeId, setStoreId] = useState(report?.store_id ?? activeStoreId ?? options[0]?.id ?? '')

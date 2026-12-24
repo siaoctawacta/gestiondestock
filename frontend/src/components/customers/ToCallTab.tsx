@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Select } from '@/components/ui/input'
 import { DataTable } from '@/components/common/DataTable'
 import { ContactDialog } from './ContactDialog'
+import { RelanceButtons } from './RelanceButtons'
 import { useCustomersToCall, useLookups } from '@/hooks/queries'
 import { useAuth } from '@/store/auth'
 import { can } from '@/lib/permissions'
@@ -159,6 +160,15 @@ export function ToCallTab({ stores, onOpen }: { stores: Store[]; onOpen: (id: st
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 ),
+            },
+            {
+              key: 'message',
+              header: 'Relancer',
+              cell: (c) => (
+                <div className="flex flex-wrap gap-1">
+                  <RelanceButtons compact phone={c.phone} data={{ name: c.name, days: c.days_since, store: storeName(c.store_id), points: c.points }} />
+                </div>
+              ),
             },
             ...(canCall
               ? [

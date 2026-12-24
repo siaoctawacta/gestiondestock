@@ -119,6 +119,17 @@
       @if (($s['corrections']['count'] ?? 0) > 0)
         <br>Corrections de stock : <b>{{ $s['corrections']['count'] }}</b> (+{{ $s['corrections']['plus'] }} / −{{ $s['corrections']['minus'] }} unités)
       @endif
+      @if (! empty($s['warehouse']))
+        <br><b>Magasin central</b> : stock de <b>{{ $money($s['warehouse']['value']) }}</b> (prix d'achat HT)
+        · livraisons du jour : <b>{{ $s['warehouse']['arrivals_units'] }}</b> unité(s) en {{ $s['warehouse']['arrivals_lines'] }} réception(s)
+        · ruptures : <b>{{ $s['warehouse']['out_count'] }}</b> · stocks faibles : <b>{{ $s['warehouse']['low_count'] }}</b>
+      @endif
+      @if (! empty($s['distributors']))
+        <br><b>Distributeurs</b> : versé aujourd'hui <b>{{ $money($s['distributors']['paid']) }}</b> ({{ $s['distributors']['paid_count'] }} versement(s) ; espèces {{ $money($s['distributors']['by_method']['cash']) }}, mobile money {{ $money($s['distributors']['by_method']['mobile_money']) }})
+        · ventes déclarées : <b>{{ $money($s['distributors']['declared_due']) }}</b>
+        · reste dû : <b>{{ $money($s['distributors']['total_balance']) }}</b>
+        · marchandise en main : <b>{{ $money($s['distributors']['held_value']) }}</b>
+      @endif
     </p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">

@@ -114,7 +114,7 @@ export default function Transfers() {
   )
 }
 
-function TransferForm({ initial = {}, onClose }: { initial?: Partial<Pick<Transfer, 'notes' | 'items'>>; onClose: () => void }) {
+export function TransferForm({ initial = {}, onClose, sourceId }: { initial?: Partial<Pick<Transfer, 'notes' | 'items'>>; onClose: () => void; sourceId?: string }) {
   const user = useAuth((s) => s.user)!
   const activeStoreId = useAuth((s) => s.activeStoreId)
   const stores = (useStores().data ?? []).filter((s) => s.is_active)
@@ -122,7 +122,7 @@ function TransferForm({ initial = {}, onClose }: { initial?: Partial<Pick<Transf
   const sources = stores.filter((s) => scope === null || scope.includes(s.id))
   const products = (useProducts().data ?? []).filter((p) => p.is_active)
   const inventory = useInventory().data ?? []
-  const [source, setSource] = useState(activeStoreId ?? sources[0]?.id ?? '')
+  const [source, setSource] = useState(sourceId ?? activeStoreId ?? sources[0]?.id ?? '')
   const [dest, setDest] = useState('')
   const [notes, setNotes] = useState(initial.notes ?? '')
   const [items, setItems] = useState<TransferItem[]>(initial.items?.length ? initial.items.map((i) => ({ ...i, quantity: Math.max(1, i.quantity) })) : [{ product_id: '', quantity: 1 }])
@@ -220,7 +220,7 @@ function TransferForm({ initial = {}, onClose }: { initial?: Partial<Pick<Transf
   )
 }
 
-function TransferDetail({ transfer: t, onClose, onRedo }: { transfer: Transfer; onClose: () => void; onRedo: (t: Transfer) => void }) {
+export function TransferDetail({ transfer: t, onClose, onRedo }: { transfer: Transfer; onClose: () => void; onRedo: (t: Transfer) => void }) {
   const user = useAuth((s) => s.user)!
   const L = useLookups()
   const [fixing, setFixing] = useState(false)

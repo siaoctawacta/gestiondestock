@@ -27,7 +27,7 @@ import {
   topProducts,
 } from '@/lib/analytics'
 import { exportExcel, exportPdf, pdfMoney, type ExportSheet } from '@/lib/export'
-import { formatCompact, formatMoney, formatNumber, formatPct } from '@/lib/utils'
+import { formatCompact, formatMoney, formatNumber, formatPct, shopsOnly } from '@/lib/utils'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 
 const PRESETS = [
@@ -52,7 +52,7 @@ export default function Reports() {
   const inventory = (inventoryQ.data ?? []).filter((i) => !activeStoreId || i.store_id === activeStoreId)
   const days = Math.max(1, differenceInCalendarDays(parseISO(to), parseISO(from)) + 1)
   const scope = storeScope(user)
-  const stores = [...L.store.values()].filter((s) => (scope === null || scope.includes(s.id)) && (!activeStoreId || s.id === activeStoreId))
+  const stores = shopsOnly([...L.store.values()]).filter((s) => (scope === null || scope.includes(s.id)) && (!activeStoreId || s.id === activeStoreId))
 
   const k = summarize(sales)
   const rf = returnsFigures(periodReturns, k.revenue, k.margin)

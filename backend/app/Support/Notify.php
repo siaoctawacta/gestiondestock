@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AppNotification;
+use App\Models\Store;
 use App\Models\User;
 use App\Notifications\AlertMail;
 use Illuminate\Support\Collection;
@@ -48,7 +49,8 @@ final class Notify
 
         // WhatsApp : ruptures seulement, indépendant des réglages email. Après validation de la transaction,
         // puis après l'envoi de la réponse au navigateur : une vente n'attend jamais Meta.
-        if ($type === 'out_of_stock' && app(WhatsApp::class)->enabled()) {
+        // Le magasin central n'envoie pas d'alerte WhatsApp : seules les ruptures en boutique intéressent la direction sur WhatsApp
+        if ($type === 'out_of_stock' && app(WhatsApp::class)->enabled() && ! Store::isWarehouseId($storeId)) {
             $params = [$whatsapp['product'] ?? $title, $whatsapp['store'] ?? '', self::url($link ?? '/')];
             DB::afterCommit(fn () => defer(fn () => self::whatsapp((string) config('mm.whatsapp.templates.out_of_stock'), $params, $storeId)));
         }

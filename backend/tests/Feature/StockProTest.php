@@ -145,7 +145,7 @@ class StockProTest extends TestCase
     public function test_stock_manager_sees_whole_network_but_no_sales(): void
     {
         $stores = collect($this->as('stock')->getJson('/api/inventory')->json())->pluck('store_id')->unique();
-        $this->assertCount(2, $stores);
+        $this->assertCount(3, $stores); // deux boutiques et le magasin central
         $this->getJson('/api/sales')->assertStatus(403);
     }
 
@@ -202,12 +202,13 @@ class StockProTest extends TestCase
     public function test_stock_entry_requires_lot_and_adjustment_requires_reason(): void
     {
         $p = $this->product(3);
-        $this->as('stock')->postJson('/api/stock/entries', ['store_id' => $this->agb->id, 'product_id' => $p->id, 'quantity' => 5])->assertStatus(422);
-        $this->postJson('/api/stock/entries', ['store_id' => $this->agb->id, 'product_id' => $p->id, 'quantity' => 5, 'lot_number' => 'LOT-1', 'expiry_date' => '2027-12-31'])->assertCreated();
-        $this->assertSame(55, $this->qty($this->agb, $p));
+        $mag = Store::where('code', 'MAG')->firstOrFail();
+        $this->as('stock')->postJson('/api/stock/entries', ['store_id' => $mag->id, 'product_id' => $p->id, 'quantity' => 5])->assertStatus(422);
+        $this->postJson('/api/stock/entries', ['store_id' => $mag->id, 'product_id' => $p->id, 'quantity' => 5, 'lot_number' => 'LOT-1', 'expiry_date' => '2027-12-31'])->assertCreated();
+        $this->assertSame(55, $this->qty($mag, $p));
         $this->postJson('/api/stock/adjustments', ['store_id' => $this->agb->id, 'product_id' => $p->id, 'quantity' => -2])->assertStatus(422);
         $this->postJson('/api/stock/adjustments', ['store_id' => $this->agb->id, 'product_id' => $p->id, 'quantity' => -2, 'reason' => 'breakage'])->assertCreated();
-        $this->assertSame(53, $this->qty($this->agb, $p));
+        $this->assertSame(48, $this->qty($this->agb, $p));
         $this->as('caisseagb')->postJson('/api/stock/adjustments', ['store_id' => $this->agb->id, 'product_id' => $p->id, 'quantity' => -1, 'reason' => 'theft'])->assertStatus(403);
     }
 

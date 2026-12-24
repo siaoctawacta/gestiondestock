@@ -21,8 +21,7 @@ import type {
   Transfer,
   PermissionMatrix,
   PaymentProviderInfo,
-  SalesSettings,
-} from '@/types'
+  SalesSettings, Distributor, DistributorDetail, DistributorOperation } from '@/types'
 import { withCustomerDefaults } from '@/lib/salesSettings'
 
 /** PHP renvoie [] pour un objet vide : les exceptions par boutique restent un objet. */
@@ -213,6 +212,17 @@ export const laravelApi: DataApi = {
   receiveTransfer: (id) => request('POST', `/transfers/${id}/receive`),
   cancelTransfer: (id) => request('POST', `/transfers/${id}/cancel`),
   correctEntry: (id, input) => request<StockMovement>('POST', `/stock/entries/${id}/correct`, input),
+  listDistributors: () => request<Distributor[]>('GET', '/distributors'),
+  saveDistributor: (input) =>
+    input.id ? request<Distributor>('PUT', `/distributors/${input.id}`, input) : request<Distributor>('POST', '/distributors', input),
+  deleteDistributor: async (id) => (await request<{ result: 'deleted' | 'archived' }>('DELETE', `/distributors/${id}`)).result,
+  getDistributor: (id) => request<DistributorDetail>('GET', `/distributors/${id}`),
+  consignToDistributor: (id, input) => request<DistributorOperation>('POST', `/distributors/${id}/consign`, input),
+  returnFromDistributor: (id, input) => request<DistributorOperation>('POST', `/distributors/${id}/returns`, input),
+  settleDistributor: (id, input) => request<DistributorOperation>('POST', `/distributors/${id}/settlements`, input),
+  cancelDistributorOperation: async (operationId) => {
+    await request('POST', `/distributor-operations/${operationId}/cancel`)
+  },
   editTransfer: (id, input) => request<Transfer>('PUT', `/transfers/${id}`, input),
   correctTransfer: (id, input) => request<Transfer>('POST', `/transfers/${id}/correct`, input),
   purgeProduct: async (id, confirm) => {

@@ -97,7 +97,8 @@ describe('droits configurables en mode démo', () => {
     expect(saved.permission_overrides).toEqual({ 'inventory.view': true, 'inventory.move': true })
     await login('caisse.agbalepedo@mmcg.tg')
     await expect(demoApi.listMovements()).resolves.toBeTruthy()
-    await expect(entry('BTQ-AGB')).resolves.toBeUndefined()
+    // Droit accordé : la demande passe le contrôle des droits et bute sur la règle du magasin central
+    await expect(entry('BTQ-AGB')).rejects.toThrow('Les livraisons se réceptionnent au magasin central.')
     await expect(entry('BTQ-CAC')).rejects.toThrow(/périmètre/)
     await login('caisse.cacaveli@mmcg.tg')
     await expect(demoApi.listMovements()).rejects.toThrow(/non autorisée/)

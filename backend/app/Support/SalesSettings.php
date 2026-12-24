@@ -28,7 +28,11 @@ final class SalesSettings
         'loyalty.min_redeem' => 100,
         'loyalty.supervisor_points' => 500,
         'customers.inactive_days' => 60,
+        'customers.relance_message' => self::DEFAULT_RELANCE_MESSAGE,
     ];
+
+    /** Message de relance par défaut (copie exacte de frontend/src/lib/relanceMessage.ts). */
+    public const DEFAULT_RELANCE_MESSAGE = 'Bonjour {nom}, cela fait {jours} jours que nous ne vous avons pas vu chez MM Cosmétiques {boutique}. Nos nouveautés vous attendent, et vos {points} points de fidélité aussi. À très bientôt !';
 
     /** Informations saisies à la caisse et leurs niveaux. */
     public const FIELDS = ['customer_phone', 'customer_name', 'mobile_money_reference'];
@@ -79,6 +83,14 @@ final class SalesSettings
     public static function inactiveDays(): int
     {
         return max(15, min(365, (int) self::get('customers.inactive_days')));
+    }
+
+    /** Modèle du message de relance (WhatsApp / SMS prérempli). */
+    public static function relanceMessage(): string
+    {
+        $m = trim((string) self::get('customers.relance_message'));
+
+        return $m !== '' ? $m : self::DEFAULT_RELANCE_MESSAGE;
     }
 
     /** @return array{enabled: bool, xof_per_point: int, point_value: int, min_redeem: int, supervisor_points: ?int} */

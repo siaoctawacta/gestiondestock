@@ -112,6 +112,18 @@ class WhatsAppDeliveryTest extends TestCase
         $this->assertSame([$p->name, $this->agb->name, 'https://stockpro.test/inventory?filter=out'], $params);
     }
 
+    public function test_warehouse_out_of_stock_sends_no_whatsapp(): void
+    {
+        $this->fakeMeta();
+        $p = $this->product(4);
+        $mag = Store::where('code', 'MAG')->firstOrFail();
+        Sanctum::actingAs($this->u['admin']);
+        $this->postJson('/api/stock/adjustments', ['store_id' => $mag->id, 'product_id' => $p->id, 'quantity' => -$this->stockOf($p, $mag), 'reason' => 'inventory'])->assertCreated();
+
+        $this->assertSame([], $this->messages());
+        $this->assertDatabaseHas('app_notifications', ['type' => 'out_of_stock', 'store_id' => $mag->id]);
+    }
+
     public function test_low_stock_sends_no_whatsapp(): void
     {
         $this->fakeMeta();

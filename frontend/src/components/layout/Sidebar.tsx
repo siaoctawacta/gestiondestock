@@ -3,10 +3,10 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { NAV } from './nav'
 import { useAuth } from '@/store/auth'
 import { useUi } from '@/store/ui'
-import { can } from '@/lib/permissions'
-import { cn } from '@/lib/utils'
+import { can, storeScope } from '@/lib/permissions'
+import { cn, isWarehouse } from '@/lib/utils'
 import { api } from '@/data'
-import { useNotifications } from '@/hooks/queries'
+import { useNotifications, useStores } from '@/hooks/queries'
 
 /** Logo MM Cosmétiques. `variant="light"` pour fonds sombres (sidebar). */
 export function Logo({ compact, variant = 'light', className }: { compact?: boolean; variant?: 'light' | 'dark'; className?: string }) {
@@ -25,11 +25,13 @@ export function Logo({ compact, variant = 'light', className }: { compact?: bool
 export function SidebarNav({ compact, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const user = useAuth((s) => s.user)
   const unread = (useNotifications().data ?? []).filter((n) => !n.read).length
+  const scope = storeScope(user)
+  const hasWarehouse = (useStores().data ?? []).some((s) => isWarehouse(s) && s.is_active && !s.deleted_at && (scope === null || scope.includes(s.id)))
 
   return (
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 scrollbar-thin">
       {NAV.map((group) => {
-        const items = group.items.filter((i) => (!i.permission || can(user, i.permission)) && i.hiddenIn !== api.mode)
+        const items = group.items.filter((i) => (!i.permission || can(user, i.permission)) && i.hiddenIn !== api.mode && (!i.needsWarehouse || hasWarehouse))
         if (!items.length) return null
         return (
           <div key={group.title}>

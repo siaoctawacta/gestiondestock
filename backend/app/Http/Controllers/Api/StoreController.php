@@ -9,6 +9,7 @@ use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\BusinessException;
+use App\Services\DistributorService;
 use App\Support\Audit;
 use App\Support\Permissions;
 use App\Support\Present;
@@ -50,7 +51,11 @@ class StoreController extends Controller
     {
         Permissions::require($request->user(), 'stores.edit');
         $store = Store::whereKey($id)->whereNull('deleted_at')->firstOrFail();
-        $store->update($this->validated($request, $store));
+        $data = $this->validated($request, $store);
+        if ($store->isWarehouse() && ($data['kind'] ?? Store::KIND_WAREHOUSE) !== Store::KIND_WAREHOUSE && DistributorService::warehouseInUse($store->id)) {
+            throw new BusinessException(DistributorService::WAREHOUSE_IN_USE);
+        }
+        $store->update($data);
         Audit::log('UPDATE', 'stores', $store->id, "Modification de {$store->name}");
 
         return response()->json(Present::store($store));
@@ -64,6 +69,9 @@ class StoreController extends Controller
             $store = Store::whereKey($id)->whereNull('deleted_at')->lockForUpdate()->firstOrFail();
             $inTransit = StockTransfer::where('status', 'in_transit')
                 ->where(fn ($q) => $q->where('source_store_id', $id)->orWhere('dest_store_id', $id))->exists();
+            if ($store->isWarehouse() && DistributorService::warehouseInUse($id)) {
+                throw new BusinessException(DistributorService::WAREHOUSE_IN_USE);
+            }
             if ($inTransit) {
                 throw new BusinessException('Des transferts sont en transit avec cette boutique : réceptionnez-les ou annulez-les d’abord.');
             }
@@ -90,6 +98,7 @@ class StoreController extends Controller
             'region' => ['nullable', 'string', 'max:100'],
             'manager_id' => ['nullable', 'uuid', 'exists:users,id'],
             'is_active' => ['sometimes', 'boolean'],
+            'kind' => ['sometimes', 'in:shop,warehouse'],
         ]);
         foreach (['address', 'phone', 'email', 'region'] as $f) {
             if (array_key_exists($f, $data)) {

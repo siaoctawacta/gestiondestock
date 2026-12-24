@@ -180,7 +180,8 @@ class PermissionsTest extends TestCase
         $this->assertEquals(['inventory.view' => true, 'inventory.move' => true], (array) $res['permission_overrides']);
 
         $this->as('caisseagb')->getJson('/api/movements')->assertOk();
-        $this->entry($this->agb)->assertCreated();
+        // Le droit est accordé : la demande passe le contrôle des droits et bute sur la règle du magasin central
+        $this->entry($this->agb)->assertStatus(422)->assertJsonPath('message', 'Les livraisons se réceptionnent au magasin central.');
         // Les autres caissiers ne sont pas concernés.
         $other = User::create(['first_name' => 'B', 'last_name' => 'T', 'email' => 'b@test.tg', 'password' => 'motdepasse', 'role_id' => 'cashier', 'store_id' => $this->agb->id]);
         Sanctum::actingAs($other);
@@ -242,9 +243,10 @@ class PermissionsTest extends TestCase
 
     public function test_revoked_right_applies_immediately(): void
     {
-        $this->as('stock')->entry($this->agb)->assertCreated();
+        $mag = Store::where('code', 'MAG')->firstOrFail();
+        $this->as('stock')->entry($mag)->assertCreated();
         $this->as('admin')->putJson("/api/users/{$this->u['stock']->id}/permissions", ['overrides' => ['inventory.move' => false]])->assertOk();
-        $this->as('stock')->entry($this->agb)->assertForbidden();
+        $this->as('stock')->entry($mag)->assertForbidden();
     }
 
     public function test_rights_changes_are_audited(): void

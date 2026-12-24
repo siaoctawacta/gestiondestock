@@ -45,6 +45,8 @@ export interface Store {
   created_at: string
   /** Suppression logique : ventes et mouvements conservés. */
   deleted_at?: string | null
+  /** « warehouse » : magasin central (stock et livraisons, jamais de vente). Absent = boutique. */
+  kind?: 'shop' | 'warehouse'
 }
 
 export interface Category {
@@ -101,6 +103,82 @@ export type MovementType =
   | 'transfer_in'
   | 'return'
   | 'correction'
+  /** Sortie du magasin vers un distributeur (dépôt-vente). */
+  | 'consign_out'
+  /** Retour d'invendus d'un distributeur au magasin. */
+  | 'consign_return'
+
+/* ---------- Distributeurs (dépôt-vente) ---------- */
+export interface Distributor {
+  id: string
+  name: string
+  contact_name: string
+  phone: string
+  address: string
+  /** Remise accordée sur le prix de vente, en % (0 à 90). */
+  discount_rate: number
+  is_active: boolean
+  created_at: string
+  /** Reste dû (négatif : avance versée). */
+  balance: number
+  held_units: number
+  /** Marchandise en main au prix net (ce qu'elle rapportera une fois vendue). */
+  held_value: number
+  /** Marchandise en main au prix d'achat. */
+  held_cost: number
+}
+
+export interface DistributorStockLine {
+  warehouse_id: string
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_net_price: number
+}
+
+export type DistributorOperationType = 'consign' | 'return' | 'settlement'
+
+export interface DistributorOperationItem {
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_price: number
+  discount_rate: number
+  unit_net_price: number
+}
+
+export interface DistributorOperation {
+  id: string
+  reference: string
+  distributor_id: string
+  warehouse_id: string
+  type: DistributorOperationType
+  amount_due: number
+  amount_paid: number
+  payment_method: 'cash' | 'mobile_money' | null
+  payment_provider: string | null
+  notes: string | null
+  created_by_name: string | null
+  created_at: string
+  cancelled_at: string | null
+  cancelled_by_name: string | null
+  items: DistributorOperationItem[]
+}
+
+export interface DistributorDetail {
+  distributor: Distributor
+  stock: DistributorStockLine[]
+  operations: DistributorOperation[]
+}
+
+export interface DistributorOperationInput {
+  warehouse_id: string
+  items: { product_id: string; quantity: number }[]
+  notes?: string | null
+  amount_paid?: number
+  payment_method?: 'cash' | 'mobile_money' | null
+  payment_provider?: string | null
+}
 
 export type AdjustmentReason = 'breakage' | 'theft' | 'expired' | 'tester' | 'inventory' | 'other'
 
@@ -230,7 +308,7 @@ export interface SalesSettings {
   fields: CashierFields
   loyalty: LoyaltySettings
   /** Relance : un client est à rappeler après ce nombre de jours sans achat (15 à 365). */
-  relance: { inactive_days: number }
+  relance: { inactive_days: number; message: string }
 }
 
 export interface SalesSettingsInput {
@@ -240,7 +318,7 @@ export interface SalesSettingsInput {
   card: boolean
   fields?: CashierFields
   loyalty?: LoyaltySettings
-  relance?: { inactive_days: number }
+  relance?: { inactive_days: number; message?: string }
 }
 
 /** Client vu sur une vente : téléphone masqué pour qui n'a pas « Clients : consulter ». */
@@ -521,6 +599,7 @@ export interface DailyReport {
 
 export type NotificationType =
   | 'low_stock'
+  | 'distributor'
   | 'out_of_stock'
   | 'daily_report'
   | 'cash_variance'

@@ -1,15 +1,16 @@
+import { DEFAULT_RELANCE_MESSAGE, RELANCE_MAX, RELANCE_MIN, RELANCE_VARIABLES, relanceMessage } from '@/lib/relanceMessage'
 import { useEffect, useMemo, useState } from 'react'
 import { Archive, ArrowDown, ArrowUp, Pencil, Plus, RotateCcw, Save } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input, Select } from '@/components/ui/input'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { PageHeader } from '@/components/common/PageHeader'
 import { useAction, useSalesSettings, useStores } from '@/hooks/queries'
 import { api } from '@/data'
 import { activeProviders, allowedModes, customerSettingsError, FIELD_LEVEL_LABEL, pctLabel, providerCode, RESERVED_MODE_CODES } from '@/lib/salesSettings'
-import { cn } from '@/lib/utils'
+import { cn, shopsOnly } from '@/lib/utils'
 import type { CashierFields, FieldLevel, PaymentProviderInfo, SalesSettings as Settings, Store } from '@/types'
 
 const PALETTE = ['#facc15', '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#0ea5e9', '#f97316', '#db2777']
@@ -18,7 +19,7 @@ const PALETTE = ['#facc15', '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#0ea5e9
 export default function SalesSettings() {
   const q = useSalesSettings()
   // Boutiques fermées comprises : rouvertes plus tard, elles doivent pouvoir encaisser
-  const stores = (useStores().data ?? []).filter((s) => !s.deleted_at)
+  const stores = shopsOnly(useStores().data ?? []).filter((s) => !s.deleted_at)
   if (api.mode === 'supabase')
     return (
       <>
@@ -220,10 +221,22 @@ function FieldsAndLoyalty({ settings }: { settings: Settings }) {
 }
 
 function Relance({ settings }: { settings: Settings }) {
+  const stores = useStores().data ?? []
   const [days, setDays] = useState(String(settings.relance.inactive_days))
-  useEffect(() => setDays(String(settings.relance.inactive_days)), [settings])
+  const [message, setMessage] = useState(settings.relance.message)
+  useEffect(() => {
+    setDays(String(settings.relance.inactive_days))
+    setMessage(settings.relance.message)
+  }, [settings])
   const n = Number(days)
-  const error = Number.isInteger(n) && n >= 15 && n <= 365 ? null : 'Délai avant relance : entre 15 et 365 jours'
+  const text = message.trim()
+  const error = !(Number.isInteger(n) && n >= 15 && n <= 365)
+    ? 'Délai avant relance : entre 15 et 365 jours'
+    : text.length < RELANCE_MIN || text.length > RELANCE_MAX
+      ? 'Le message de relance doit faire entre 10 et 500 caractères.'
+      : null
+  const changed = n !== settings.relance.inactive_days || text !== settings.relance.message
+  const sample = stores.find((s) => s.kind !== 'warehouse' && !s.deleted_at)?.name ?? 'Agbalépédo'
   const save = useAction(
     () =>
       api.saveSalesSettings({
@@ -231,9 +244,9 @@ function Relance({ settings }: { settings: Settings }) {
         max: settings.discount.max,
         cash: settings.methods.cash,
         card: settings.methods.card,
-        relance: { inactive_days: n },
+        relance: { inactive_days: n, message: text },
       }),
-    { tables: ['sales_settings', 'audit_logs', 'customers'], success: 'Délai avant relance enregistré' },
+    { tables: ['sales_settings', 'audit_logs', 'customers'], success: 'Relance des clients enregistrée' },
   )
   return (
     <Card>
@@ -242,6 +255,7 @@ function Relance({ settings }: { settings: Settings }) {
           <CardTitle>Relance des clients</CardTitle>
           <CardDescription>
             Un client qui a acheté au moins 2 fois et ne revient plus depuis ce délai apparaît dans « À rappeler » (page Clients), s’il a accepté d’être recontacté.
+            Les boutons WhatsApp et SMS ouvrent ce message déjà écrit ; rien n’est envoyé sans le geste du vendeur.
           </CardDescription>
         </div>
       </CardHeader>
@@ -249,10 +263,33 @@ function Relance({ settings }: { settings: Settings }) {
         <div className="max-w-xs">
           <IntField id="rl-days" label="Délai avant relance (jours)" value={days} onChange={setDays} hint="Entre 15 et 365 jours (60 par défaut)" />
         </div>
-        {error && days !== '' && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex justify-end">
-          <Button onClick={() => save.mutate(undefined)} disabled={!!error || n === settings.relance.inactive_days} loading={save.isPending}>
-            <Save /> Enregistrer le délai
+        <div className="space-y-1.5">
+          <label htmlFor="rl-message" className="text-sm font-medium">Message de relance</label>
+          <Textarea id="rl-message" rows={4} maxLength={RELANCE_MAX} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
+            <p>
+              Variables :{' '}
+              {RELANCE_VARIABLES.map(([v, label], i) => (
+                <span key={v}>
+                  {i > 0 && ', '}
+                  <code className="rounded bg-muted px-1">{v}</code> {label}
+                </span>
+              ))}
+            </p>
+            <span className="tabular">{text.length} / {RELANCE_MAX}</span>
+          </div>
+        </div>
+        <div className="rounded-xl border bg-muted/40 p-3 text-sm">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Aperçu (cliente fictive)</p>
+          <p>{relanceMessage(text || DEFAULT_RELANCE_MESSAGE, { name: 'Afiwa', days: 72, store: sample, points: 40 })}</p>
+        </div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" onClick={() => setMessage(DEFAULT_RELANCE_MESSAGE)} disabled={message === DEFAULT_RELANCE_MESSAGE}>
+            <RotateCcw /> Rétablir le message par défaut
+          </Button>
+          <Button onClick={() => save.mutate(undefined)} disabled={!!error || !changed} loading={save.isPending}>
+            <Save /> Enregistrer
           </Button>
         </div>
       </CardContent>

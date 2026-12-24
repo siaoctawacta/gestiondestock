@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { demoApi, reloadDemoData, resetDemoData } from '@/data/demoApi'
-import { DEMO_PASSWORD } from '@/data/seed'
+import { demoApi, recordHistoricalEntry, reloadDemoData, resetDemoData } from '@/data/demoApi'
+import { DB_VERSION, DEMO_PASSWORD } from '@/data/seed'
 import { DEFAULT_MATRIX, PERMISSION_CATALOG } from '@/lib/permissions'
 import type { Product } from '@/types'
 
@@ -18,7 +18,7 @@ async function fresh(name = 'Créé par erreur'): Promise<Product> {
 async function used(): Promise<Product> {
   const p = await fresh('Utilisé')
   const store = (await demoApi.listStores())[0]
-  await demoApi.stockEntry({ store_id: store.id, product_id: p.id, quantity: 2, lot_number: 'L', expiry_date: null, reference: 'BL' })
+  await recordHistoricalEntry({ store_id: store.id, product_id: p.id, quantity: 2, lot_number: 'L', expiry_date: null, reference: 'BL' })
   return p
 }
 
@@ -87,7 +87,7 @@ describe('Catalogue réservé au Super Admin — mode démo', () => {
     reloadDemoData()
     await as(ADMIN)
     const after = JSON.parse(localStorage.getItem('mmcg-demo-db')!)
-    expect(after.version).toBe(15)
+    expect(after.version).toBe(DB_VERSION)
     expect(after.role_permissions.stock_manager).not.toContain('catalog.settings')
     expect(after.role_permissions.store_admin).not.toContain('products.edit')
     expect(after.role_permissions.stock_manager).not.toContain('products.edit')
@@ -99,7 +99,7 @@ describe('Catalogue réservé au Super Admin — mode démo', () => {
   it('catégories et fournisseurs : Super Admin seul par défaut, accordable à la personne', async () => {
     expect(DEFAULT_MATRIX['catalog.settings']).toEqual(['super_admin'])
     expect(PERMISSION_CATALOG.find((p) => p.key === 'catalog.settings')).toMatchObject({
-      label: 'Catégories et fournisseurs : créer, modifier, supprimer', group: 'Catalogue',
+      label: 'Catégories, fournisseurs et distributeurs : créer, modifier, supprimer', group: 'Catalogue',
     })
     for (const email of [STORE_ADMIN, STOCK]) {
       await as(email)
@@ -127,7 +127,7 @@ describe('Catalogue réservé au Super Admin — mode démo', () => {
     reloadDemoData()
     await as(ADMIN)
     const after = JSON.parse(localStorage.getItem('mmcg-demo-db')!)
-    expect(after.version).toBe(15)
+    expect(after.version).toBe(DB_VERSION)
     expect(after.role_permissions.store_admin).not.toContain('catalog.settings')
     expect(after.role_permissions.stock_manager).not.toContain('catalog.settings')
     expect(after.role_permissions.store_admin).toContain('products.edit')

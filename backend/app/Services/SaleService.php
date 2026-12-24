@@ -39,6 +39,9 @@ class SaleService
         if (! $store) {
             throw new BusinessException('Boutique introuvable ou fermée.');
         }
+        if ($store->isWarehouse()) {
+            throw new BusinessException(Store::NO_SALES);
+        }
 
         // Regroupe les lignes d'un même produit
         $qty = [];

@@ -13,6 +13,7 @@ import {
   ScrollText,
   Settings,
   ShoppingCart,
+  Warehouse,
   Store,
   Tags,
   Users,
@@ -30,6 +31,8 @@ export interface NavItem {
   permission?: Permission
   /** Masqué pour ce mode de données (page réservée à l'API Laravel et à la démo). */
   hiddenIn?: 'supabase'
+  /** Visible seulement si un magasin central actif est dans le périmètre de la personne. */
+  needsWarehouse?: true
 }
 
 export const NAV: { title: string; items: NavItem[] }[] = [
@@ -53,6 +56,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: 'Stock',
     items: [
+      { to: '/warehouse', label: 'Magasin', icon: Warehouse, permission: 'inventory.view', needsWarehouse: true },
       { to: '/products', label: 'Produits', icon: Package, permission: 'products.view' },
       { to: '/transfers', label: 'Transferts', icon: ArrowLeftRight, permission: 'transfers.view' },
       { to: '/movements', label: 'Mouvements', icon: History, permission: 'inventory.view' },

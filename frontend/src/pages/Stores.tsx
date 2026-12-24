@@ -65,7 +65,10 @@ export default function Stores() {
                     </p>
                   </div>
                 </div>
-                {s.is_active ? <Badge variant="success" dot>Active</Badge> : <Badge variant="neutral" dot>Fermée</Badge>}
+                <span className="flex flex-wrap items-center gap-1">
+                  {s.kind === 'warehouse' && <Badge variant="info">Magasin</Badge>}
+                  {s.is_active ? <Badge variant="success" dot>Active</Badge> : <Badge variant="neutral" dot>Fermée</Badge>}
+                </span>
               </div>
               <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2"><MapPin className="size-3.5" />{s.address}</li>
@@ -167,6 +170,12 @@ function StoreForm({ initial, onClose }: { initial: Partial<Store>; onClose: () 
           </Field>
           <Field label="Région / Pôle">
             <Input value={s.region ?? ''} onChange={(e) => set('region', e.target.value)} />
+          </Field>
+          <Field label="Type" hint="Le magasin central reçoit les livraisons et ne vend pas">
+            <Select value={s.kind ?? 'shop'} onChange={(e) => set('kind', e.target.value)}>
+              <option value="shop">Boutique (point de vente)</option>
+              <option value="warehouse">Magasin central (stock)</option>
+            </Select>
           </Field>
           <Field label="Responsable assigné">
             <Select value={s.manager_id ?? ''} onChange={(e) => set('manager_id', e.target.value || null)}>

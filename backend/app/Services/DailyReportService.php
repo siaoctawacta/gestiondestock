@@ -23,6 +23,9 @@ class DailyReportService
     {
         Permissions::require($user, 'reports.daily.edit');
         Permissions::requireStore($user, $storeId);
+        if (Store::isWarehouseId($storeId)) {
+            throw new BusinessException(Store::NO_SALES);
+        }
         if ($declared < 0) {
             throw new BusinessException('Le montant encaissé ne peut pas être négatif.');
         }

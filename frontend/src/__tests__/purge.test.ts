@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { demoApi, resetDemoData } from '@/data/demoApi'
+import { demoApi, recordHistoricalEntry, resetDemoData } from '@/data/demoApi'
 import { DEMO_PASSWORD } from '@/data/seed'
 import type { Product, Profile, Store } from '@/types'
 
@@ -20,7 +20,7 @@ describe('Suppression définitive d’un produit archivé — mode démo', () =>
   })
 
   async function history() {
-    await demoApi.stockEntry({ store_id: A.id, product_id: p.id, quantity: 30, lot_number: 'L', expiry_date: null, reference: 'BL' })
+    await recordHistoricalEntry({ store_id: A.id, product_id: p.id, quantity: 30, lot_number: 'L', expiry_date: null, reference: 'BL' })
     const sale = await demoApi.createSale({
       store_id: A.id, items: [{ product_id: p.id, quantity: 2 }], discount_amount: 0,
       payments: [{ method: 'card', provider: null, amount: p.selling_price * 2, amount_received: null, change_given: null }],

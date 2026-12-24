@@ -122,19 +122,21 @@ class NotificationsTest extends TestCase
     public function test_stock_entry_and_transfer_reception_announce_arrivals(): void
     {
         $p = $this->product(3);
-        $this->as('stock')->postJson('/api/stock/adjustments', ['store_id' => $this->cac->id, 'product_id' => $p->id, 'quantity' => -50, 'reason' => 'inventory'])->assertCreated();
+        $mag = Store::where('code', 'MAG')->firstOrFail();
+        $this->as('stock')->postJson('/api/stock/adjustments', ['store_id' => $mag->id, 'product_id' => $p->id, 'quantity' => -50, 'reason' => 'inventory'])->assertCreated();
+        // Toutes les livraisons arrivent au magasin central
         $this->postJson('/api/stock/entries', [
-            'store_id' => $this->cac->id, 'product_id' => $p->id, 'quantity' => 24, 'lot_number' => 'LOT-7', 'reference' => 'BR-12',
+            'store_id' => $mag->id, 'product_id' => $p->id, 'quantity' => 24, 'lot_number' => 'LOT-7', 'reference' => 'BR-12',
         ])->assertCreated();
 
         $n = AppNotification::where('type', 'stock_in')->latest('created_at')->firstOrFail();
         $this->assertSame('Retour en stock', $n->title);
-        $this->assertStringContainsString('24 × '.$p->name, $n->message);
+        $this->assertStringContainsString('24 × '.$p->name.' reçu(s) à Magasin central', $n->message);
         $this->assertStringContainsString('LOT-7', $n->message);
-        $this->assertContains('stock_in', $this->types('caissecac'));
-        $this->assertContains('stock_in', $this->types('polecac'));
+        $this->assertContains('stock_in', $this->types('stock'));
+        $this->assertNotContains('stock_in', $this->types('caissecac'));
         $this->assertNotContains('stock_in', $this->types('caisseagb'));
-        Notification::assertSentTo($this->u['polecac'], AlertMail::class);
+        Notification::assertSentTo($this->u['admin'], AlertMail::class);
 
         $t = $this->as('stock')->postJson('/api/transfers', [
             'source_store_id' => $this->agb->id, 'dest_store_id' => $this->cac->id, 'items' => [['product_id' => $p->id, 'quantity' => 5]],

@@ -43,7 +43,7 @@ import {
   pctLabel,
   pointsNeedApproval,
 } from '@/lib/salesSettings'
-import { cn, formatMoney, formatPct } from '@/lib/utils'
+import { cn, formatMoney, formatPct, shopsOnly } from '@/lib/utils'
 import { generateReceiptPdf } from '@/lib/receipt'
 import type { CustomerLookup, FieldLevel, MobileProvider, Payment, PaymentMethod, Profile, Sale, SalesSettings } from '@/types'
 
@@ -59,7 +59,7 @@ export default function Pos() {
   const { activeStoreId, setActiveStore } = useAuth()
   const stores = useStores().data ?? []
   const scope = storeScope(user)
-  const posStores = stores.filter((s) => s.is_active && (scope === null || scope.includes(s.id)))
+  const posStores = shopsOnly(stores).filter((s) => s.is_active && (scope === null || scope.includes(s.id)))
   const storeId = activeStoreId ?? null
 
   if (!storeId) {

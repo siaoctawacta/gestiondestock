@@ -1,4 +1,8 @@
 import type {
+  Distributor,
+  DistributorDetail,
+  DistributorOperation,
+  DistributorOperationInput,
   StockEvent,
   StockEventCursor,
   CreateReturnInput,
@@ -131,6 +135,18 @@ export interface DataApi {
   editTransfer(id: string, input: TransferCorrectionInput): Promise<Transfer>
   /** Corrige un transfert déjà reçu (quantités jusqu'à 0, boutique d'arrivée). */
   correctTransfer(id: string, input: TransferCorrectionInput): Promise<Transfer>
+
+  // Distributeurs (dépôt-vente)
+  listDistributors(): Promise<Distributor[]>
+  saveDistributor(input: Partial<Distributor>): Promise<Distributor>
+  /** Supprimé s'il n'a aucune opération, sinon archivé. */
+  deleteDistributor(id: string): Promise<'deleted' | 'archived'>
+  getDistributor(id: string): Promise<DistributorDetail>
+  consignToDistributor(id: string, input: DistributorOperationInput): Promise<DistributorOperation>
+  returnFromDistributor(id: string, input: DistributorOperationInput): Promise<DistributorOperation>
+  settleDistributor(id: string, input: DistributorOperationInput): Promise<DistributorOperation>
+  /** Annule la dernière opération non annulée (Super Admin). */
+  cancelDistributorOperation(operationId: string): Promise<void>
 
   // Ventes
   listSales(filter?: SalesFilter): Promise<Sale[]>

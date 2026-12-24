@@ -18,6 +18,7 @@ class SystemController extends Controller
 
     /** Ordre compatible avec les clés étrangères (enfants d'abord). */
     private const WIPE = [
+        'distributor_operation_items', 'distributor_operations', 'distributor_stock',
         'stock_corrections', 'sale_return_items', 'sale_returns', 'customer_points', 'payments', 'sale_items',
         'transfer_items', 'stock_movements', 'sales', 'stock_transfers', 'inventory', 'products',
         'report_expenses', 'daily_reports', 'notification_reads', 'app_notifications', 'counters',

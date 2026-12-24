@@ -1,5 +1,6 @@
 import type { DataApi } from './api'
-import { buildSeed, DB_VERSION, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
+import { DEFAULT_RELANCE_MESSAGE, RELANCE_MAX, RELANCE_MIN } from '@/lib/relanceMessage'
+import { buildSeed, DB_VERSION, warehouseSeed, type DemoDistributor, type DemoDistributorOperation, type DemoDistributorStock, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
 import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
 import {
   ALWAYS,
@@ -22,6 +23,8 @@ import type {
   StockEvent,
   AppNotification,
   Customer,
+  Distributor,
+  DistributorOperation,
   CustomerDetail,
   CustomerContact,
   CustomerToCall,
@@ -36,10 +39,11 @@ import type {
   Transfer,
   EntryVersion,
   TransferCorrectionInput,
+  StockEntryInput,
 } from '@/types'
 import { CONTACT_RESULT_LABEL, RETURN_REASON_LABEL } from '@/types'
 import { classifyToCall, RETURN_WINDOW_DAYS } from '@/lib/customerInsights'
-import { uid } from '@/lib/utils'
+import { isWarehouse, uid } from '@/lib/utils'
 import { differenceInCalendarDays, format, subDays, subMonths } from 'date-fns'
 import {
   activeProviders,
@@ -63,6 +67,7 @@ import { buildDailySummary, summaryHeadline } from '@/lib/dailySummary'
 import { isCounted } from '@/lib/analytics'
 
 const DB_KEY = 'mmcg-demo-db'
+const NO_SALES = 'Le magasin central ne fait pas de ventes.'
 const SESSION_KEY = 'mmcg-demo-session'
 const listeners = new Set<(t: string) => void>()
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mmcg-demo') : null
@@ -77,7 +82,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14 || parsed.version === 15) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -97,6 +102,7 @@ function load(): DemoDb {
           ...(from < 11 ? (['returns.create'] as Permission[]) : []),
           ...(from < 12 ? (['customers.contact'] as Permission[]) : []),
           ...(from < 13 ? (['stock.correct'] as Permission[]) : []),
+          ...(from < 16 ? (['distributors.view', 'distributors.manage'] as Permission[]) : []),
         ]
         const defaults = defaultRoleMatrix()
         for (const role of Object.keys(parsed.role_permissions) as Role[]) {
@@ -107,6 +113,19 @@ function load(): DemoDb {
         const reserved: Permission[] = [...(from < 14 ? (['products.edit'] as Permission[]) : []), 'catalog.settings']
         for (const role of ['store_admin', 'stock_manager'] as Role[])
           parsed.role_permissions[role] = (parsed.role_permissions[role] ?? []).filter((p) => !reserved.includes(p))
+        // 15 → 16 : magasin central (toutes les livraisons y arrivent) ; le stock des boutiques ne bouge pas
+        parsed.stores.forEach((s) => (s.kind = s.kind ?? 'shop'))
+        if (!parsed.stores.some((s) => s.kind === 'warehouse')) {
+          const wh = warehouseSeed(parsed.products, (parsed.users.find((u) => u.role === 'stock_manager') ?? parsed.users.find((u) => u.role === 'super_admin') ?? parsed.users[0]).id)
+          parsed.stores.push(wh.store)
+          parsed.inventory.push(...wh.inventory)
+          parsed.movements.push(...wh.movements)
+          parsed.movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
+        }
+        // 16 : distributeurs (dépôt-vente)
+        parsed.distributors = parsed.distributors ?? []
+        parsed.distributor_stock = parsed.distributor_stock ?? []
+        parsed.distributor_operations = parsed.distributor_operations ?? []
         parsed.version = DB_VERSION
         cache = parsed
         persist()
@@ -139,6 +158,19 @@ function commit(...tables: string[]) {
 }
 
 /** Relit les données enregistrées (tests). */
+/**
+ * Entrée de marchandise en boutique comme il en existe dans l'historique d'avant le magasin central
+ * (l'application les refuse désormais). Sert aux tests des corrections et du bip sur ces entrées.
+ */
+export function recordHistoricalEntry(input: StockEntryInput) {
+  const user = me()
+  applyMovement({
+    product_id: input.product_id, store_id: input.store_id, user_id: user.id, type: 'entry', quantity: input.quantity,
+    reason: 'Réception marchandise', lot_number: input.lot_number, expiry_date: input.expiry_date, reference: input.reference,
+  })
+  commit('inventory', 'movements', 'notifications')
+}
+
 export function reloadDemoData() {
   cache = null
 }
@@ -249,6 +281,13 @@ function requireStore(user: Profile, storeId: string) {
 }
 
 /** Applique un changement de paramètres de caisse ; annulé si une boutique (ouverte ou fermée) n'a plus aucun mode de paiement. */
+/** Paramètres de la caisse ; bases démo d'avant le message de relance : message par défaut. */
+function salesSettingsOut() {
+  const s = clone(load().sales_settings)
+  s.relance = { ...s.relance, message: s.relance.message ?? DEFAULT_RELANCE_MESSAGE }
+  return s
+}
+
 function writeSalesSettings(change: (db: DemoDb) => void) {
   const db = load()
   const before = structuredClone(db.sales_settings)
@@ -682,6 +721,119 @@ function toLocalDate(iso: string) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/* ---------------- Distributeurs (mêmes règles que DistributorService de l'API) ---------------- */
+
+/** Magasins centraux du périmètre (null = tous). */
+function warehouseScope(db: DemoDb, user: Profile): string[] | null {
+  const scope = storeScope(user)
+  return scope === null ? null : db.stores.filter((s) => isWarehouse(s) && scope.includes(s.id)).map((s) => s.id)
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+function distributorTables(db: DemoDb) {
+  db.distributors ??= []
+  db.distributor_stock ??= []
+  db.distributor_operations ??= []
+  return db
+}
+
+function presentDistributor(db: DemoDb, d: DemoDistributor, scope: string[] | null): Distributor {
+  const inScopeW = (w: string) => scope === null || scope.includes(w)
+  const ops = db.distributor_operations.filter((o) => o.distributor_id === d.id && !o.cancelled_at && inScopeW(o.warehouse_id))
+  const stock = db.distributor_stock.filter((s) => s.distributor_id === d.id && s.quantity > 0 && inScopeW(s.warehouse_id))
+  const cost = (pid: string) => db.products.find((p) => p.id === pid)?.purchase_price ?? 0
+  return {
+    ...d,
+    balance: Math.round(ops.reduce((a, o) => a + o.amount_due - o.amount_paid, 0)),
+    held_units: stock.reduce((a, s) => a + s.quantity, 0),
+    held_value: Math.round(stock.reduce((a, s) => a + s.quantity * s.unit_net_price, 0)),
+    held_cost: Math.round(stock.reduce((a, s) => a + s.quantity * cost(s.product_id), 0)),
+  }
+}
+
+function presentDistributorOp(db: DemoDb, o: DemoDistributorOperation): DistributorOperation {
+  const { created_by, cancelled_by, ...rest } = o
+  const name = (pid: string) => db.products.find((p) => p.id === pid)?.name ?? ''
+  return {
+    ...rest, created_by_name: userName(db, created_by), cancelled_by_name: cancelled_by ? userName(db, cancelled_by) : null,
+    items: o.items.map((i) => ({ ...i, product_name: name(i.product_id) })),
+  }
+}
+
+/** Contrôles communs ; lignes fusionnées par produit. */
+function distributorGuard(db: DemoDb, user: Profile, id: string, warehouseId: string, items: { product_id: string; quantity: number }[], required: boolean) {
+  guard(user, 'distributors.manage')
+  if (warehouseScope(db, user)?.length === 0) throw new Error('Le magasin central est hors de votre périmètre.')
+  requireStore(user, warehouseId)
+  const d = db.distributors.find((x) => x.id === id)
+  if (!d) throw new Error('Distributeur introuvable.')
+  if (!d.is_active) throw new Error('Distributeur archivé.')
+  if (!db.stores.some((s) => s.id === warehouseId && isWarehouse(s) && !s.deleted_at)) throw new Error('Choisissez un magasin central.')
+  const merged = new Map<string, number>()
+  for (const it of items) {
+    if (it.quantity < 0) throw new Error('Les quantités doivent être positives.')
+    if (it.quantity > 0) merged.set(it.product_id, (merged.get(it.product_id) ?? 0) + Math.floor(it.quantity))
+  }
+  if (required && !merged.size) throw new Error('Ajoutez au moins un article.')
+  return { d, lines: [...merged].map(([product_id, quantity]) => ({ product_id, quantity })) }
+}
+
+function heldRow(db: DemoDb, d: DemoDistributor, warehouseId: string, productId: string, need: number) {
+  const row = db.distributor_stock.find((s) => s.distributor_id === d.id && s.warehouse_id === warehouseId && s.product_id === productId)
+  const have = row?.quantity ?? 0
+  if (have < need) {
+    const name = db.products.find((p) => p.id === productId)?.name ?? 'produit'
+    throw new Error(`Le distributeur n'a que ${have} unité(s) de « ${name} ».`)
+  }
+  return row!
+}
+
+/** Ajoute en main : moyenne pondérée du prix net, arrondie au centime. */
+function holdStock(db: DemoDb, d: DemoDistributor, warehouseId: string, productId: string, q: number, net: number) {
+  let row = db.distributor_stock.find((s) => s.distributor_id === d.id && s.warehouse_id === warehouseId && s.product_id === productId)
+  if (!row) db.distributor_stock.push((row = { id: uid(), distributor_id: d.id, warehouse_id: warehouseId, product_id: productId, quantity: 0, unit_net_price: 0 }))
+  row.unit_net_price = row.quantity > 0 ? round2((row.quantity * row.unit_net_price + q * net) / (row.quantity + q)) : round2(net)
+  row.quantity += q
+}
+
+function releaseStock(row: DemoDistributorStock, q: number, net: number | null = null) {
+  const left = row.quantity - q
+  if (net !== null && left > 0) row.unit_net_price = Math.max(0, round2((row.quantity * row.unit_net_price - q * net) / left))
+  row.quantity = left
+  if (left === 0) row.unit_net_price = 0
+}
+
+function openOperation(db: DemoDb, user: Profile, d: DemoDistributor, warehouseId: string, type: DemoDistributorOperation['type'], notes?: string | null) {
+  const op: DemoDistributorOperation = {
+    id: uid(), reference: nextRef('DST', db.distributor_operations.map((o) => o.reference)), distributor_id: d.id, warehouse_id: warehouseId, type,
+    amount_due: 0, amount_paid: 0, payment_method: null, payment_provider: null, notes: notes?.trim() || null, created_by: user.id,
+    created_at: nowIso(), cancelled_at: null, cancelled_by: null, items: [],
+  }
+  db.distributor_operations.unshift(op)
+  return op
+}
+
+function closeOperation(db: DemoDb, op: DemoDistributorOperation, d: DemoDistributor, title: string, message: string) {
+  audit('INSERT', 'distributor_operations', op.id, `${title} ${op.reference} (${d.name})`)
+  notify({ type: 'distributor', severity: 'info', title, message, store_id: op.warehouse_id, target_roles: ['super_admin', 'store_admin', 'store_manager', 'stock_manager'] })
+  commit('distributors', 'inventory', 'movements', 'notifications', 'audit_logs')
+  return delay(presentDistributorOp(db, op))
+}
+
+const WAREHOUSE_IN_USE = "Des distributeurs ont encore de la marchandise ou un solde sur ce magasin : faites les retours et versements d'abord."
+
+/** Vrai si des distributeurs ont encore de la marchandise ou un solde non nul sur ce magasin. */
+function warehouseInUse(db: DemoDb, warehouseId: string) {
+  distributorTables(db)
+  if (db.distributor_stock.some((s) => s.warehouse_id === warehouseId && s.quantity > 0)) return true
+  const ops = db.distributor_operations.filter((o) => o.warehouse_id === warehouseId && !o.cancelled_at)
+  return Math.round(ops.reduce((a, o) => a + o.amount_due - o.amount_paid, 0)) !== 0
+}
+
+const unitsOf = (lines: { quantity: number }[]) => lines.reduce((a, l) => a + l.quantity, 0)
+const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} FCFA`
+
 export const demoApi: DataApi = {
   mode: 'demo',
 
@@ -743,13 +895,14 @@ export const demoApi: DataApi = {
     if (input.id) {
       const s = db.stores.find((x) => x.id === input.id && !x.deleted_at)
       if (!s) throw new Error('Boutique introuvable ou supprimée.')
+      if (isWarehouse(s) && (input.kind ?? 'warehouse') !== 'warehouse' && warehouseInUse(db, s.id)) throw new Error(WAREHOUSE_IN_USE)
       Object.assign(s, input)
       audit('UPDATE', 'stores', s.id, `Modification de ${s.name}`)
       commit('stores', 'audit_logs')
       return clone(s)
     }
     const s = {
-      id: uid(), code: '', name: '', address: '', phone: '', email: '', region: '', manager_id: null, is_active: true,
+      id: uid(), code: '', name: '', address: '', phone: '', email: '', region: '', manager_id: null, is_active: true, kind: 'shop',
       created_at: nowIso(), ...input,
     } as DemoDb['stores'][number]
     db.stores.push(s)
@@ -766,6 +919,7 @@ export const demoApi: DataApi = {
     const db = load()
     const s = db.stores.find((x) => x.id === id && !x.deleted_at)
     if (!s) throw new Error('Boutique introuvable ou déjà supprimée.')
+    if (isWarehouse(s) && warehouseInUse(db, id)) throw new Error(WAREHOUSE_IN_USE)
     if (db.transfers.some((t) => t.status === 'in_transit' && (t.source_store_id === id || t.dest_store_id === id)))
       throw new Error('Des transferts sont en transit avec cette boutique : réceptionnez-les ou annulez-les d’abord.')
     const assigned = db.users.filter((u) => !u.deleted_at && u.store_id === id)
@@ -911,7 +1065,7 @@ export const demoApi: DataApi = {
   /* ---------------- Paramètres de la caisse ---------------- */
   async getSalesSettings() {
     me()
-    return delay(clone(load().sales_settings), 40)
+    return delay(salesSettingsOut(), 40)
   },
   async saveSalesSettings(input) {
     guard(me(), 'settings.manage')
@@ -927,8 +1081,12 @@ export const demoApi: DataApi = {
     const days = input.relance?.inactive_days
     if (days !== undefined && !(Number.isInteger(days) && days >= 15 && days <= 365)) throw new Error('Délai avant relance : entre 15 et 365 jours')
     const changedDays = days !== undefined && days !== current.relance.inactive_days
+    const message = input.relance?.message?.trim()
+    if (message !== undefined && (message.length < RELANCE_MIN || message.length > RELANCE_MAX)) throw new Error('Le message de relance doit faire entre 10 et 500 caractères.')
+    const currentMessage = current.relance.message ?? DEFAULT_RELANCE_MESSAGE
+    const changedMessage = message !== undefined && message !== currentMessage
     writeSalesSettings((db) => {
-      if (days !== undefined) db.sales_settings.relance = { inactive_days: days }
+      if (days !== undefined) db.sales_settings.relance = { inactive_days: days, message: message ?? currentMessage }
       db.sales_settings.discount = { supervisor_threshold: t, max }
       db.sales_settings.methods = { cash: input.cash, card: input.card }
       db.sales_settings.fields = { ...fields }
@@ -942,8 +1100,9 @@ export const demoApi: DataApi = {
         `Caisse : téléphone client ${lv[fields.customer_phone]}, nom client ${lv[fields.customer_name]}, référence Mobile Money ${lv[fields.mobile_money_reference]} ; fidélité ${loyalty.enabled ? 'active' : 'inactive'} (1 point pour ${loyalty.xof_per_point} XOF, point à ${loyalty.point_value} XOF, minimum ${loyalty.min_redeem}, validation au-delà de ${loyalty.supervisor_points === null ? 'jamais' : `${loyalty.supervisor_points} points`})`)
     }
     if (changedDays) audit('UPDATE', 'settings', null, `Relance des clients : à rappeler après ${days} jours sans achat`)
+    if (changedMessage) audit('UPDATE', 'settings', null, 'Relance des clients : message modifié')
     commit('sales_settings', 'audit_logs')
-    return delay(clone(load().sales_settings))
+    return delay(salesSettingsOut())
   },
   async addPaymentProvider(input) {
     guard(me(), 'settings.manage')
@@ -996,7 +1155,7 @@ export const demoApi: DataApi = {
     audit('UPDATE', 'store_payment_exclusions', storeId,
       list.length ? `Modes retirés à ${store.name} : ${list.join(', ')}` : `Tous les modes de paiement proposés à ${store.name}`)
     commit('sales_settings', 'audit_logs')
-    return delay(clone(load().sales_settings))
+    return delay(salesSettingsOut())
   },
 
   /* ---------------- Référentiels ---------------- */
@@ -1195,11 +1354,183 @@ export const demoApi: DataApi = {
     const counts = `${db.products.length} produit(s), ${db.sales.length} vente(s), ${db.movements.length} mouvement(s), ${db.transfers.length} transfert(s) effacés`
     Object.assign(db, {
       products: [], inventory: [], movements: [], transfers: [], sales: [], daily_reports: [], notifications: [],
-      customer_points: [], sale_returns: [], stock_corrections: [],
+      customer_points: [], sale_returns: [], stock_corrections: [], distributor_stock: [], distributor_operations: [],
     })
     db.customers.forEach((c) => (c.points = 0))
     audit('RESET', 'system', null, `Remise à zéro par ${user.first_name} ${user.last_name} : ${counts} ; boutiques, utilisateurs, catégories, fournisseurs et clients conservés`)
     commit('*')
+    return delay(undefined)
+  },
+  async listDistributors() {
+    const user = me()
+    if (!can(user, 'distributors.view') && !can(user, 'catalog.settings')) throw new Error('Action non autorisée pour votre rôle (RLS).')
+    const db = distributorTables(load())
+    const scope = warehouseScope(db, user)
+    return delay(
+      db.distributors
+        .filter((d) => {
+          if (scope === null) return true
+          const ops = db.distributor_operations.filter((o) => o.distributor_id === d.id)
+          return !ops.length || ops.some((o) => scope.includes(o.warehouse_id))
+        })
+        .sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.name.localeCompare(b.name))
+        .map((d) => presentDistributor(db, d, scope)),
+    )
+  },
+  async saveDistributor(input) {
+    const user = me()
+    guard(user, 'catalog.settings')
+    const db = distributorTables(load())
+    const name = (input.name ?? '').trim()
+    if (!name) throw new Error('Le nom est obligatoire.')
+    const rate = Number(input.discount_rate ?? 0)
+    if (!(rate >= 0 && rate <= 90)) throw new Error('La remise doit être comprise entre 0 et 90 %.')
+    const fields = {
+      name, contact_name: input.contact_name?.trim() ?? '', phone: input.phone?.trim() ?? '', address: input.address?.trim() ?? '',
+      discount_rate: rate, ...(input.is_active !== undefined ? { is_active: input.is_active } : {}),
+    }
+    let d = input.id ? db.distributors.find((x) => x.id === input.id) : undefined
+    if (input.id && !d) throw new Error('Distributeur introuvable.')
+    if (d) Object.assign(d, fields)
+    else db.distributors.push((d = { id: uid(), is_active: true, created_at: nowIso(), ...fields }))
+    audit(input.id ? 'UPDATE' : 'INSERT', 'distributors', d.id, `${input.id ? 'Modification' : 'Création'} du distributeur ${d.name} (remise ${d.discount_rate} %)`)
+    commit('distributors', 'audit_logs')
+    return delay(presentDistributor(db, d, null))
+  },
+  async deleteDistributor(id) {
+    const user = me()
+    guard(user, 'catalog.settings')
+    const db = distributorTables(load())
+    const d = db.distributors.find((x) => x.id === id)
+    if (!d) throw new Error('Distributeur introuvable.')
+    if (db.distributor_operations.some((o) => o.distributor_id === id)) {
+      d.is_active = false
+      audit('UPDATE', 'distributors', id, `Distributeur archivé : ${d.name}`)
+      commit('distributors', 'audit_logs')
+      return delay('archived' as const)
+    }
+    db.distributors = db.distributors.filter((x) => x.id !== id)
+    audit('DELETE', 'distributors', id, `Distributeur supprimé : ${d.name}`)
+    commit('distributors', 'audit_logs')
+    return delay('deleted' as const)
+  },
+  async getDistributor(id) {
+    const user = me()
+    guard(user, 'distributors.view')
+    const db = distributorTables(load())
+    const scope = warehouseScope(db, user)
+    if (scope !== null && !scope.length) throw new Error('Le magasin central est hors de votre périmètre.')
+    const d = db.distributors.find((x) => x.id === id)
+    if (!d) throw new Error('Distributeur introuvable.')
+    const inS = (w: string) => scope === null || scope.includes(w)
+    return delay({
+      distributor: presentDistributor(db, d, scope),
+      stock: db.distributor_stock
+        .filter((s) => s.distributor_id === id && s.quantity > 0 && inS(s.warehouse_id))
+        .map((s) => ({ warehouse_id: s.warehouse_id, product_id: s.product_id, product_name: db.products.find((p) => p.id === s.product_id)?.name ?? '', quantity: s.quantity, unit_net_price: s.unit_net_price })),
+      operations: db.distributor_operations
+        .filter((o) => o.distributor_id === id && inS(o.warehouse_id))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.reference.localeCompare(a.reference))
+        .map((o) => presentDistributorOp(db, o)),
+    })
+  },
+  async consignToDistributor(id, input) {
+    const user = me()
+    return atomically((db) => {
+      distributorTables(db)
+      const { d, lines } = distributorGuard(db, user, id, input.warehouse_id, input.items, true)
+      for (const l of lines) {
+        const avail = available(db, input.warehouse_id, l.product_id)
+        if (avail < l.quantity) throw new Error(`Stock disponible insuffisant pour « ${db.products.find((p) => p.id === l.product_id)?.name ?? 'produit'} » (${avail}).`)
+      }
+      const op = openOperation(db, user, d, input.warehouse_id, 'consign', input.notes)
+      for (const l of lines) {
+        const price = round2(db.products.find((p) => p.id === l.product_id)?.selling_price ?? 0)
+        const net = round2(price * (1 - d.discount_rate / 100))
+        applyMovement({ product_id: l.product_id, store_id: input.warehouse_id, user_id: user.id, type: 'consign_out', quantity: -l.quantity, reason: `Dépôt-vente ${d.name}`, lot_number: null, expiry_date: null, reference: op.reference })
+        holdStock(db, d, input.warehouse_id, l.product_id, l.quantity, net)
+        op.items.push({ product_id: l.product_id, quantity: l.quantity, unit_price: price, discount_rate: d.discount_rate, unit_net_price: net })
+      }
+      return closeOperation(db, op, d, 'Marchandise confiée', `${op.reference} : ${unitsOf(lines)} unité(s) confiée(s) à ${d.name}.`)
+    })
+  },
+  async returnFromDistributor(id, input) {
+    const user = me()
+    return atomically((db) => {
+      distributorTables(db)
+      const { d, lines } = distributorGuard(db, user, id, input.warehouse_id, input.items, true)
+      const rows = lines.map((l) => heldRow(db, d, input.warehouse_id, l.product_id, l.quantity))
+      const op = openOperation(db, user, d, input.warehouse_id, 'return', input.notes)
+      lines.forEach((l, i) => {
+        const net = rows[i].unit_net_price
+        applyMovement({ product_id: l.product_id, store_id: input.warehouse_id, user_id: user.id, type: 'consign_return', quantity: l.quantity, reason: `Retour dépôt-vente ${d.name}`, lot_number: null, expiry_date: null, reference: op.reference })
+        releaseStock(rows[i], l.quantity)
+        op.items.push({ product_id: l.product_id, quantity: l.quantity, unit_price: round2(net / (1 - d.discount_rate / 100)), discount_rate: d.discount_rate, unit_net_price: net })
+      })
+      return closeOperation(db, op, d, 'Retour distributeur', `${op.reference} : ${unitsOf(lines)} unité(s) rapportée(s) par ${d.name}.`)
+    })
+  },
+  async settleDistributor(id, input) {
+    const user = me()
+    return atomically((db) => {
+      distributorTables(db)
+      const { d, lines } = distributorGuard(db, user, id, input.warehouse_id, input.items, false)
+      const paid = Number(input.amount_paid ?? 0)
+      if (paid < 0) throw new Error('Le montant versé ne peut pas être négatif.')
+      if (!lines.length && !(paid > 0)) throw new Error('Indiquez les produits vendus ou le montant versé.')
+      if (paid > 0 && !['cash', 'mobile_money'].includes(input.payment_method ?? '')) throw new Error('Choisissez le mode de paiement.')
+      const rows = lines.map((l) => heldRow(db, d, input.warehouse_id, l.product_id, l.quantity))
+      const op = openOperation(db, user, d, input.warehouse_id, 'settlement', input.notes)
+      let due = 0
+      lines.forEach((l, i) => {
+        const net = rows[i].unit_net_price
+        due += l.quantity * net
+        releaseStock(rows[i], l.quantity)
+        op.items.push({ product_id: l.product_id, quantity: l.quantity, unit_price: round2(net / (1 - d.discount_rate / 100)), discount_rate: d.discount_rate, unit_net_price: net })
+      })
+      Object.assign(op, {
+        amount_due: Math.round(due), amount_paid: Math.round(paid), payment_method: paid > 0 ? input.payment_method : null,
+        payment_provider: paid > 0 && input.payment_method === 'mobile_money' ? input.payment_provider ?? null : null,
+      })
+      return closeOperation(db, op, d, 'Versement distributeur', `${op.reference} : ${d.name} — ventes déclarées ${fcfa(due)}, versé ${fcfa(paid)}.`)
+    })
+  },
+  async cancelDistributorOperation(operationId) {
+    const user = me()
+    guard(user, 'distributors.manage')
+    if (user.role !== 'super_admin') throw new Error('Seul le Super Admin peut annuler une opération.')
+    atomically((db) => {
+      distributorTables(db)
+      const op = db.distributor_operations.find((o) => o.id === operationId)
+      if (!op) throw new Error('Opération introuvable.')
+      requireStore(user, op.warehouse_id)
+      if (op.cancelled_at) throw new Error('Opération déjà annulée.')
+      const last = db.distributor_operations
+        .filter((o) => o.distributor_id === op.distributor_id && !o.cancelled_at)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.reference.localeCompare(a.reference))[0]
+      if (last?.id !== op.id) throw new Error('Seule la dernière opération peut être annulée.')
+      const d = db.distributors.find((x) => x.id === op.distributor_id)!
+      const label = `Annulation ${op.reference}`
+      for (const it of op.items) {
+        if (op.type === 'consign') {
+          releaseStock(heldRow(db, d, op.warehouse_id, it.product_id, it.quantity), it.quantity, it.unit_net_price)
+          applyMovement({ product_id: it.product_id, store_id: op.warehouse_id, user_id: user.id, type: 'consign_return', quantity: it.quantity, reason: label, lot_number: null, expiry_date: null, reference: op.reference })
+        } else {
+          if (op.type === 'return') {
+            // Ne pas reprendre ce qu'un transfert en route a déjà réservé
+            const avail = available(db, op.warehouse_id, it.product_id)
+            if (avail < it.quantity) throw new Error(`Stock disponible insuffisant pour « ${db.products.find((p) => p.id === it.product_id)?.name ?? 'produit'} » (${avail}).`)
+          }
+          if (op.type === 'return')
+            applyMovement({ product_id: it.product_id, store_id: op.warehouse_id, user_id: user.id, type: 'consign_out', quantity: -it.quantity, reason: label, lot_number: null, expiry_date: null, reference: op.reference })
+          holdStock(db, d, op.warehouse_id, it.product_id, it.quantity, it.unit_net_price)
+        }
+      }
+      Object.assign(op, { cancelled_at: nowIso(), cancelled_by: user.id })
+      audit('UPDATE', 'distributor_operations', op.id, `${label} (${d.name})`)
+      notify({ type: 'distributor', severity: 'warning', title: 'Opération distributeur annulée', message: `${op.reference} (${d.name}) a été annulée.`, store_id: op.warehouse_id, target_roles: ['super_admin', 'store_admin', 'store_manager', 'stock_manager'] })
+      commit('distributors', 'inventory', 'movements', 'notifications', 'audit_logs')
+    })
     return delay(undefined)
   },
   async stockEntry(input) {
@@ -1208,6 +1539,11 @@ export const demoApi: DataApi = {
     requireStore(user, input.store_id)
     if (input.quantity <= 0) throw new Error('La quantité doit être positive.')
     if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
+    const db = load()
+    if (!db.stores.some((s) => s.kind === 'warehouse' && s.is_active && !s.deleted_at))
+      throw new Error("Créez d'abord le magasin central (Administration → Boutiques).")
+    const target = db.stores.find((s) => s.id === input.store_id && s.is_active && !s.deleted_at)
+    if (!isWarehouse(target)) throw new Error('Les livraisons se réceptionnent au magasin central.')
     applyMovement({
       product_id: input.product_id, store_id: input.store_id, user_id: user.id, type: 'entry', quantity: input.quantity,
       reason: 'Réception marchandise', lot_number: input.lot_number, expiry_date: input.expiry_date, reference: input.reference,
@@ -1423,6 +1759,7 @@ export const demoApi: DataApi = {
     guard(user, 'pos')
     requireStore(user, input.store_id)
     const db = load()
+    if (isWarehouse(db.stores.find((s) => s.id === input.store_id))) throw new Error(NO_SALES)
     const settings = db.sales_settings
     const map = new Map(db.products.map((p) => [p.id, p]))
     const pre = computeSaleTotals(input.items, map, input.discount_amount)
@@ -1833,6 +2170,7 @@ export const demoApi: DataApi = {
     const user = me()
     guard(user, 'reports.daily.edit')
     requireStore(user, input.store_id)
+    if (isWarehouse(load().stores.find((s) => s.id === input.store_id))) throw new Error(NO_SALES)
     if (!(input.declared_amount >= 0)) throw new Error('Le montant encaissé ne peut pas être négatif.')
     if (input.expenses.some((e) => e.amount < 0)) throw new Error('Une dépense ne peut pas être négative.')
     const db = load()
