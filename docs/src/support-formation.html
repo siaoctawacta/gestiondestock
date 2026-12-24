@@ -13,7 +13,7 @@
   <h1>Former les équipes à MM Cosmétiques Stock Pro</h1>
   <div class="subtitle">Programme, déroulé des modules, exercices corrigés, cas pratique, évaluation et documents à imprimer, pour le formateur et les participants.</div>
   <div class="meta">
-    <div><b>Version</b>1.0 — décembre 2026</div>
+    <div><b>Version</b>1.1 — décembre 2026 (application 1.1)</div>
     <div><b>Public</b>Formateurs et participants</div>
     <div><b>Durée</b>½ journée (caissiers) à 1 journée ½ (administrateurs)</div>
   </div>
@@ -25,7 +25,7 @@
     <li><span class="n">1</span>Objectifs et organisation<span class="d">public, prérequis, matériel, rôle du formateur</span></li>
     <li><span class="n">2</span>L'environnement de formation<span class="d">site de formation, comptes, réinitialisation</span></li>
     <li><span class="n">3</span>Planning type<span class="d">parcours par rôle, journées par boutique</span></li>
-    <li><span class="n">4</span>Les modules M0 à M7<span class="d">démonstrations et exercices pas à pas</span></li>
+    <li><span class="n">4</span>Les modules M0 à M8<span class="d">démonstrations et exercices pas à pas</span></li>
     <li><span class="n">5</span>Cas pratique « fil rouge »<span class="d">une journée complète dans le réseau</span></li>
     <li><span class="n">6</span>Évaluation<span class="d">QCM, corrigé, grille pratique</span></li>
     <li><span class="n">7</span>Passage en production<span class="d">démarrage, premières semaines, contacts</span></li>
@@ -50,11 +50,11 @@
   <thead><tr><th style="width:24%">Rôle</th><th>Objectifs</th></tr></thead>
   <tbody>
     <tr><td><b>Caissier</b></td><td>se connecter et se déconnecter ; encaisser une vente par scan ou recherche ; encaisser en espèces, Mobile Money et carte ; appliquer une remise et faire autoriser une remise au-delà du seuil (15 % à l'origine) ; noter le client, son accord et sa référence Mobile Money, utiliser ses points ; imprimer et réimprimer un ticket ; retrouver ses ventes.</td></tr>
-    <tr><td><b>Responsable Boutique</b></td><td>tout ce que fait le caissier ; autoriser une remise ; enregistrer un retour de produits (remis en vente ou non revendable) et faire signer le ticket de retour ; réceptionner un transfert après comptage ; faire une entrée de stock et un ajustement motivé ; lire les alertes et le tableau de bord de sa boutique.</td></tr>
-    <tr><td><b>Gestionnaire Stock</b></td><td>créer et compléter une fiche produit (si le Super Admin le lui a accordé) ; enregistrer une entrée avec lot et péremption ; déclarer une casse ou une perte ; régler un seuil d'alerte ; expédier et annuler un transfert ; expliquer un écart à l'aide des mouvements.</td></tr>
+    <tr><td><b>Responsable Boutique</b></td><td>tout ce que fait le caissier ; autoriser une remise ; enregistrer un retour de produits (remis en vente ou non revendable) et faire signer le ticket de retour ; réceptionner un transfert venu du magasin central après comptage ; faire un ajustement motivé ; lire les alertes et le tableau de bord de sa boutique.</td></tr>
+    <tr><td><b>Gestionnaire Stock</b></td><td>créer et compléter une fiche produit (si le Super Admin le lui a accordé) ; réceptionner une livraison au magasin central avec lot et péremption ; déclarer une casse ou une perte ; régler un seuil d'alerte ; expédier du magasin vers une boutique et annuler un transfert ; confier de la marchandise à un distributeur, reprendre ses invendus, enregistrer ses versements et imprimer les reçus ; expliquer un écart à l'aide des mouvements.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>saisir une déclaration de fin de journée avec dépenses ; interpréter l'écart ; corriger et renvoyer une déclaration rejetée ; consulter ventes et rapports.</td></tr>
     <tr><td><b>Admin Boutique</b></td><td>valider ou rejeter une déclaration avec un motif ; piloter le stock et les transferts de sa zone ; lire et exporter les rapports.</td></tr>
-    <tr><td><b>Super Admin</b></td><td>créer une boutique ; créer, modifier, désactiver et supprimer un compte avec le bon rôle et la bonne boutique ; régler les informations demandées à la caisse et la fidélité ; ajuster les points d'un client ; consulter le journal d'audit.</td></tr>
+    <tr><td><b>Super Admin</b></td><td>créer une boutique et reconnaître le magasin central ; créer, modifier, désactiver et supprimer un compte avec le bon rôle et la bonne boutique ; régler les informations demandées à la caisse, la fidélité et le message de relance ; ajuster les points d'un client ; créer les fiches des distributeurs et annuler une opération erronée ; consulter le journal d'audit.</td></tr>
   </tbody>
 </table>
 
@@ -112,7 +112,7 @@ On ne fait <b>jamais</b> d'exercice sur le site de production : chaque vente fic
 
 <h2>Comment fonctionne le site de formation</h2>
 <ul>
-  <li>Il contient les deux boutiques Agbalépédo et Cacaveli, une trentaine de produits et deux mois de ventes fictives : les tableaux de bord et les rapports sont déjà remplis.</li>
+  <li>Il contient les deux boutiques Agbalépédo et Cacaveli, le <b>magasin central</b>, une trentaine de produits, deux mois de ventes fictives et deux distributeurs (<b>Distribution Kara</b>, remise 15 %, qui doit 5 000 XOF ; <b>Afi Commerce</b>, remise 20 %, soldé) : les tableaux de bord et les rapports sont déjà remplis.</li>
   <li>Les données sont <b>propres à chaque navigateur</b> : ce qu'un participant saisit n'apparaît pas sur le poste du voisin. Chacun travaille sur sa copie.</li>
   <li>Conséquence pour les exercices à plusieurs rôles (transfert, remise autorisée, déclaration rejetée) : ils se jouent <b>sur le même poste</b>. On se déconnecte, puis on se reconnecte avec le compte de l'autre rôle.</li>
   <li>L'écran de connexion propose une <b>connexion rapide</b> par rôle. Ce bouton n'existe pas en production.</li>
@@ -123,14 +123,14 @@ On ne fait <b>jamais</b> d'exercice sur le site de production : chaque vente fic
 <table>
   <thead><tr><th style="width:26%">Rôle</th><th style="width:40%">Email</th><th>Boutique</th></tr></thead>
   <tbody>
-    <tr><td>Super Admin</td><td><code>admin@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
+    <tr><td>Super Admin</td><td><code>admin@mmcg.tg</code></td><td>Tout le réseau, magasin central compris</td></tr>
     <tr><td>Admin Boutique</td><td><code>admin.boutique@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
     <tr><td>Responsable Boutique</td><td><code>resp.agbalepedo@mmcg.tg</code></td><td>Agbalépédo</td></tr>
     <tr><td>Responsable Boutique</td><td><code>resp.cacaveli@mmcg.tg</code></td><td>Cacaveli</td></tr>
     <tr><td>Chef de Pôle</td><td><code>pole@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
     <tr><td>Caissier</td><td><code>caisse.agbalepedo@mmcg.tg</code></td><td>Agbalépédo</td></tr>
     <tr><td>Caissier</td><td><code>caisse.cacaveli@mmcg.tg</code></td><td>Cacaveli</td></tr>
-    <tr><td>Gestionnaire Stock</td><td><code>stock@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
+    <tr><td>Gestionnaire Stock</td><td><code>stock@mmcg.tg</code></td><td>Tout le réseau, magasin central compris</td></tr>
   </tbody>
 </table>
 
@@ -160,23 +160,24 @@ On ne fait <b>jamais</b> d'exercice sur le site de production : chaque vente fic
     <tr><td><b>M1</b></td><td>Encaisser à la caisse</td><td>45 min</td><td>Chapitre 3</td></tr>
     <tr><td><b>M2</b></td><td>Historique des ventes, tickets et retours</td><td>15 min <span class="small">(+ 15 min Responsable)</span></td><td>Chapitre 4</td></tr>
     <tr><td><b>M3</b></td><td>Produits et stocks</td><td>45 min</td><td>Chapitres 5 et 6</td></tr>
-    <tr><td><b>M4</b></td><td>Transferts entre boutiques</td><td>30 min</td><td>Chapitre 7</td></tr>
+    <tr><td><b>M4</b></td><td>Magasin central et transferts</td><td>30 min</td><td>Chapitre 7</td></tr>
     <tr><td><b>M5</b></td><td>Déclarations de fin de journée</td><td>45 min</td><td>Chapitre 8</td></tr>
     <tr><td><b>M6</b></td><td>Tableaux de bord et rapports</td><td>45 min</td><td>Chapitre 9</td></tr>
     <tr><td><b>M7</b></td><td>Administration</td><td>45 min</td><td>Chapitre 10</td></tr>
+    <tr><td><b>M8</b></td><td>Distributeurs en dépôt-vente</td><td>30 min</td><td>Chapitres 7, 9 et 10</td></tr>
   </tbody>
 </table>
 
 <h2>Parcours par rôle</h2>
 <table>
-  <thead><tr><th style="width:22%">Rôle</th><th class="c">M0</th><th class="c">M1</th><th class="c">M2</th><th class="c">M3</th><th class="c">M4</th><th class="c">M5</th><th class="c">M6</th><th class="c">M7</th><th class="c">Fil rouge</th><th>Durée</th></tr></thead>
+  <thead><tr><th style="width:20%">Rôle</th><th class="c">M0</th><th class="c">M1</th><th class="c">M2</th><th class="c">M3</th><th class="c">M4</th><th class="c">M5</th><th class="c">M6</th><th class="c">M7</th><th class="c">M8</th><th class="c">Fil rouge</th><th>Durée</th></tr></thead>
   <tbody>
-    <tr><td>Caissier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td>½ journée</td></tr>
-    <tr><td>Responsable Boutique</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td>1 journée</td></tr>
-    <tr><td>Gestionnaire Stock</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td>½ journée + fil rouge</td></tr>
-    <tr><td>Chef de Pôle</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td>½ journée + fil rouge</td></tr>
-    <tr><td>Admin Boutique</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td>1 journée ½</td></tr>
-    <tr><td>Super Admin</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td>1 journée ½</td></tr>
+    <tr><td>Caissier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td>½ journée</td></tr>
+    <tr><td>Responsable Boutique</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td>1 journée</td></tr>
+    <tr><td>Gestionnaire Stock</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td>½ journée + fil rouge</td></tr>
+    <tr><td>Chef de Pôle</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td>½ journée + fil rouge</td></tr>
+    <tr><td>Admin Boutique</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td>1 journée ½</td></tr>
+    <tr><td>Super Admin</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td>1 journée ½</td></tr>
   </tbody>
 </table>
 
@@ -194,7 +195,7 @@ On ne fait <b>jamais</b> d'exercice sur le site de production : chaque vente fic
     <tr><td>11:15 – 12:30</td><td>Responsable : <b>M3</b> puis <b>M4</b> (les caissiers repartent en boutique)</td><td>Responsable : <b>M3</b> puis <b>M4</b></td></tr>
     <tr><td>12:30 – 13:30</td><td colspan="2">Déjeuner</td></tr>
     <tr><td>13:30 – 14:00</td><td><b>M0</b> · encadrement (Gestionnaire Stock, Chef de Pôle, Admins)</td><td><b>M6</b> Rapports · responsables des deux boutiques</td></tr>
-    <tr><td>14:00 – 15:15</td><td><b>M3</b> et <b>M4</b> · Gestionnaire Stock, Admins</td><td><b>M7</b> Administration · Super Admins</td></tr>
+    <tr><td>14:00 – 15:15</td><td><b>M3</b> et <b>M4</b> · Gestionnaire Stock, Admins</td><td><b>M8</b> Distributeurs · Gestionnaire Stock, Super Admins (14:00 – 14:30), puis <b>M7</b> Administration · Super Admins</td></tr>
     <tr><td>15:15 – 15:30</td><td colspan="2">Pause</td></tr>
     <tr><td>15:30 – 16:15</td><td><b>M5</b> Déclarations · Chef de Pôle, Admins</td><td><b>Fil rouge</b> en équipes · encadrement et responsables</td></tr>
     <tr><td>16:15 – 17:00</td><td><b>M6</b> Rapports · Chef de Pôle, Admins</td><td>QCM, évaluation pratique, questionnaire de satisfaction</td></tr>
@@ -206,7 +207,7 @@ Si un Admin Boutique ou un Super Admin ne peut pas venir le matin du jour 1, il 
 
 <!-- ===================================================== 4 -->
 <span class="chapter-no">Chapitre 4</span>
-<h1 class="chapter">Les modules M0 à M7</h1>
+<h1 class="chapter">Les modules M0 à M8</h1>
 <p class="lead">Pour chaque module : les objectifs, la démonstration du formateur, les exercices avec leur résultat attendu et les erreurs à anticiper.</p>
 
 <!-- M0 -->
@@ -319,13 +320,13 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
 <h2>M3 — Produits et stocks (45 min)</h2>
 <p><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitres 5 et 6.</p>
 <h3>Objectifs</h3>
-<p>Consulter une fiche produit (la créer : Super Admin, ou personne à qui il l'a accordé) ; enregistrer une entrée de stock ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
+<p>Consulter une fiche produit (la créer : Super Admin, ou personne à qui il l'a accordé) ; réceptionner une livraison au magasin central ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Ouvrir une fiche produit : SKU, EAN13, prix, marge, QR code, stock par boutique.</li>
   <li><b>Ajouter un produit</b> (Super Admin par défaut) : catégorie (elle fixe le SKU et ne change plus), code-barres généré, prix d'achat HT, prix de vente TTC, TVA 18 %, seuil minimum, photo. Montrer qu'un prix de vente inférieur au prix d'achat est refusé.</li>
   <li>L'écran <b>Produits</b> réunit catalogue et stock : chiffres en haut, onglets Tous, Stock faible, Ruptures, colonne Stock et état, icônes de ligne (Entrée de stock, Ajuster, Modifier, Supprimer).</li>
-  <li><b>Entrée de stock</b> avec lot et date de péremption, puis <b>Ajustement</b> avec un motif.</li>
+  <li><b>Magasin → Réceptionner une livraison</b> : le lieu de réception est le magasin central ; lot et date de péremption. Montrer qu'une livraison en boutique est refusée : « Les livraisons se réceptionnent au magasin central. ». Puis <b>Ajustement</b> avec un motif.</li>
   <li>Montrer le <b>Stock de départ</b> du formulaire : créer un produit et entrer son premier stock en une fois.</li>
   <li>Dans la fiche d'un produit, cliquer sur le seuil souligné d'une boutique pour fixer un seuil propre à cette boutique.</li>
   <li>Faire une entrée depuis un second poste : le premier entend le <b>bip</b> et voit le message (réglage : <b>Paramètres → Son des opérations</b>).</li>
@@ -333,40 +334,41 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
 </ol>
 <div class="box exercise"><span class="t">Exercice 3.1 — Créer un produit (10 min)</span>
 <span class="small">Super Admin (ou personne à qui il a accordé « Catalogue : créer et modifier », voir l'exercice 7.8).</span> Créez un nouveau parfum : nom, marque, conditionnement, catégorie Parfum, code-barres généré, prix d'achat 8 000 XOF, prix de vente 15 000 XOF, seuil minimum 5.<br />
-<b>Résultat attendu :</b> le produit apparaît dans <b>Produits</b> avec un SKU du type <code>COSM-PAR-00xx</code>, un taux de marque calculé et un stock à 0 dans les deux boutiques.
+<b>Résultat attendu :</b> le produit apparaît dans <b>Produits</b> avec un SKU du type <code>COSM-PAR-00xx</code>, un taux de marque calculé et un stock à 0 dans les deux boutiques et au magasin central.
 </div>
 <div class="box exercise"><span class="t">Exercice 3.2 — Réception et perte (15 min)</span>
-Réceptionnez 24 flacons du parfum créé (ou d'un parfum existant) dans votre boutique, avec un numéro de lot, une date de péremption et la référence du bon de réception. Déclarez ensuite 1 flacon cassé (Sortie, motif « casse », commentaire).<br />
-<b>Résultat attendu :</b> stock à 23 ; les deux opérations apparaissent dans <b>Mouvements</b> avec le lot, votre nom et le motif.
+<span class="small">Gestionnaire Stock ou Super Admin.</span> <b>Magasin → Réceptionner une livraison</b> : 24 flacons du parfum créé (ou d'un parfum existant), avec un numéro de lot, une date de péremption et la référence du bon de réception. Déclarez ensuite 1 flacon cassé au magasin (icône <b>Ajuster</b> : Sortie, motif « casse », commentaire). Responsable Boutique : déclarez seulement la casse, dans votre boutique.<br />
+<b>Résultat attendu :</b> le stock du magasin augmente de 23 (le parfum créé passe à 23) ; les deux opérations apparaissent dans <b>Magasin → Mouvements</b> avec le lot, votre nom et le motif.
 </div>
 <div class="box exercise"><span class="t">Exercice 3.3 — Seuil et alerte (5 min)</span>
-Fixez pour votre boutique un seuil de 25 sur ce produit.<br />
-<b>Résultat attendu :</b> le produit passe à l'état <b>Faible</b> et apparaît dans l'onglet Stock faible.
+Dans la fiche du produit, fixez pour le magasin central (ou pour votre boutique) un seuil de 25 sur ce produit.<br />
+<b>Résultat attendu :</b> avec 23 en stock, le produit passe à l'état <b>Faible</b> : il est compté dans <b>Stocks faibles</b> de l'onglet Stock du Magasin (ou dans l'onglet Stock faible de Produits pour une boutique).
 </div>
 <div class="box exercise"><span class="t">Exercice 3.4 — Le bip des opérations (5 min)</span>
 Deux postes : l'un connecté en Super Admin, l'autre en <code>stock@mmcg.tg</code>. Sur le premier, cliquez une fois dans la page puis <b>Paramètres → Son des opérations</b> → <b>Écouter une entrée</b>. Sur le second, faites une entrée de 2 unités.<br />
 <b>Résultat attendu :</b> en 20 secondes au plus, le premier poste émet le bip d'entrée et affiche « Entrée : +2 … (par Yao Gbédji) » ; le second n'entend rien pour sa propre opération.
 </div>
 <div class="box warn"><span class="t">Erreurs fréquentes</span>
-Corriger un stock « à la main » sans motif ; oublier le lot ou la péremption à la réception ; choisir une mauvaise catégorie (le SKU ne pourra plus changer). Pour retirer un produit de la vente, on décoche <b>Produit actif</b> au lieu de le supprimer.
+Corriger un stock « à la main » sans motif ; vouloir réceptionner une livraison en boutique (elle passe par le magasin central, puis par un transfert) ; oublier le lot ou la péremption à la réception ; choisir une mauvaise catégorie (le SKU ne pourra plus changer). Pour retirer un produit de la vente, on décoche <b>Produit actif</b> au lieu de le supprimer.
 </div>
 
 <!-- M4 -->
-<h2>M4 — Transferts entre boutiques (30 min)</h2>
+<h2>M4 — Magasin central et transferts (30 min)</h2>
 <p><span class="pill">Gestionnaire Stock</span> <span class="pill">Admins</span> expédient, <span class="pill">Responsable Boutique</span> réceptionne. Guide, chapitre 7.</p>
 <h3>Objectifs</h3>
-<p>Comprendre les deux étapes d'un transfert ; expédier ; réceptionner après comptage ; annuler un transfert non conforme.</p>
-<figure class="sm"><img src="img/17-transfert-nouveau.jpg" alt="Nouveau transfert" /><figcaption>Nouveau transfert : boutique source, destination, articles.</figcaption></figure>
+<p>Comprendre le circuit fournisseur → magasin central → boutique ; lire l'écran Magasin ; comprendre les deux étapes d'un transfert ; expédier ; réceptionner après comptage ; annuler un transfert non conforme.</p>
+<figure class="sm"><img src="img/30-magasin-stock.jpg" alt="Écran Magasin" /><figcaption>L'écran Magasin : onglets Stock, Mouvements, Transferts et Distributeurs.</figcaption></figure>
 <h3>Démonstration</h3>
 <ol class="steps">
+  <li><b>Stock → Magasin</b> (Gestionnaire Stock) : la valeur du stock, les ruptures et stocks faibles du magasin, les onglets Mouvements et Transferts. Montrer que le magasin n'apparaît ni dans la caisse ni dans le sélecteur de boutique, et que le Responsable Boutique n'a pas ce menu.</li>
   <li>Expliquer le principe : à l'expédition, les quantités sont <b>réservées</b> (statut En transit) ; à la réception, le stock passe d'une boutique à l'autre en une seule opération (statut Reçu).</li>
-  <li><b>Nouveau transfert</b> : source, destination, articles (une quantité trop élevée s'affiche en rouge), note, <b>Expédier</b>.</li>
+  <li><b>Expédier vers une boutique</b> depuis le Magasin (la source est déjà le magasin central) : destination, articles (une quantité trop élevée s'affiche en rouge), note, <b>Expédier</b>. Entre deux boutiques, le même formulaire s'ouvre par <b>Transferts → Nouveau transfert</b>.</li>
   <li>Se reconnecter en Responsable de la boutique destinataire : notification, ouverture du transfert, <b>Valider la réception</b>.</li>
   <li>Montrer l'annulation d'un transfert encore en transit.</li>
 </ol>
 <div class="box exercise"><span class="t">Exercice 4.1 — Un transfert complet (15 min)</span>
-Sur votre poste, connecté en Gestionnaire Stock : expédiez 5 sérums d'Agbalépédo vers Cacaveli, avec une note. Notez le stock des deux boutiques. Déconnectez-vous, reconnectez-vous avec <code>resp.cacaveli@mmcg.tg</code>, ouvrez la notification et validez la réception.<br />
-<b>Résultat attendu :</b> avant réception, les stocks n'ont pas bougé ; après, Agbalépédo a 5 sérums de moins et Cacaveli 5 de plus.
+Sur votre poste, connecté en Gestionnaire Stock : <b>Magasin → Expédier vers une boutique</b>, 5 sérums du magasin central vers Cacaveli, avec une note. Notez le stock du magasin et celui de Cacaveli. Déconnectez-vous, reconnectez-vous avec <code>resp.cacaveli@mmcg.tg</code>, ouvrez la notification et validez la réception.<br />
+<b>Résultat attendu :</b> avant réception, les stocks n'ont pas bougé (les 5 sérums sont réservés au magasin) ; après, le magasin a 5 sérums de moins et Cacaveli 5 de plus. Le transfert apparaît dans <b>Magasin → Transferts</b>.
 </div>
 <div class="box exercise"><span class="t">Exercice 4.2 — Colis non conforme (5 min)</span>
 Expédiez 3 produits, puis jouez le Responsable destinataire qui n'en compte que 2 : il ne valide pas et prévient l'expéditeur. Reconnecté en Gestionnaire Stock, annulez le transfert et émettez-en un nouveau avec 2 produits.<br />
@@ -428,16 +430,17 @@ Connecté en Responsable Boutique : à partir du seul tableau de bord et des not
 <div class="box exercise"><span class="t">Exercice 6.3 — Rappeler les clients qui ne reviennent plus (15 min)</span>
 <span class="small">Responsables et Admins Boutique.</span> Connecté en Responsable (<code>resp.agbalepedo@mmcg.tg</code>), sur un poste réinitialisé :<br />
 1. Sur le tableau de bord, notez le nombre N de la carte <b>N clients à rappeler</b>, puis touchez la carte. Relevez les chiffres du bandeau (<b>À rappeler</b>, <b>Appels (30 j)</b>, <b>Clients joints</b>, <b>Sans accord</b>) et le client en tête de liste.<br />
-2. « Appelez » Afiwa Ayité (<code>90 55 66 77</code>) : <b>Noter l’appel</b> → <b>Joint</b>, note « passera samedi ». Appelez Yawo Dossa (<code>91 66 77 88</code>) : <b>À rappeler</b>, <b>Rappeler le</b> dans trois jours. Essayez aussi la date d'aujourd'hui.<br />
+2. Sur la ligne d'Afiwa Ayité (<code>90 55 66 77</code>), touchez <b>Copier le message</b> et collez-le dans un bloc-notes ; survolez <b>WhatsApp</b>. Puis « appelez »-la : <b>Noter l’appel</b> → <b>Joint</b>, note « passera samedi ». Appelez Yawo Dossa (<code>91 66 77 88</code>) : <b>À rappeler</b>, <b>Rappeler le</b> dans trois jours. Essayez aussi la date d'aujourd'hui.<br />
 3. Revenez sur le tableau de bord, puis sur l'onglet. Ouvrez la fiche d'Afiwa Ayité.<br />
 4. Akossiwa Ahadji (<code>92 77 88 99</code>) dit ne plus vouloir être appelée : notez <b>Ne souhaite plus être appelé</b>. Ouvrez sa fiche. Puis, en caisse, saisissez son numéro.<br />
-<b>Résultat attendu :</b> 1. Komlan Toussa est en tête (dernier appel « Pas de réponse », noté il y a 5 jours) ; Elom Kudjo n'est pas dans la liste, il est compté dans « Sans accord ». 2. « Appel enregistré » deux fois ; la date d'aujourd'hui est refusée (« Choisissez une date à partir de demain »). 3. La carte et l'onglet affichent N − 2 ; <b>Appels (30 j)</b> a augmenté de 2 et <b>Clients joints</b> de 1 ; la fiche d'Afiwa Ayité montre la section <b>Appels</b> avec « Joint », la date, l'auteur, la boutique et la note. 4. Elle quitte la liste (N − 3) ; sa fiche affiche « Ne souhaite plus être appelé depuis le … (noté par …) », sans Appeler ni WhatsApp, et sans bouton <b>Lever le refus</b> pour le responsable ; la caisse affiche « Ce client a demandé à ne plus être appelé » à la place de la case d'accord.
+<b>Résultat attendu :</b> 1. Komlan Toussa est en tête (dernier appel « Pas de réponse », noté il y a 5 jours) ; Elom Kudjo n'est pas dans la liste, il est compté dans « Sans accord ». 2. « Message copié » ; le message commence par « Bonjour Afiwa… » et donne le nombre de jours depuis son dernier achat, sa boutique et ses points ; « Appel enregistré » deux fois ; la date d'aujourd'hui est refusée (« Choisissez une date à partir de demain »). 3. La carte et l'onglet affichent N − 2 ; <b>Appels (30 j)</b> a augmenté de 2 et <b>Clients joints</b> de 1 ; la fiche d'Afiwa Ayité montre la section <b>Appels</b> avec « Joint », la date, l'auteur, la boutique et la note. 4. Elle quitte la liste (N − 3) ; sa fiche affiche « Ne souhaite plus être appelé depuis le … (noté par …) », sans Appeler, WhatsApp, SMS ni Copier le message, et sans bouton <b>Lever le refus</b> pour le responsable ; la caisse affiche « Ce client a demandé à ne plus être appelé » à la place de la case d'accord.
 </div>
 <div class="box warn"><span class="t">Erreurs fréquentes</span>
 <ul style="margin-bottom:0">
   <li>Appeler un client sans accord trouvé dans l'onglet <b>Tous</b> : on n'appelle que les clients de l'onglet <b>À rappeler</b>.</li>
   <li>Oublier de noter l'appel : le client reste en tête de liste et un collègue le rappellera.</li>
   <li>Noter « Ne souhaite plus être appelé » pour un client qui a simplement raccroché : le refus est définitif, seul un administrateur peut le lever.</li>
+  <li>Croire que le message WhatsApp ou SMS est parti tout seul : le bouton l'ouvre déjà écrit, il faut encore appuyer sur Envoyer, puis noter le contact.</li>
 </ul>
 </div>
 
@@ -469,14 +472,14 @@ Aucun message WhatsApp n'est envoyé : <b>Paramètres → WhatsApp</b> affiche �
 <p>Gérer les boutiques ; créer et faire vivre les comptes (arrivée, mutation, absence, départ) ; régler les droits d'un rôle ou d'une personne ; régler la caisse (remises, modes de paiement, opérateurs Mobile Money, informations demandées au client, fidélité) ; gérer les fiches clients ; consulter le journal d'audit.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
-  <li>Boutiques : fiche, code unique utilisé dans les numéros de ticket, boutique inactive, conditions de suppression.</li>
+  <li>Boutiques : fiche, code unique utilisé dans les numéros de ticket, boutique inactive, conditions de suppression ; le <b>Magasin central</b> (badge Magasin, type Magasin) et qui y a accès : le Super Admin et le Gestionnaire Stock.</li>
   <li><b>Nouvel utilisateur</b> : rôle, boutique principale, boutiques supplémentaires pour un Admin Boutique ou un Chef de Pôle, mot de passe initial.</li>
   <li>Modifier, désactiver, supprimer : quand utiliser chaque action (tableau du Guide, chapitre 10).</li>
   <li>Les garde-fous : impossible de se désactiver soi-même ou de retirer le dernier Super Admin.</li>
   <li><b>Rôles et droits</b> : le tableau par rôle, le seul cadenas (Rôles et droits), le lien « Défaut », la gestion des comptes confiée sans création ni changement de rôle ; dans la fiche d'une personne, les droits individuels et « Ajouter les droits d'un rôle… ».</li>
   <li><b>Caisse et paiements</b> : seuil de validation et remise maximale ; Espèces et Carte pour tout le réseau ; ajouter, ordonner, archiver et réactiver un opérateur Mobile Money ; retirer un mode à une boutique.</li>
   <li><b>Informations saisies à la caisse et fidélité</b> : les niveaux Masqué, Facultatif, Obligatoire et leurs règles de cohérence ; activer le programme et lire l'exemple de calcul.</li>
-  <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler et WhatsApp seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles. Onglets <b>Meilleurs clients</b> (période, export) et <b>À rappeler</b> ; <b>Lever le refus</b> d'un client qui ne voulait plus être appelé ; carte <b>Relance des clients</b> de Caisse et paiements (délai avant relance).</li>
+  <li><b>Ventes → Clients</b> : liste, filtres, export Excel ; fiche avec Appeler, WhatsApp, SMS et Copier le message seulement si le client a donné son accord ; Ajuster les points ; Effacer les données personnelles. Onglets <b>Meilleurs clients</b> (période, export) et <b>À rappeler</b> ; <b>Lever le refus</b> d'un client qui ne voulait plus être appelé ; carte <b>Relance des clients</b> de Caisse et paiements (délai avant relance, message de relance avec ses variables {nom}, {jours}, {boutique}, {points} et son aperçu).</li>
   <li><b>Corriger une erreur de saisie</b> (Guide, chapitre 6) : corriger une entrée depuis Mouvements, modifier un transfert en route, corriger un transfert reçu (jusqu'à 0, autre boutique d'arrivée), « Tout à 0 » puis « Refaire un transfert » pour une mauvaise boutique de départ. Rien n'est effacé : la ligne d'origine reste barrée.</li>
   <li>Le journal d'audit et son export.</li>
 </ol>
@@ -507,8 +510,8 @@ Connecté en Super Admin, menu <b>Caisse et paiements</b>, carte <b>Informations
 Connecté en Super Admin :<br />
 1. <b>Ventes → Clients</b> → <b>Meilleurs clients</b> : choisissez <b>3 derniers mois</b>, relevez les trois premiers clients et leur montant net ; passez sur <b>12 derniers mois</b> ; exportez en Excel.<br />
 2. Onglet <b>À rappeler</b> : notez le nombre N. Sur Sélom Amédé (<code>97 00 11 22</code>, Cacaveli), <b>Noter l’appel</b> → <b>Ne souhaite plus être appelé</b>. Ouvrez sa fiche → <b>Lever le refus</b> → confirmez.<br />
-3. <b>Caisse et paiements</b>, carte <b>Relance des clients</b> : saisissez 10 dans <b>Délai avant relance (jours)</b>, puis 30, <b>Enregistrer le délai</b>. Revenez sur l'onglet <b>À rappeler</b>. Ouvrez le journal d'audit.<br />
-<b>Résultat attendu :</b> 1. Le classement change avec la période ; le montant est net des retours ; le fichier Excel contient tout le classement avec le rang, le panier moyen et la boutique. 2. Après le refus, Sélom Amédé quitte la liste (N − 1) ; après la levée, la fiche affiche à nouveau Appeler et WhatsApp, et Sélom Amédé revient dans la liste (N). 3. Avec 10, le message « Délai avant relance : entre 15 et 365 jours » s'affiche en rouge et le bouton reste inactif ; avec 30 jours, la liste compte au moins autant de clients qu'avec 60. Le journal d'audit montre CUSTOMER_DO_NOT_CALL, CUSTOMER_CONTACT, CUSTOMER_ALLOW_CONTACT et « Relance des clients : à rappeler après 30 jours sans achat ». Remettez ensuite 60 jours.
+3. <b>Caisse et paiements</b>, carte <b>Relance des clients</b> : saisissez 10 dans <b>Délai avant relance (jours)</b>, puis 30. Dans <b>Message de relance</b>, remplacez « À très bientôt ! » par « Offre spéciale cette semaine ! » et lisez l'<b>Aperçu</b> ; <b>Enregistrer</b>. Revenez sur l'onglet <b>À rappeler</b>. Ouvrez le journal d'audit.<br />
+<b>Résultat attendu :</b> 1. Le classement change avec la période ; le montant est net des retours ; le fichier Excel contient tout le classement avec le rang, le panier moyen et la boutique. 2. Après le refus, Sélom Amédé quitte la liste (N − 1) ; après la levée, la fiche affiche à nouveau Appeler, WhatsApp, SMS et Copier le message, et Sélom Amédé revient dans la liste (N). 3. Avec 10, le message « Délai avant relance : entre 15 et 365 jours » s'affiche en rouge et le bouton reste inactif ; l'aperçu se met à jour pendant la saisie ; avec 30 jours, la liste compte au moins autant de clients qu'avec 60, et <b>Copier le message</b> sur une ligne donne le nouveau texte. Le journal d'audit montre CUSTOMER_DO_NOT_CALL, CUSTOMER_CONTACT, CUSTOMER_ALLOW_CONTACT et « Relance des clients : à rappeler après 30 jours sans achat ». Remettez ensuite 60 jours et <b>Rétablir le message par défaut</b>.
 </div>
 <div class="box exercise"><span class="t">Exercice 7.7 — Corriger des erreurs de saisie (15 min)</span>
 Connecté en Super Admin :<br />
@@ -521,12 +524,49 @@ Connecté en Super Admin :<br />
 <div class="box exercise"><span class="t">Exercice 7.8 — Catalogue : qui peut le modifier ? (10 min)</span>
 1. Connecté en <code>stock@mmcg.tg</code> (Gestionnaire Stock) : <b>Produits</b> → pas de bouton <b>Ajouter un produit</b> ni d'icône <b>Modifier</b> (mais les icônes Entrée de stock et Ajuster sont là).<br />
 2. Connecté en Super Admin : <b>Administration → Utilisateurs</b> → Yao Gbédji → <b>Droits individuels</b> → cocher « Catalogue : créer et modifier » et « Catalogue : supprimer ou retirer un produit ».<br />
-2 bis. Le menu <b>Catégories &amp; fournisseurs</b> est lui aussi absent pour le Gestionnaire Stock tant que le Super Admin n'a pas coché « Catégories et fournisseurs : créer, modifier, supprimer ».<br />
+2 bis. Le menu <b>Catégories &amp; fournisseurs</b> est lui aussi absent pour le Gestionnaire Stock tant que le Super Admin n'a pas coché « Catégories, fournisseurs et distributeurs : créer, modifier, supprimer ».<br />
 3. De nouveau en <code>stock@mmcg.tg</code> : créez « Doublon formation », ouvrez sa fiche → <b>Supprimer</b>. Ouvrez ensuite la fiche d'un produit déjà vendu → <b>Supprimer</b>.<br />
 <b>Résultat attendu :</b> 1. Fiches produits en lecture seule. 3. Le doublon est « supprimé définitivement » ; le produit vendu est « retiré du catalogue » (badge Archivé, absent de la caisse, ses ventes restent dans les rapports). Retirez ensuite les droits accordés.
 </div>
 <div class="box warn"><span class="t">Points de vigilance</span>
 Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de vive voix. Garder au moins deux Super Admins de confiance. Désactiver le compte d'un employé le jour même de son départ.
+</div>
+
+<!-- M8 -->
+<h2>M8 — Distributeurs en dépôt-vente (30 min)</h2>
+<p><span class="pill">Gestionnaire Stock</span> <span class="pill">Super Admin</span> Guide, chapitre 7 (« Les distributeurs en dépôt-vente »), chapitres 9 et 10.</p>
+<h3>Objectifs</h3>
+<p>Expliquer le dépôt-vente et le prix net ; confier de la marchandise ; reprendre des invendus ; enregistrer un versement en espèces ou Mobile Money ; lire le solde ; imprimer et faire signer le reçu ; pour le Super Admin, créer une fiche distributeur et annuler une opération erronée.</p>
+<figure class="sm"><img src="img/33-distributeur-fiche.jpg" alt="Fiche d'un distributeur" /><figcaption>Fiche d'un distributeur : solde, marchandise en main, historique.</figcaption></figure>
+<h3>Démonstration</h3>
+<ol class="steps">
+  <li>Le principe au tableau : le magasin confie, le distributeur vend à ses clients, puis rapporte l'argent et rend ce qu'il n'a pas vendu. Prix net = prix de vente − remise du distributeur, fixé le jour du dépôt. Solde = ventes déclarées − argent versé.</li>
+  <li>Super Admin : <b>Administration → Catégories &amp; fournisseurs</b>, carte <b>Distributeurs</b> : <b>Ajouter</b> (nom, contact, téléphone, adresse, remise entre 0 et 90 %), modifier une remise, supprimer un distributeur sans historique, archiver celui qui en a un.</li>
+  <li>Gestionnaire Stock : <b>Magasin → Distributeurs</b> : la liste (remise, en main, valeur, solde), la case <b>Afficher les archivés</b>, la fiche de Distribution Kara.</li>
+  <li><b>Confier de la marchandise</b> : le calcul « 8 500 XOF − 15 % = 7 225 XOF l'unité » sous le produit ; <b>Enregistrer</b> ; <b>Imprimer le reçu</b>.</li>
+  <li><b>Versement</b> : la colonne <b>Vendu</b>, les ventes déclarées, le montant, le mode de paiement, la ligne « Solde actuel → après ce versement ».</li>
+  <li><b>Retour d’invendus</b> ; puis, en Super Admin, <b>Annuler cette opération</b> sur la dernière ligne de l'historique.</li>
+  <li><b>Pilotage → Bilan du jour</b> : la rubrique <b>Distributeurs</b>, à part du chiffre d'affaires des boutiques.</li>
+</ol>
+<div class="box exercise"><span class="t">Exercice 8.1 — Confier de la marchandise (10 min)</span>
+Poste réinitialisé, connecté en <code>stock@mmcg.tg</code>. Notez le stock de Crème Hydratante Karité dans <b>Magasin → Stock</b>. <b>Distributeurs</b> → <b>Distribution Kara</b> → <b>Confier de la marchandise</b> : 6 Crèmes Hydratantes Karité, puis <b>Enregistrer</b> et <b>Imprimer le reçu</b>.<br />
+<b>Résultat attendu :</b> sous le produit, « 8 500 XOF − 15 % = 7 225 XOF l'unité » et une valeur au prix net de 43 350 XOF ; « DST-000005 enregistré » ; le reçu s'ouvre. La fiche affiche 20 u. en main et le solde reste « doit 5 000 XOF » (confier ne change pas le solde). Au magasin, la crème passe de 157 à 151.
+</div>
+<div class="box exercise"><span class="t">Exercice 8.2 — Deux versements (10 min)</span>
+Toujours dans la fiche de Distribution Kara : <b>Versement</b>, puis <b>Enregistrer</b> sans rien saisir. Ensuite : 3 Sérums Éclat Vitamine C vendus, 39 525 XOF versés en <b>Espèces</b>, <b>Enregistrer</b>. Enfin, un second versement de 5 000 XOF sans produit.<br />
+<b>Résultat attendu :</b> le versement vide est refusé : « Indiquez les produits vendus ou le montant versé. ». Le premier versement affiche « Ventes déclarées : 39 525 XOF » et « Solde actuel : doit 5 000 XOF → après ce versement : doit 5 000 XOF » (DST-000006). Après le second (DST-000007), le solde est <b>Soldé</b> et il reste 17 u. en main.
+</div>
+<div class="box exercise"><span class="t">Exercice 8.3 — Retour et annulation (10 min)</span>
+<b>Retour d’invendus</b> : 2 Contours des Yeux Anti-cernes. Cherchez l'icône <b>Annuler cette opération</b> dans l'historique. Déconnectez-vous, reconnectez-vous en Super Admin, ouvrez la même fiche et annulez la dernière opération.<br />
+<b>Résultat attendu :</b> DST-000008 enregistré, 15 u. en main, le contour revient au magasin (+2), le solde ne change pas. Le Gestionnaire Stock n'a pas l'icône d'annulation ; le Super Admin l'a sur la seule dernière opération. Après « Opération annulée », la fiche revient à 17 u. en main et le reçu réimprimé de DST-000008 porte la mention ANNULÉ.
+</div>
+<div class="box warn"><span class="t">Erreurs fréquentes</span>
+<ul style="margin-bottom:0">
+  <li>Enregistrer l'argent d'un distributeur dans la caisse d'une boutique : il se saisit uniquement en <b>Versement</b>, dans sa fiche.</li>
+  <li>Croire qu'un retour diminue la dette : seul un versement change le solde.</li>
+  <li>Oublier de faire signer le reçu : c'est la preuve pour le distributeur comme pour MM Cosmétiques.</li>
+  <li>Corriger une erreur par une opération inverse : demander au Super Admin d'annuler la dernière opération, puis la refaire.</li>
+</ul>
 </div>
 
 <!-- ===================================================== 5 -->
@@ -545,16 +585,17 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
 <table>
   <thead><tr><th style="width:5%">#</th><th style="width:22%">Rôle et compte</th><th>Action</th><th style="width:28%">À vérifier</th></tr></thead>
   <tbody>
-    <tr><td>1</td><td>Gestionnaire Stock<br /><code>stock@mmcg.tg</code></td><td>Livraison du fournisseur à Agbalépédo : entrée de 12 sérums et de 10 rouges à lèvres, avec lots, péremptions et référence du bon.</td><td>Stocks augmentés ; deux entrées dans Mouvements.</td></tr>
-    <tr><td>2</td><td>Gestionnaire Stock</td><td>Un rouge à lèvres est arrivé cassé : ajustement « casse ».</td><td>Stock du rouge à lèvres diminué de 1.</td></tr>
+    <tr><td>1</td><td>Gestionnaire Stock<br /><code>stock@mmcg.tg</code></td><td>Livraison du fournisseur au magasin central : entrée de 12 sérums et de 10 rouges à lèvres, avec lots, péremptions et référence du bon.</td><td>Stock du magasin augmenté ; deux entrées dans Magasin → Mouvements.</td></tr>
+    <tr><td>2</td><td>Gestionnaire Stock</td><td>Un rouge à lèvres est arrivé cassé : ajustement « casse » au magasin.</td><td>Stock du rouge à lèvres au magasin diminué de 1.</td></tr>
     <tr><td>3</td><td>Caissier<br /><code>caisse.agbalepedo@mmcg.tg</code></td><td>Trois clients : vente en espèces (3 articles), vente Moov Money, vente carte.</td><td>Monnaie correcte ; trois tickets.</td></tr>
     <tr><td>4</td><td>Caissier, puis Responsable<br /><code>resp.agbalepedo@mmcg.tg</code></td><td>Une cliente fidèle obtient 20 % de remise : le responsable autorise.</td><td>Vente validée avec la remise.</td></tr>
-    <tr><td>5</td><td>Gestionnaire Stock</td><td>Cacaveli manque de sérums : transfert de 4 sérums d'Agbalépédo vers Cacaveli.</td><td>Statut En transit ; stocks inchangés.</td></tr>
+    <tr><td>5</td><td>Gestionnaire Stock</td><td>Cacaveli manque de sérums : transfert de 4 sérums du magasin central vers Cacaveli.</td><td>Statut En transit ; stocks inchangés.</td></tr>
     <tr><td>6</td><td>Responsable Cacaveli<br /><code>resp.cacaveli@mmcg.tg</code></td><td>Le colis arrive, 4 sérums comptés : réception validée.</td><td>Stock transféré entre les deux boutiques.</td></tr>
     <tr><td>7</td><td>Chef de Pôle<br /><code>pole@mmcg.tg</code></td><td>Clôture d'Agbalépédo : 2 000 XOF de transport en dépense ; 5 000 XOF manquent dans le coffre ; commentaire, envoi.</td><td>Écart négatif affiché ; statut Envoyé.</td></tr>
     <tr><td>8</td><td>Admin Boutique<br /><code>admin.boutique@mmcg.tg</code></td><td>Rejet : « préciser l'origine du manque ».</td><td>Statut Rejeté ; motif visible.</td></tr>
     <tr><td>9</td><td>Chef de Pôle, puis Admin Boutique</td><td>Correction du commentaire et renvoi ; validation.</td><td>Statut Validé.</td></tr>
-    <tr><td>10</td><td>Super Admin<br /><code>admin@mmcg.tg</code></td><td>Point du soir : tableau de bord, notifications, rapport du jour exporté en PDF ; journal d'audit (remise, ajustement, décisions sur la déclaration).</td><td>Chaque geste de la journée est retrouvé, avec son auteur.</td></tr>
+    <tr><td>10</td><td>Gestionnaire Stock</td><td>Distribution Kara passe au magasin : on lui confie 6 sérums ; elle déclare 3 Contours des Yeux vendus et verse 31 875 XOF en espèces. Reçus imprimés.</td><td>Solde inchangé (doit 5 000 XOF) ; 2 reçus DST-….</td></tr>
+    <tr><td>11</td><td>Super Admin<br /><code>admin@mmcg.tg</code></td><td>Point du soir : tableau de bord, notifications, bilan du jour (rubriques Magasin central et Distributeurs), rapport du jour exporté en PDF ; journal d'audit (remise, ajustement, opérations du distributeur, décisions sur la déclaration).</td><td>Chaque geste de la journée est retrouvé, avec son auteur ; le versement de Kara n'est pas dans le chiffre d'affaires des boutiques.</td></tr>
   </tbody>
 </table>
 
@@ -563,6 +604,7 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
   <li>Qu'est-ce qui a déclenché une notification, et chez qui ?</li>
   <li>Où retrouve-t-on la trace de la casse, de la remise, du transfert ?</li>
   <li>Qu'aurait-il fallu faire si le colis de l'étape 6 n'avait contenu que 3 sérums ?</li>
+  <li>Pourquoi la livraison de l'étape 1 n'a-t-elle pas été saisie directement à Agbalépédo ?</li>
   <li>Pourquoi la déclaration de l'étape 7 a-t-elle été rejetée alors que l'écart était faible ?</li>
 </ul>
 
@@ -573,7 +615,7 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
 
 <h2>Comment noter</h2>
 <ul>
-  <li><b>QCM</b> (page suivante, 10 minutes) : 15 questions, une seule bonne réponse par question. Réussi à partir de <b>12 bonnes réponses</b>. Revoir avec le participant chaque question manquée.</li>
+  <li><b>QCM</b> (page suivante, 12 minutes) : 17 questions, une seule bonne réponse par question. Réussi à partir de <b>14 bonnes réponses</b>. Revoir avec le participant chaque question manquée.</li>
   <li><b>Évaluation pratique</b> (grille ci-après) : le participant réalise seul, sans aide, les tâches de son rôle sur le site de formation. Le formateur coche Acquis ou À revoir.</li>
   <li>Un participant « à revoir » refait les exercices concernés avec son responsable avant d'utiliser la production, ou suit une session de rattrapage.</li>
 </ul>
@@ -613,8 +655,12 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
       <span class="opts"><span>a. garde le compte pour son remplaçant</span><span>b. supprime son compte ; ses ventes passées restent à son nom</span><span>c. change seulement le mot de passe</span><span>d. ne fait rien</span></span></li>
     <li>Dans le rapport de stock, une couverture inférieure à 7 jours signifie :
       <span class="opts"><span>a. le produit est périmé dans 7 jours</span><span>b. il faut réapprovisionner</span><span>c. le produit ne se vend pas</span><span>d. le prix est trop bas</span></span></li>
+    <li>Un fournisseur livre des produits. Où les réceptionne-t-on ?
+      <span class="opts"><span>a. dans la boutique qui en a besoin</span><span>b. au magasin central, puis transfert vers les boutiques</span><span>c. à la caisse</span><span>d. chez le distributeur</span></span></li>
+    <li>Un distributeur rend 2 produits invendus. Son solde :
+      <span class="opts"><span>a. diminue du prix des 2 produits</span><span>b. ne change pas : seuls les versements le changent</span><span>c. est remis à zéro</span><span>d. augmente</span></span></li>
   </ol>
-  <p class="small">Score : ........ / 15</p>
+  <p class="small">Score : ........ / 17</p>
 </section>
 
 <section class="page-break">
@@ -637,6 +683,8 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
       <tr><td>13</td><td><b>b</b></td><td>Validée, elle clôt la journée ; rejetée, le Chef de Pôle la corrige et la renvoie.</td><td>ch. 8</td></tr>
       <tr><td>14</td><td><b>b</b></td><td>La suppression bloque définitivement la connexion ; la désactivation sert aux absences.</td><td>ch. 10</td></tr>
       <tr><td>15</td><td><b>b</b></td><td>Le stock sera écoulé en moins de 7 jours au rythme actuel.</td><td>ch. 9</td></tr>
+      <tr><td>16</td><td><b>b</b></td><td>Une livraison en boutique est refusée : « Les livraisons se réceptionnent au magasin central. ».</td><td>ch. 6 et 7</td></tr>
+      <tr><td>17</td><td><b>b</b></td><td>Solde = ventes déclarées − argent versé ; un retour change seulement la marchandise en main.</td><td>ch. 7</td></tr>
     </tbody>
   </table>
 </section>
@@ -649,9 +697,10 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
     <tr><td rowspan="3"><b>Caissier</b></td><td>Vente de 3 articles en espèces, monnaie juste, ticket imprimé</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Vente Mobile Money, validée après confirmation</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Vente de la veille retrouvée, ticket réimprimé</td><td class="c">☐</td><td class="c">☐</td></tr>
-    <tr><td rowspan="3"><b>Gestionnaire Stock</b></td><td>Entrée de stock avec lot, péremption et bon de réception</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td rowspan="4"><b>Gestionnaire Stock</b></td><td>Livraison réceptionnée au magasin central avec lot, péremption et bon de réception</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Ajustement « casse » avec commentaire</td><td class="c">☐</td><td class="c">☐</td></tr>
-    <tr><td>Transfert expédié avec les bonnes quantités</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Transfert expédié du magasin vers une boutique avec les bonnes quantités</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Marchandise confiée à un distributeur et versement enregistré, reçus imprimés</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td rowspan="3"><b>Responsable Boutique</b></td><td>Réception d'un transfert après comptage</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Autorisation d'une remise de 20 %</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Lecture des alertes du jour et du tableau de bord</td><td class="c">☐</td><td class="c">☐</td></tr>
@@ -672,7 +721,9 @@ Ne jamais envoyer un mot de passe initial par SMS ou messagerie : il se remet de
 <h2>Avant le démarrage</h2>
 <ul class="check">
   <li>Le Super Admin a créé sur <code>https://stockpro.mmconsultingtg.com</code> un compte nominatif pour chaque participant, avec le rôle et la boutique de son poste (et les boutiques supplémentaires pour un Admin Boutique ou un Chef de Pôle).</li>
-  <li>Le catalogue réel est saisi et le stock de départ de chaque boutique enregistré par des entrées de stock après comptage.</li>
+  <li>Le <b>magasin central</b> apparaît dans <b>Administration → Boutiques</b> avec le badge Magasin. Les Gestionnaires Stock et les Super Admins y ont accès d'office (tout le réseau) ; pour qu'un Admin Boutique réceptionne aussi les livraisons, ajoutez le magasin central à ses boutiques.</li>
+  <li>Le catalogue réel est saisi. Le stock de départ est enregistré après comptage : au magasin central par des livraisons (entrées de stock), puis dans chaque boutique par des transferts depuis le magasin, réceptionnés par les responsables.</li>
+  <li>Les fiches des distributeurs sont créées avec leur remise (Catégories &amp; fournisseurs → Distributeurs), et la marchandise qu'ils ont déjà en main est enregistrée par un dépôt (<b>Confier de la marchandise</b>).</li>
   <li>Chaque mot de passe initial est remis <b>de vive voix</b> à son titulaire, jamais par écrit ni par message.</li>
   <li>À sa première connexion, chacun change son mot de passe dans <b>Paramètres</b> et vérifie que l'écran ne porte <b>pas</b> le bandeau « Mode démo ».</li>
   <li>Les postes de caisse ont l'adresse de production en favori ; le favori du site de formation est retiré des postes de caisse.</li>
@@ -776,7 +827,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
     <tbody>
       <tr><td style="width:36%"><b>Remise de plus de 15 %</b></td><td>Je saisis moi-même mes identifiants dans la caisse du caissier. Je ne donne jamais mon mot de passe.</td></tr>
       <tr><td><b>Réception d'un transfert</b></td><td>J'ouvre le transfert En transit, je <b>compte</b>, je compare, puis <b>Valider la réception</b>. Colis incomplet : je ne valide pas et je préviens l'expéditeur.</td></tr>
-      <tr><td><b>Livraison fournisseur</b></td><td>Entrée de stock : produit, quantité, <b>lot</b>, péremption, référence du bon.</td></tr>
+      <tr><td><b>Livraison fournisseur</b></td><td>Elle se réceptionne au <b>magasin central</b> (Gestionnaire Stock), pas en boutique. Si un fournisseur livre la boutique, je préviens le Gestionnaire Stock : il enregistre la livraison au magasin et m'envoie un transfert, que je réceptionne après comptage.</td></tr>
       <tr><td><b>Casse, vol, testeur</b></td><td>Ajustement en sortie, avec le motif et un commentaire.</td></tr>
       <tr><td><b>Erreur de caisse</b></td><td>Je retrouve la vente dans l'historique et je régularise selon la procédure de la boutique.</td></tr>
       <tr><td><b>Client qui rapporte un produit</b></td><td>Historique des ventes → le ticket → <b>Retour de produits</b> : quantités, <b>Remis en vente</b> ou <b>Non revendable</b>, motif. Je rends en <b>espèces</b> et je fais <b>signer</b> le ticket de retour. Échange : retour, puis nouvelle vente.</td></tr>
@@ -793,25 +844,27 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
 
 <!-- A3 -->
 <section class="page-break memo">
-  <div class="memo-head"><span class="memo-tag">A3</span><div><h2>Fiche mémo — Gestionnaire Stock</h2><p class="small">Guide d'utilisation, chapitres 5, 6 et 7</p></div></div>
+  <div class="memo-head"><span class="memo-tag">A3</span><div><h2>Fiche mémo — Gestionnaire Stock</h2><p class="small">Guide d'utilisation, chapitres 5, 6 et 7 (magasin central, transferts, distributeurs)</p></div></div>
   <h3>Chaque matin</h3>
   <ul class="check">
-    <li>État des stocks, onglets <b>Ruptures</b> et <b>Stock faible</b>, pour chaque boutique.</li>
+    <li><b>Magasin</b> : ruptures et stocks faibles du magasin central ; <b>Produits</b> : onglets <b>Ruptures</b> et <b>Stock faible</b> de chaque boutique.</li>
     <li>Transferts encore En transit : relancer la boutique destinataire.</li>
+    <li>Distributeurs : soldes « doit » à relancer.</li>
   </ul>
   <h3>Les opérations</h3>
   <table>
     <tbody>
       <tr><td style="width:30%"><b>Nouveau produit</b></td><td>Bien choisir la catégorie (elle fixe le SKU, définitif). EAN13 saisi ou généré. Prix d'achat HT, prix de vente TTC (jamais inférieur au prix d'achat), TVA, seuil minimum, photo.</td></tr>
       <tr><td><b>Retirer un produit</b></td><td>Décocher <b>Produit actif</b> : il quitte la caisse, son historique reste.</td></tr>
-      <tr><td><b>Entrée de stock</b></td><td>Boutique, produit, quantité comptée, <b>lot obligatoire</b>, péremption, référence du bon de réception.</td></tr>
+      <tr><td><b>Livraison</b></td><td><b>Magasin → Réceptionner une livraison</b> : au magasin central, produit, quantité comptée, <b>lot obligatoire</b>, péremption, référence du bon de réception. Jamais en boutique.</td></tr>
       <tr><td><b>Ajustement</b></td><td>Sortie (−) ou Correction (+), motif (casse, vol / démarque, péremption, testeur, correction d'inventaire, autre), commentaire.</td></tr>
       <tr><td><b>Seuil d'une boutique</b></td><td>Clic sur le seuil souligné dans l'état des stocks ; vide = seuil du catalogue.</td></tr>
-      <tr><td><b>Transfert</b></td><td>Source, destination, articles, note, <b>Expédier</b>. Les quantités sont réservées jusqu'à la réception. Erreur : annuler tant qu'il est en transit, puis en émettre un nouveau.</td></tr>
-      <tr><td><b>Comprendre un écart</b></td><td>Journal des <b>Mouvements</b> du produit : ventes, entrées, ajustements, transferts, avec l'opérateur.</td></tr>
+      <tr><td><b>Transfert</b></td><td><b>Magasin → Expédier vers une boutique</b> : destination, articles, note, <b>Expédier</b>. Les quantités sont réservées jusqu'à la réception. Erreur : annuler tant qu'il est en transit, puis en émettre un nouveau.</td></tr>
+      <tr><td><b>Distributeur</b></td><td><b>Magasin → Distributeurs</b> → sa fiche. <b>Confier</b> (prix net = prix de vente − sa remise), <b>Retour d’invendus</b>, <b>Versement</b> (produits vendus + argent, espèces ou Mobile Money). Toujours <b>imprimer le reçu</b> et le faire signer. Erreur : le Super Admin annule la dernière opération.</td></tr>
+      <tr><td><b>Comprendre un écart</b></td><td>Journal des <b>Mouvements</b> du produit : ventes, entrées, ajustements, transferts, sorties et retours distributeurs, avec l'opérateur.</td></tr>
     </tbody>
   </table>
-  <div class="box warn"><span class="t">Jamais</span>Modifier un stock sans motif ; réceptionner sans lot ni péremption.</div>
+  <div class="box warn"><span class="t">Jamais</span>Modifier un stock sans motif ; réceptionner sans lot ni péremption ; remettre de la marchandise à un distributeur sans l'enregistrer.</div>
 </section>
 
 <!-- A4 -->
@@ -847,7 +900,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
     <li>Déclarations <b>Envoyées</b> : contrôler montants, dépenses et commentaire, puis <b>Valider</b> ou <b>Rejeter</b> avec un motif précis.</li>
     <li>Alertes d'écart de plus de 2 % : obtenir l'explication le jour même.</li>
     <li>Ruptures et stocks faibles de la zone (aussi reçus par email) : faire déclencher les transferts ou les commandes.</li>
-    <li>Le soir : lire le <b>Bilan du jour</b> (email ou Pilotage → Bilan du jour), commencer par « À réapprovisionner ».</li>
+    <li>Le soir : lire le <b>Bilan du jour</b> (email ou Pilotage → Bilan du jour), commencer par « À réapprovisionner » ; puis les rubriques <b>Magasin central</b> (livraisons du jour) et <b>Distributeurs</b> (versements, reste dû).</li>
   </ul>
   <h3>Chaque semaine et chaque mois</h3>
   <ul class="check">
@@ -862,6 +915,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
       <tr><td><b>Droits</b></td><td>Rôle entier : Rôles et droits. Une personne : sa fiche → Droits individuels.</td></tr>
       <tr><td><b>Absence</b></td><td>Désactiver ; réactiver au retour.</td></tr>
       <tr><td><b>Départ</b></td><td>Supprimer le jour même. Les ventes passées restent à son nom.</td></tr>
+      <tr><td><b>Distributeurs</b></td><td>Fiches et remises : Catégories &amp; fournisseurs → Distributeurs. Erreur de saisie : fiche du distributeur → <b>Annuler cette opération</b> (la dernière seulement).</td></tr>
       <tr><td><b>Mot de passe oublié</b></td><td>Lien « Mot de passe oublié ? », ou nouveau mot de passe fixé dans la fiche du compte.</td></tr>
     </tbody>
   </table>
@@ -875,7 +929,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
     <tbody>
       <tr><td style="width:18%"><b>Date</b></td><td style="width:32%"></td><td style="width:18%"><b>Session</b></td><td></td></tr>
       <tr><td><b>Lieu</b></td><td></td><td><b>Formateur</b></td><td></td></tr>
-      <tr><td><b>Modules</b></td><td colspan="3">☐ M0 &nbsp; ☐ M1 &nbsp; ☐ M2 &nbsp; ☐ M3 &nbsp; ☐ M4 &nbsp; ☐ M5 &nbsp; ☐ M6 &nbsp; ☐ M7 &nbsp; ☐ Fil rouge</td></tr>
+      <tr><td><b>Modules</b></td><td colspan="3">☐ M0 &nbsp; ☐ M1 &nbsp; ☐ M2 &nbsp; ☐ M3 &nbsp; ☐ M4 &nbsp; ☐ M5 &nbsp; ☐ M6 &nbsp; ☐ M7 &nbsp; ☐ M8 &nbsp; ☐ Fil rouge</td></tr>
     </tbody>
   </table>
   <table class="sign-sheet">
@@ -933,7 +987,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
     <p class="att-name">...................................................................................</p>
     <p class="att-body">poste : <b>..................................</b> &nbsp; boutique : <b>..................................</b><br />a suivi la formation à l'utilisation de l'application <b>MM Cosmétiques Stock Pro</b><br />du .......................... au .........................., soit .......... heures,</p>
     <p class="att-body">et a réussi l'évaluation des modules suivants :</p>
-    <p class="att-mods">☐ M0 Tronc commun &nbsp; ☐ M1 Caisse &nbsp; ☐ M2 Historique et tickets<br />☐ M3 Produits et stocks &nbsp; ☐ M4 Transferts &nbsp; ☐ M5 Déclarations<br />☐ M6 Rapports &nbsp; ☐ M7 Administration</p>
+    <p class="att-mods">☐ M0 Tronc commun &nbsp; ☐ M1 Caisse &nbsp; ☐ M2 Historique et tickets<br />☐ M3 Produits et stocks &nbsp; ☐ M4 Magasin et transferts &nbsp; ☐ M5 Déclarations<br />☐ M6 Rapports &nbsp; ☐ M7 Administration &nbsp; ☐ M8 Distributeurs</p>
     <div class="att-sign">
       <div>Fait à .................., le ..................<br /><br />Le formateur<br /><span class="small">signature</span></div>
       <div><br /><br />Pour MM Cosmétiques<br /><span class="small">nom, fonction, signature et cachet</span></div>

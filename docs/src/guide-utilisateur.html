@@ -11,9 +11,9 @@
   <img class="logo" src="../../frontend/public/logo-white.png" alt="MM Cosmétiques" />
   <div class="kicker">Guide d'utilisation</div>
   <h1>Bien utiliser MM Cosmétiques Stock Pro</h1>
-  <div class="subtitle">Caisse, stocks, transferts entre boutiques, déclarations de fin de journée et tableaux de bord : le guide pas à pas pour chaque rôle.</div>
+  <div class="subtitle">Caisse, stocks, magasin central, transferts, distributeurs en dépôt-vente, déclarations de fin de journée et tableaux de bord : le guide pas à pas pour chaque rôle.</div>
   <div class="meta">
-    <div><b>Version</b>1.1 — décembre 2026 (application 1.0)</div>
+    <div><b>Version</b>1.2 — décembre 2026 (application 1.1)</div>
     <div><b>Public</b>Toutes les équipes des boutiques</div>
     <div><b>Application</b>stockpro.mmconsultingtg.com</div>
   </div>
@@ -25,13 +25,13 @@
     <li><span class="n">1</span>Présentation et rôles<span class="d">qui fait quoi</span></li>
     <li><span class="n">2</span>Premiers pas<span class="d">connexion, écran principal, notifications</span></li>
     <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable</span></li>
-    <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients, meilleurs clients, relance</span></li>
+    <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients, meilleurs clients, relance et message WhatsApp / SMS</span></li>
     <li><span class="n">5</span>Produits<span class="d">catalogue et stock sur un écran</span></li>
-    <li><span class="n">6</span>Gérer les stocks<span class="d">entrées, ajustements, seuils, mouvements</span></li>
-    <li><span class="n">7</span>Transferts entre boutiques<span class="d">expédier, réceptionner</span></li>
+    <li><span class="n">6</span>Gérer les stocks<span class="d">livraisons au magasin central, ajustements, seuils, mouvements</span></li>
+    <li><span class="n">7</span>Magasin central, transferts et distributeurs<span class="d">l'écran Magasin, expédier, réceptionner, dépôt-vente</span></li>
     <li><span class="n">8</span>Déclarations de fin de journée<span class="d">Chef de Pôle, validation</span></li>
-    <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, bilan du jour, WhatsApp, exports PDF / Excel</span></li>
-    <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques, utilisateurs, rôles et droits, audit</span></li>
+    <li><span class="n">9</span>Tableaux de bord et rapports<span class="d">indicateurs, bilan du jour (magasin, distributeurs), WhatsApp, exports PDF / Excel</span></li>
+    <li><span class="n">10</span>Administration<span class="d">Super Admin : boutiques et magasin, utilisateurs, rôles et droits, distributeurs, audit</span></li>
     <li><span class="n">11</span>Mon compte<span class="d">profil, mot de passe, son des opérations, repartir à zéro</span></li>
     <li><span class="n">12</span>Bonnes pratiques et questions fréquentes</li>
     <li><span class="n">13</span>S'entraîner sur le site de formation<span class="d">comptes, réinitialisation</span></li>
@@ -44,13 +44,15 @@
 <!-- ===================================================== 1 -->
 <span class="chapter-no">Chapitre 1</span>
 <h1 class="chapter">Présentation et rôles</h1>
-<p class="lead">MM Cosmétiques Stock Pro réunit dans un seul outil la caisse de chaque boutique, le stock de tout le réseau et le suivi des ventes. Tout est mis à jour en temps réel : une vente en caisse diminue aussitôt le stock visible par tous.</p>
+<p class="lead">MM Cosmétiques Stock Pro réunit dans un seul outil la caisse de chaque boutique, le stock de tout le réseau, du magasin central aux distributeurs, et le suivi des ventes. Tout est mis à jour en temps réel : une vente en caisse diminue aussitôt le stock visible par tous.</p>
 
 <h2>Ce que fait l'application</h2>
 <div class="grid-cards">
   <div class="card"><h4>Caisse</h4><p>Encaisser rapidement par scan ou recherche, en espèces, Mobile Money ou carte, et imprimer le ticket.</p></div>
-  <div class="card"><h4>Stocks</h4><p>Suivre les quantités de chaque boutique, réceptionner la marchandise, déclarer la casse ou les pertes.</p></div>
-  <div class="card"><h4>Transferts</h4><p>Envoyer des produits d'une boutique à une autre, avec réception confirmée à l'arrivée.</p></div>
+  <div class="card"><h4>Stocks</h4><p>Suivre les quantités de chaque boutique, déclarer la casse ou les pertes.</p></div>
+  <div class="card"><h4>Magasin central</h4><p>Réceptionner toutes les livraisons des fournisseurs, puis approvisionner les boutiques.</p></div>
+  <div class="card"><h4>Transferts</h4><p>Envoyer des produits du magasin vers une boutique, ou d'une boutique à une autre, avec réception confirmée à l'arrivée.</p></div>
+  <div class="card"><h4>Distributeurs</h4><p>Confier de la marchandise en dépôt-vente, suivre ce que chaque distributeur a en main et ce qu'il doit.</p></div>
   <div class="card"><h4>Déclarations</h4><p>Contrôler chaque soir la caisse : montant attendu, montant compté, dépenses, écart.</p></div>
   <div class="card"><h4>Alertes</h4><p>Être prévenu des ruptures, des stocks faibles et des écarts de caisse.</p></div>
   <div class="card"><h4>Rapports</h4><p>Chiffre d'affaires, marges, rotation des stocks, performance des vendeurs ; export PDF et Excel.</p></div>
@@ -66,7 +68,7 @@
     <tr><td><b>Responsable Boutique</b></td><td>Sa boutique</td><td>Encaisse, gère le stock local, réceptionne les transferts, autorise les remises importantes.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>Ses boutiques</td><td>Saisit les déclarations de fin de journée, suit les dépenses, consulte les rapports.</td></tr>
     <tr><td><b>Caissier</b></td><td>Sa caisse</td><td>Encaisse les clients, imprime les tickets, consulte ses propres ventes.</td></tr>
-    <tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau (stock)</td><td>Réceptionne la marchandise, prépare les transferts, suit les alertes de rupture.</td></tr>
+    <tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau et le magasin central (stock)</td><td>Réceptionne les livraisons au magasin central, expédie vers les boutiques, confie la marchandise aux distributeurs et enregistre leurs versements, suit les alertes de rupture.</td></tr>
   </tbody>
 </table>
 
@@ -83,11 +85,15 @@
     <tr><td>Consulter le catalogue</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
     <tr><td>Créer / modifier un produit</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
     <tr><td>Supprimer un produit ou le retirer du catalogue</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
-    <tr><td>Créer, modifier, supprimer les catégories et fournisseurs</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
-    <tr><td>Entrées et ajustements de stock</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    <tr><td>Créer, modifier, supprimer les catégories, fournisseurs et distributeurs</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td></tr>
+    <tr><td>Écran Magasin (magasin central)</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    <tr><td>Réceptionner une livraison (au magasin central)</td><td class="c yes">✓</td><td class="c no">— <span class="small">(si le magasin est dans son périmètre)</span></td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    <tr><td>Ajustements de stock</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Corriger une entrée ou un transfert déjà saisi</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Expédier un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
     <tr><td>Réceptionner un transfert</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    <tr><td>Distributeurs : confier, retours d'invendus, versements, reçus</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+    <tr><td>Distributeurs : annuler la dernière opération</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Saisir une déclaration</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Valider une déclaration</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Autoriser une remise au-delà du seuil (15 % par défaut)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
@@ -97,7 +103,7 @@
     <tr><td>Repartir à zéro (tout effacer)</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
   </tbody>
 </table>
-<p class="small">L'Admin Boutique et le Chef de Pôle consultent aussi la liste des boutiques de leur périmètre, sans pouvoir la modifier. Ce tableau donne les <b>droits par défaut</b> : le Super Admin peut les modifier pour un rôle entier ou pour une personne (chapitre 10, « Rôles et droits »). Chacun voit ses droits réels dans <b>Paramètres → Mes habilitations</b>.</p>
+<p class="small">L'Admin Boutique et le Chef de Pôle consultent aussi la liste des boutiques de leur périmètre, sans pouvoir la modifier. Ce tableau donne les <b>droits par défaut</b> : le Super Admin peut les modifier pour un rôle entier ou pour une personne (chapitre 10, « Rôles et droits »). Chacun voit ses droits réels dans <b>Paramètres → Mes habilitations</b>. L'écran Magasin et les distributeurs demandent en plus que le magasin central fasse partie du <b>périmètre</b> de la personne : c'est le cas du Super Admin et du Gestionnaire Stock (tout le réseau).</p>
 
 <!-- ===================================================== 2 -->
 <span class="chapter-no">Chapitre 2</span>
@@ -380,6 +386,21 @@ Chaque client est rattaché à la boutique de son <b>dernier achat</b>, toutes b
 </ol>
 <p>Dans chaque groupe, les clients qui ont le plus dépensé viennent en premier.</p>
 
+<h3>Envoyer le message de relance</h3>
+<p>Pour un client qui a accepté d'être recontacté, la ligne de la liste <b>À rappeler</b> et la fiche du client ont trois boutons à côté d'<b>Appeler</b> :</p>
+<table>
+  <thead><tr><th style="width:26%">Bouton</th><th>Effet</th></tr></thead>
+  <tbody>
+    <tr><td><b>WhatsApp</b></td><td>Ouvre WhatsApp (sur le téléphone ou WhatsApp Web) sur la conversation du client, avec le message déjà écrit.</td></tr>
+    <tr><td><b>SMS</b></td><td>Ouvre l'application SMS du téléphone avec le même message.</td></tr>
+    <tr><td><b>Copier le message</b></td><td>Copie le texte, à coller où vous voulez. « Message copié » s'affiche.</td></tr>
+  </tbody>
+</table>
+<p>Le message reprend le modèle fixé par le Super Admin (chapitre 10, « Caisse et paiements »), complété pour ce client : son <b>nom</b>, le nombre de <b>jours</b> depuis son dernier achat, sa <b>boutique</b> et ses <b>points</b> de fidélité. Par exemple : « Bonjour Afiwa, cela fait 72 jours que nous ne vous avons pas vu… ». Survolez un bouton pour lire le message avant de l'ouvrir.</p>
+<div class="box info"><span class="t">Rien ne part tout seul</span>
+WhatsApp et SMS s'ouvrent avec le message prêt, mais c'est vous qui appuyez sur <b>Envoyer</b>, depuis le téléphone de la boutique. Relisez le message, puis notez le contact avec <b>Noter l’appel</b> (résultat <b>Joint</b> si le client répond, <b>Pas de réponse</b> sinon), comme pour un appel.
+</div>
+
 <h3>Noter l'appel</h3>
 <p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Il faut le droit <b>Clients : appeler</b>. Le Chef de Pôle voit les onglets mais ne note pas d'appel ; le caissier n'a pas accès à la page.</p>
 <ol class="steps">
@@ -409,7 +430,7 @@ L'Admin Boutique et le Responsable d'une même boutique peuvent tous deux noter 
 <ul>
   <li>le client quitte la liste et n'y revient plus ;</li>
   <li>à la caisse, son numéro affiche « Ce client a demandé à ne plus être appelé » à la place de la case d'accord ;</li>
-  <li>sa fiche affiche « Ne souhaite plus être appelé depuis le … (noté par …) », sans boutons Appeler ni WhatsApp.</li>
+  <li>sa fiche affiche « Ne souhaite plus être appelé depuis le … (noté par …) », sans boutons Appeler, WhatsApp, SMS ni Copier le message.</li>
 </ul>
 <p>Seul un utilisateur avec le droit <b>Clients : modifier</b> (Super Admin, Admin Boutique) peut lever ce refus, <b>et seulement à la demande du client</b> : fiche du client → <b>Lever le refus</b> → confirmer. L'accord pour être recontacté est alors rétabli et le client peut revenir dans la liste.</p>
 
@@ -426,7 +447,7 @@ L'Admin Boutique et le Responsable d'une même boutique peuvent tous deux noter 
   </tbody>
 </table>
 <div class="box warn"><span class="t">Jamais sans accord</span>
-N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donné son accord ou a demandé à ne plus être appelé. L'application n'envoie aucun SMS ni message WhatsApp aux clients : c'est vous qui appelez.
+N'appelez et n'écrivez jamais à un client qui n'est pas dans la liste parce qu'il n'a pas donné son accord ou a demandé à ne plus être appelé. L'application n'envoie jamais elle-même de SMS ni de message WhatsApp aux clients : c'est vous qui appelez ou qui envoyez le message préparé.
 </div>
 
 <!-- ===================================================== 5 -->
@@ -473,12 +494,12 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
   <li>produit <b>qui a déjà servi</b> → <b>Retirer du catalogue</b> : il disparaît de la caisse et des listes d'achat, mais ses ventes, mouvements, tickets et rapports passés restent justes. Il apparaît « Archivé » dans la liste ; pour le remettre en vente : <b>Modifier</b> → cocher <b>Produit actif</b>.</li>
   <li>produit <b>archivé</b> → la corbeille devient <b>Supprimer définitivement</b> : tapez le <b>nom du produit</b> pour confirmer. Sa fiche, son stock, ses mouvements et ses transferts sont effacés pour de bon, dans toutes les boutiques (un transfert qui ne contenait que lui disparaît). Ses <b>ventes passées restent</b> : tickets, chiffre d'affaires et rapports gardent le nom du produit et les montants ; une ligne de vente d'un produit effacé ne peut plus faire l'objet d'un retour. Inscrit au journal d'audit (« PURGE »).</li>
 </ul>
-<p>Pour retirer un produit de la caisse sans passer par Supprimer, on peut aussi décocher <b>Produit actif</b> dans sa fiche. Les <b>catégories et fournisseurs</b> se gèrent dans <b>Administration → Catégories &amp; fournisseurs</b> : par défaut le Super Admin seul les crée, les modifie et les supprime ; il peut accorder ce droit à une personne (<b>Droits individuels</b>, case « Catégories et fournisseurs : créer, modifier, supprimer »). Une catégorie ou un fournisseur encore utilisé par des produits ne se supprime pas.</p>
+<p>Pour retirer un produit de la caisse sans passer par Supprimer, on peut aussi décocher <b>Produit actif</b> dans sa fiche. Les <b>catégories et fournisseurs</b> (et les distributeurs) se gèrent dans <b>Administration → Catégories &amp; fournisseurs</b> : par défaut le Super Admin seul les crée, les modifie et les supprime ; il peut accorder ce droit à une personne (<b>Droits individuels</b>, case « Catégories, fournisseurs et distributeurs : créer, modifier, supprimer »). Une catégorie ou un fournisseur encore utilisé par des produits ne se supprime pas.</p>
 
 <!-- ===================================================== 6 -->
 <span class="chapter-no">Chapitre 6</span>
 <h1 class="chapter">Gérer les stocks</h1>
-<p class="lead"><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Le stock ne bouge jamais « à la main » : chaque variation passe par une vente, une entrée, un ajustement ou un transfert, et laisse une trace.</p>
+<p class="lead"><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Le stock ne bouge jamais « à la main » : chaque variation passe par une vente, une livraison, un ajustement, un transfert ou une opération de distributeur, et laisse une trace.</p>
 
 <figure><img src="img/13-stocks.jpg" alt="Stocks" /><figcaption>Figure 6.1 — Les chiffres du stock : valeur, unités, stocks faibles et ruptures.</figcaption></figure>
 <ul>
@@ -488,16 +509,20 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
 </ul>
 
 <h2>Réceptionner une livraison (entrée de stock)</h2>
+<p><span class="pill">Gestionnaire Stock</span> <span class="pill">Super Admin</span> <b>Toutes les livraisons des fournisseurs arrivent au magasin central</b>. Les boutiques reçoivent ensuite leur marchandise par un <b>transfert</b> depuis le magasin (chapitre 7).</p>
 <div class="two">
-  <figure><img src="img/14-entree-stock.jpg" alt="Entrée de stock" /><figcaption>Figure 6.2 — Entrée de stock.</figcaption></figure>
+  <figure><img src="img/14-entree-stock.jpg" alt="Entrée de stock" /><figcaption>Figure 6.2 — Entrée de stock : le lieu de réception est le magasin central.</figcaption></figure>
   <div>
     <ol class="steps">
-      <li><b>Produits</b> → <b>Entrée de stock</b> (en haut, ou l'icône sur la ligne du produit : il est alors déjà choisi).</li>
-      <li>Choisissez la boutique, le produit et la <b>quantité reçue</b>.</li>
+      <li><b>Magasin</b> → onglet <b>Stock</b> → <b>Réceptionner une livraison</b>, ou <b>Produits</b> → <b>Entrée de stock</b> (ou l'icône sur la ligne du produit : il est alors déjà choisi).</li>
+      <li>Le <b>Lieu de réception</b> propose le magasin central. Choisissez le produit et la <b>quantité reçue</b>.</li>
       <li>Saisissez le <b>numéro de lot</b> (obligatoire) et la <b>date de péremption</b>, indispensable pour les soins et le maquillage.</li>
       <li>Indiquez la référence du bon de réception du fournisseur, puis <b>Enregistrer l'entrée</b>.</li>
     </ol>
   </div>
+</div>
+<div class="box warn"><span class="t">Pas de livraison en boutique</span>
+Une entrée de stock dans une boutique est refusée : « Les livraisons se réceptionnent au magasin central. ». Si un fournisseur livre directement une boutique, le Gestionnaire Stock enregistre la livraison au magasin, puis un transfert du magasin vers la boutique, que le responsable réceptionne après comptage. Sans magasin central actif, l'application demande : « Créez d'abord le magasin central (Administration → Boutiques). ».
 </div>
 
 <h2>Déclarer une casse, un vol, un testeur (ajustement)</h2>
@@ -536,32 +561,60 @@ N'appelez jamais un client qui n'est pas dans la liste parce qu'il n'a pas donn�
 <p>Une correction compte <b>le jour où elle est faite</b> : les bilans des jours passés ne changent pas, et le bilan du jour affiche une ligne à part, « Corrections de stock : N (+X / −Y unités) », qui ne se mélange pas aux arrivages. Le droit <b>« Stock : corriger les entrées et transferts »</b> est réservé au Super Admin par défaut ; il peut l'accorder à une personne de confiance (Rôles et droits), qui ne corrige alors que dans ses boutiques.</p>
 
 <div class="box exercise"><span class="t">Exercice 3 — Réception et perte (15 min)</span>
-Connecté en Gestionnaire Stock : réceptionnez 24 flacons d'un parfum avec un numéro de lot et une date de péremption. Déclarez ensuite 1 flacon cassé. Retrouvez les deux opérations dans <b>Mouvements</b>.
+Connecté en Gestionnaire Stock : au magasin central, réceptionnez 24 flacons d'un parfum avec un numéro de lot et une date de péremption. Déclarez ensuite 1 flacon cassé au magasin. Retrouvez les deux opérations dans <b>Magasin → Mouvements</b>.
 </div>
 
 <!-- ===================================================== 7 -->
 <span class="chapter-no">Chapitre 7</span>
-<h1 class="chapter">Transferts entre boutiques</h1>
-<p class="lead"><span class="pill">Gestionnaire Stock</span> <span class="pill">Admins</span> expédient — <span class="pill">Responsable de la boutique destinataire</span> réceptionne.</p>
+<h1 class="chapter">Magasin central, transferts et distributeurs</h1>
+<p class="lead"><span class="pill">Gestionnaire Stock</span> <span class="pill">Super Admin</span> gèrent le magasin et les distributeurs — <span class="pill">Admins</span> expédient — <span class="pill">Responsable de la boutique destinataire</span> réceptionne.</p>
 
-<figure><img src="img/16-transferts.jpg" alt="Transferts" /><figcaption>Figure 7.1 — Liste des transferts : en transit, reçus, annulés.</figcaption></figure>
+<h2>Le magasin central</h2>
+<p>Le <b>magasin central</b> est la réserve du réseau. Il reçoit <b>toutes</b> les livraisons des fournisseurs et approvisionne les boutiques par des transferts. Il ne vend jamais : il n'apparaît ni dans la caisse, ni dans les déclarations de fin de journée, ni dans le chiffre d'affaires des boutiques.</p>
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:30%">Étape</th><th>Où dans l'application</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Le fournisseur livre</td><td>Livraison réceptionnée <b>au magasin central</b>, avec lot et péremption (chapitre 6).</td></tr>
+    <tr><td>2</td><td>Le magasin approvisionne une boutique</td><td><b>Expédier vers une boutique</b>, puis le responsable <b>réceptionne</b> après comptage (plus bas).</td></tr>
+    <tr><td>3</td><td>La boutique vend</td><td>Caisse (chapitre 3).</td></tr>
+    <tr><td>ou</td><td>Le magasin confie la marchandise à un distributeur</td><td><b>Magasin → Distributeurs</b> (plus bas, « Les distributeurs en dépôt-vente »).</td></tr>
+  </tbody>
+</table>
 
-<h2>Le principe en deux étapes</h2>
+<h3>L'écran Magasin</h3>
+<p>Menu <b>Stock → Magasin</b>. Il n'apparaît que pour les personnes dont le périmètre comprend le magasin central (Super Admin et Gestionnaire Stock par défaut). S'il existe plusieurs magasins, un sélecteur en haut à droite permet de choisir.</p>
+<figure class="md"><img src="img/30-magasin-stock.jpg" alt="Écran Magasin, onglet Stock" /><figcaption>Figure 7.1 — L'écran Magasin, onglet Stock : valeur du stock, ruptures, stocks faibles et boutons d'action.</figcaption></figure>
+<table>
+  <thead><tr><th style="width:22%">Onglet</th><th>Ce qu'on y trouve</th></tr></thead>
+  <tbody>
+    <tr><td><b>Stock</b></td><td>La valeur du stock du magasin au prix d'achat, le nombre de ruptures et de stocks faibles, puis chaque produit avec sa quantité, son seuil et sa valeur. Boutons <b>Réceptionner une livraison</b> et <b>Expédier vers une boutique</b> ; sur chaque ligne, les icônes <b>Réceptionner</b> et <b>Ajuster</b> (casse, péremption, correction d'inventaire).</td></tr>
+    <tr><td><b>Mouvements</b></td><td>Le journal des mouvements du magasin seulement : livraisons, ajustements, transferts, et les sorties et retours des distributeurs (<b>Sortie distributeur</b>, <b>Retour distributeur</b>).</td></tr>
+    <tr><td><b>Transferts</b></td><td>Les transferts au départ ou à l'arrivée du magasin, avec le bouton <b>Expédier vers une boutique</b>.</td></tr>
+    <tr><td><b>Distributeurs</b></td><td>Les distributeurs en dépôt-vente et leur fiche (plus bas).</td></tr>
+  </tbody>
+</table>
+<div class="box info"><span class="t">Un magasin fermé</span>
+Si le Super Admin décoche <b>Boutique active</b> sur le magasin, l'écran affiche « Ce magasin est fermé : il ne reçoit plus de livraisons. ». Les distributeurs peuvent toujours rendre leurs invendus et faire leurs versements.
+</div>
+
+<figure><img src="img/16-transferts.jpg" alt="Transferts" /><figcaption>Figure 7.2 — Liste des transferts : en transit, reçus, annulés.</figcaption></figure>
+
+<h2>Les transferts : le principe en deux étapes</h2>
 <table>
   <thead><tr><th style="width:22%">Étape</th><th>Qui</th><th>Effet sur le stock</th></tr></thead>
   <tbody>
-    <tr><td><b>1. Expédition</b></td><td>Gestionnaire Stock ou Admin, côté boutique de départ</td><td>Aucun mouvement encore : les quantités sont <b>réservées</b> et ne peuvent pas partir dans un autre transfert. Statut <span class="pill r">En transit</span>.</td></tr>
-    <tr><td><b>2. Réception</b></td><td>Responsable de la boutique d'arrivée (ou Gestionnaire Stock, Admin)</td><td>Le stock est <b>retiré</b> de la boutique de départ et <b>ajouté</b> à la boutique d'arrivée, en une seule opération. Statut <span class="pill r">Reçu</span>.</td></tr>
+    <tr><td><b>1. Expédition</b></td><td>Gestionnaire Stock ou Admin, côté magasin ou boutique de départ</td><td>Aucun mouvement encore : les quantités sont <b>réservées</b> et ne peuvent pas partir dans un autre transfert. Statut <span class="pill r">En transit</span>.</td></tr>
+    <tr><td><b>2. Réception</b></td><td>Responsable de la boutique d'arrivée (ou Gestionnaire Stock, Admin)</td><td>Le stock est <b>retiré</b> du lieu de départ et <b>ajouté</b> à la boutique d'arrivée, en une seule opération. Statut <span class="pill r">Reçu</span>.</td></tr>
   </tbody>
 </table>
 
 <h2>Expédier</h2>
 <div class="two">
-  <figure><img src="img/17-transfert-nouveau.jpg" alt="Nouveau transfert" /><figcaption>Figure 7.2 — Nouveau transfert.</figcaption></figure>
+  <figure><img src="img/31-magasin-expedier.jpg" alt="Nouveau transfert depuis le magasin central" /><figcaption>Figure 7.3 — Nouveau transfert, au départ du magasin central.</figcaption></figure>
   <div>
     <ol class="steps">
-      <li><b>Nouveau transfert</b>.</li>
-      <li>Choisissez la boutique <b>source</b> et la boutique <b>destination</b>.</li>
+      <li>Depuis le magasin : <b>Magasin</b> → <b>Expédier vers une boutique</b> (onglet Stock ou Transferts) ; la source est déjà le magasin central. Entre deux boutiques : <b>Transferts</b> → <b>Nouveau transfert</b>.</li>
+      <li>Vérifiez la <b>source</b> et choisissez la boutique <b>destination</b>.</li>
       <li>Ajoutez les articles : la liste affiche le stock disponible ; une quantité trop élevée est signalée en rouge.</li>
       <li>Ajoutez une note (motif, transporteur), puis <b>Expédier</b>. La boutique destinataire reçoit une notification.</li>
     </ol>
@@ -570,7 +623,7 @@ Connecté en Gestionnaire Stock : réceptionnez 24 flacons d'un parfum avec un n
 
 <h2>Réceptionner</h2>
 <div class="two">
-  <figure><img src="img/18-transfert-reception.jpg" alt="Réception d'un transfert" /><figcaption>Figure 7.3 — Détail d'un transfert en transit.</figcaption></figure>
+  <figure><img src="img/18-transfert-reception.jpg" alt="Réception d'un transfert" /><figcaption>Figure 7.4 — Détail d'un transfert en transit.</figcaption></figure>
   <div>
     <ol class="steps">
       <li>À l'arrivée du colis, ouvrez le transfert (statut <b>En transit</b>).</li>
@@ -582,7 +635,65 @@ Connecté en Gestionnaire Stock : réceptionnez 24 flacons d'un parfum avec un n
 </div>
 
 <div class="box exercise"><span class="t">Exercice 4 — Un transfert complet (15 min)</span>
-En binôme. Le Gestionnaire Stock expédie 5 sérums de la boutique Agbalépédo vers la boutique Cacaveli. Le Responsable de Cacaveli (<code>resp.cacaveli@mmcg.tg</code>) voit la notification, ouvre le transfert et valide la réception. Vérifiez ensuite le stock des deux boutiques.
+En binôme. Le Gestionnaire Stock expédie 5 sérums du magasin central vers la boutique Cacaveli. Le Responsable de Cacaveli (<code>resp.cacaveli@mmcg.tg</code>) voit la notification, ouvre le transfert et valide la réception. Vérifiez ensuite le stock du magasin et celui de Cacaveli.
+</div>
+
+
+<h2>Les distributeurs en dépôt-vente</h2>
+<p>Un <b>distributeur</b> est un partenaire qui revend nos produits. Le magasin lui <b>confie</b> de la marchandise ; il la vend à ses propres clients, puis vient rapporter l'argent. Ce qu'il n'a pas vendu, il peut le <b>rendre</b>. L'application suit pour chaque distributeur ce qu'il a <b>en main</b> et ce qu'il <b>doit</b>.</p>
+<p><span class="pill">Gestionnaire Stock</span> <span class="pill">Super Admin</span> <b>Magasin → onglet Distributeurs</b>. Les fiches des distributeurs (nom, contact, remise) sont créées par le Super Admin (chapitre 10, « Les distributeurs »).</p>
+<figure class="md"><img src="img/32-distributeurs.jpg" alt="Liste des distributeurs" /><figcaption>Figure 7.5 — Les distributeurs : remise, unités en main, valeur au prix net et solde.</figcaption></figure>
+
+<h3>Le prix net et le solde</h3>
+<ul>
+  <li><b>Prix net</b> = prix de vente du catalogue moins la <b>remise</b> du distributeur. Exemple : une crème à 8 500 XOF, remise 15 % : 8 500 − 15 % = <b>7 225 XOF</b> l'unité. Ce prix est <b>fixé le jour où la marchandise est confiée</b> : un changement de prix ou de remise ne touche pas ce qu'il a déjà en main.</li>
+  <li>Si le distributeur a déjà ce produit à un autre prix, l'application calcule le <b>prix moyen</b> des unités en main.</li>
+  <li><b>Solde</b> = ventes déclarées − argent versé. Il s'affiche <span class="pill r">doit 5 000 XOF</span> (en rouge), <b>avance</b> (il a versé plus que ses ventes déclarées) ou <b>Soldé</b>. Confier ou reprendre de la marchandise ne change pas le solde : seuls les versements le changent.</li>
+</ul>
+
+<h3>La fiche du distributeur</h3>
+<figure class="md"><img src="img/33-distributeur-fiche.jpg" alt="Fiche d'un distributeur" /><figcaption>Figure 7.6 — Fiche d'un distributeur : solde, marchandise en main, boutons, historique.</figcaption></figure>
+<p>Cliquez sur une ligne de la liste. La fiche montre le <b>Solde</b>, la <b>Marchandise en main</b> (unités et valeur au prix net), sa valeur <b>Au prix d'achat</b>, puis le tableau <b>En main</b> (produit, quantité, prix net, valeur) et l'<b>Historique</b> de toutes les opérations, chacune avec son numéro <code>DST-…</code>, sa date, son auteur et l'icône pour réimprimer son reçu.</p>
+
+<h3>Confier de la marchandise</h3>
+<div class="two">
+  <figure><img src="img/34-distributeur-confier.jpg" alt="Confier de la marchandise" /><figcaption>Figure 7.7 — Confier : le prix net s'affiche sous chaque produit.</figcaption></figure>
+  <div>
+    <ol class="steps">
+      <li>Dans la fiche : <b>Confier de la marchandise</b>.</li>
+      <li>Choisissez le produit : la liste indique le stock disponible au magasin. Saisissez la quantité ; le calcul du prix net s'affiche dessous. <b>Ajouter une ligne</b> pour un autre produit.</li>
+      <li>Ajoutez une <b>Note</b> si besoin (transporteur), puis <b>Enregistrer</b>.</li>
+      <li>La fenêtre « DST-… enregistré » propose <b>Imprimer le reçu</b> : remettez le reçu signé au distributeur.</li>
+    </ol>
+  </div>
+</div>
+<p>La marchandise sort aussitôt du stock du magasin. Le stock réservé par un transfert en route n'est pas disponible.</p>
+
+<h3>Reprendre les invendus</h3>
+<p><b>Retour d’invendus</b> : la fenêtre liste ce que le distributeur a en main ; indiquez la quantité rendue de chaque produit, puis <b>Enregistrer</b> et imprimez le reçu. Les produits reviennent au magasin central. On ne peut pas reprendre plus que ce qu'il a : « Le distributeur n'a que 6 unité(s) de « Sérum Éclat Vitamine C ». ».</p>
+
+<h3>Enregistrer un versement</h3>
+<div class="two">
+  <figure><img src="img/35-distributeur-versement.jpg" alt="Versement d'un distributeur" /><figcaption>Figure 7.8 — Versement : produits vendus, montant versé, solde après le versement.</figcaption></figure>
+  <div>
+    <ol class="steps">
+      <li><b>Versement</b>. Dans la colonne <b>Vendu</b>, saisissez ce que le distributeur déclare avoir vendu ; les <b>Ventes déclarées</b> se calculent au prix net.</li>
+      <li>Saisissez le <b>Montant versé (FCFA)</b> et le <b>Mode de paiement</b> : <b>Espèces</b> ou <b>Mobile Money</b>, avec l'opérateur.</li>
+      <li>Vérifiez la ligne « Solde actuel → après ce versement », ajoutez une note si besoin, puis <b>Enregistrer</b> et imprimez le reçu.</li>
+    </ol>
+  </div>
+</div>
+<p>On peut déclarer des ventes sans argent (il paiera plus tard), ou verser de l'argent sans déclarer de ventes (il rembourse ce qu'il doit). Un versement vide est refusé : « Indiquez les produits vendus ou le montant versé. ». Un montant négatif aussi.</p>
+<div class="box info"><span class="t">À part du chiffre d'affaires des boutiques</span>
+L'argent des distributeurs n'entre pas dans les ventes des boutiques ni dans les déclarations de caisse. Il a sa propre rubrique <b>Distributeurs</b> dans le bilan du jour (chapitre 9).
+</div>
+
+<h3>Annuler une opération</h3>
+<p><span class="pill">Super Admin</span> Une opération saisie par erreur s'annule depuis l'historique de la fiche : icône <b>Annuler cette opération</b>, puis confirmer. Seule la <b>dernière opération</b> encore valable peut être annulée : pour revenir plus loin, on annule les opérations une par une, de la plus récente à la plus ancienne. Le stock, la marchandise en main et le solde reviennent à l'état d'avant, et le reçu réimprimé porte la mention <b>ANNULÉ</b>.</p>
+<p>L'annulation d'un retour est refusée si le magasin a déjà expédié ces produits vers une boutique : « Stock disponible insuffisant pour « … » ».</p>
+
+<div class="box exercise"><span class="t">Exercice 5 — Un dépôt-vente (15 min)</span>
+Connecté en Gestionnaire Stock : <b>Magasin → Distributeurs → Distribution Kara</b>. Confiez 6 Crèmes Hydratantes Karité et imprimez le reçu. Enregistrez ensuite un versement : 3 Sérums Éclat vendus, 39 525 XOF versés en espèces. Vérifiez le solde, la marchandise en main et le stock du magasin.
 </div>
 
 <!-- ===================================================== 8 -->
@@ -643,7 +754,7 @@ Si un retour est fait après l'envoi de la déclaration du jour, le montant thé
   </div>
 </div>
 
-<div class="box exercise"><span class="t">Exercice 5 — Clôture d'une journée (15 min)</span>
+<div class="box exercise"><span class="t">Exercice 6 — Clôture d'une journée (15 min)</span>
 Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense de transport de 3 000 XOF et un montant compté inférieur de 10 000 XOF au montant attendu. Observez l'alerte d'écart, ajoutez une explication et envoyez. Le formateur (Admin) la rejette avec un motif ; corrigez et renvoyez-la.
 </div>
 
@@ -659,7 +770,7 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
     <tr><td><b>Super Admin, Admin Boutique, Chef de Pôle</b></td><td>Chiffre d'affaires TTC, marge brute, valeur du stock et nombre de ventes sur 7, 30 ou 60 jours, comparés à la période précédente ; courbe des ventes ; modes de paiement ; top 10 des produits ; palmarès des boutiques ; ventes récentes ; alertes de réapprovisionnement.</td></tr>
     <tr><td><b>Responsable Boutique</b></td><td>Chiffre d'affaires et tickets du jour comparés à la veille, panier moyen, marge, ventes des 14 derniers jours, affluence par heure, ventes de l'équipe, alertes de stock.</td></tr>
     <tr><td><b>Caissier</b></td><td>Ses ventes du jour, son nombre de tickets, son panier moyen, ses encaissements par mode de paiement.</td></tr>
-    <tr><td><b>Gestionnaire Stock</b></td><td>Valeur du stock, ruptures, stocks faibles, transferts en transit, alertes.</td></tr>
+    <tr><td><b>Gestionnaire Stock</b></td><td>Valeur du stock, ruptures, stocks faibles, transferts en transit, alertes. Le stock du magasin central se suit dans <b>Stock → Magasin</b>.</td></tr>
   </tbody>
 </table>
 <p>Quand il y a eu des retours, une carte <b>Retours</b> s'ajoute (« Retours du jour » pour le responsable, « Retours des N derniers jours » pour les administrateurs et le Chef de Pôle) : nombre et montant rendu, <b>Pertes (non revendable)</b>, <b>CA net des retours</b> et <b>Marge nette des retours (HT)</b>. Le chiffre d'affaires et la marge brute affichés au-dessus restent ceux des ventes.</p>
@@ -675,9 +786,13 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
     <tr><td>Par boutique</td><td>Ventes, articles et ruptures de chaque boutique, et état de sa déclaration de caisse (non saisie, envoyée, validée, écart).</td></tr>
     <tr><td>Meilleures ventes, vendeurs</td><td>Les 5 produits et les 3 vendeurs qui ont le plus vendu.</td></tr>
     <tr><td>À réapprovisionner</td><td>Produits qui seront épuisés dans moins de 7 jours au rythme des 30 derniers jours, avec la quantité conseillée pour tenir 14 jours.</td></tr>
-    <tr><td>Stock</td><td>Ruptures, stocks faibles, valeur du stock, arrivages, transferts reçus ou en transit, sorties par ajustement (casse, vol, péremption…) et, s'il y en a eu, <b>corrections de stock</b> du jour (nombre, unités ajoutées et retirées ; pas sur WhatsApp).</td></tr>
+    <tr><td>Stock</td><td>Stock <b>des boutiques</b> : ruptures, stocks faibles, valeur du stock, transferts reçus ou en transit, sorties par ajustement (casse, vol, péremption…) et, s'il y en a eu, <b>correction de stock</b> du jour (nombre, unités ajoutées et retirées ; pas sur WhatsApp).</td></tr>
+    <tr><td>Magasin central</td><td>Valeur du stock du magasin (prix d'achat HT), <b>livraisons du jour</b> (unités et nombre de réceptions), ruptures et stocks faibles du magasin. Le bouton <b>Ouvrir le magasin</b> mène à l'écran Magasin.</td></tr>
+    <tr><td>Distributeurs</td><td>Affichée pour les personnes qui ont le droit <b>Distributeurs : consulter</b> : argent <b>versé aujourd'hui</b> (nombre de versements, espèces et Mobile Money), qui l'a encaissé, <b>ventes déclarées du jour</b>, <b>reste dû</b> par l'ensemble des distributeurs et valeur de la marchandise qu'ils ont en main.</td></tr>
   </tbody>
 </table>
+<figure><img src="img/37-bilan-magasin-distributeurs.jpg" alt="Bilan du jour : magasin central et distributeurs" /><figcaption>Figure 9.1 — Bilan du jour : les rubriques Magasin central et Distributeurs, à part des boutiques.</figcaption></figure>
+<p>Le magasin central et les distributeurs restent <b>à part</b> : les ventes, la marge et le stock « par boutique » ne comptent que les boutiques. L'email et le fichier Excel du bilan ont les mêmes lignes Magasin central et Distributeurs ; le résumé WhatsApp ne les reprend pas.</p>
 <p>Un retour compte <b>le jour où il est fait</b>, pas le jour de la vente : une vente de lundi rendue mercredi reste dans les ventes de lundi, et le remboursement apparaît dans les retours de mercredi. Les bilans des jours passés ne changent donc jamais. Le chiffre d'affaires et la marge brute du bilan restent ceux des ventes ; les lignes « nettes des retours » donnent les chiffres après remboursement. La marge nette retire la part rendue de chaque produit (hors taxes) ; pour un produit remis en vente, le coût d'achat revient avec lui en stock, alors qu'un produit non revendable reste une perte.</p>
 <div class="box tip"><span class="t">Utiliser le bilan</span>
 Commencez par « À réapprovisionner » pour passer les commandes fournisseurs, puis comparez les boutiques et les vendeurs : un écart durable signale un problème d'assortiment, d'emplacement ou de formation.
@@ -710,11 +825,11 @@ Commencez par « À réapprovisionner » pour passer les commandes fournisseurs,
 Si <b>Paramètres → WhatsApp</b> affiche <b>Non configuré</b>, le serveur n'est pas encore relié à WhatsApp. C'est une opération technique, faite une seule fois (étape 15 du guide de mise en ligne sur LWS). En attendant, le bilan arrive toujours par email et dans les notifications.
 </div>
 <div class="box warn"><span class="t">Bon à savoir</span>
-Une panne de WhatsApp ne bloque <b>jamais</b> la caisse : la vente est enregistrée, seul le message est perdu. Le bilan du soir reste toujours disponible dans <b>Pilotage → Bilan du jour</b>. Ces messages ne concernent que l'équipe : l'application n'envoie <b>aucun</b> message WhatsApp aux clients.
+Une panne de WhatsApp ne bloque <b>jamais</b> la caisse : la vente est enregistrée, seul le message est perdu. Le bilan du soir reste toujours disponible dans <b>Pilotage → Bilan du jour</b>. Ces messages ne concernent que l'équipe : l'application n'envoie <b>jamais d'elle-même</b> de message WhatsApp aux clients (pour la relance, c'est le vendeur qui envoie le message préparé, chapitre 4).
 </div>
 
 <h2>Le centre de reporting</h2>
-<figure><img src="img/24-rapports.jpg" alt="Rapports" /><figcaption>Figure 9.1 — Centre de reporting.</figcaption></figure>
+<figure><img src="img/24-rapports.jpg" alt="Rapports" /><figcaption>Figure 9.2 — Centre de reporting.</figcaption></figure>
 <ol class="steps">
   <li>Choisissez la période : <b>7 j</b>, <b>30 j</b>, <b>90 j</b>, ou des dates précises.</li>
   <li>Choisissez l'onglet : <b>Ventes</b> (par jour, catégorie, boutique ; les retours de la période sont présentés à part), <b>Stock</b> (valeur, rotation, jours de couverture), <b>Marges</b> (produits les plus rentables), <b>Employés</b> (performance par caissier).</li>
@@ -727,15 +842,19 @@ Dans l'onglet Stock, la <b>couverture</b> estime en combien de jours le stock ac
 <!-- ===================================================== 10 -->
 <span class="chapter-no">Chapitre 10</span>
 <h1 class="chapter">Administration</h1>
-<p class="lead"><span class="pill">Super Admin uniquement</span> Gestion des boutiques, des comptes et des rôles.</p>
+<p class="lead"><span class="pill">Super Admin uniquement</span> Gestion des boutiques et du magasin, des comptes, des rôles et des distributeurs.</p>
 
 <h2>Les boutiques</h2>
-<figure><img src="img/25-boutiques.jpg" alt="Boutiques" /><figcaption>Figure 10.1 — Réseau de boutiques.</figcaption></figure>
+<figure><img src="img/25-boutiques.jpg" alt="Boutiques" /><figcaption>Figure 10.1 — Réseau de boutiques : le magasin central porte le badge « Magasin ».</figcaption></figure>
 <ul>
+  <li><b>Type</b> : <b>Boutique</b> (elle vend) ou <b>Magasin</b> (il reçoit les livraisons et ne vend pas). Le <b>Magasin central</b> (code <code>MAG</code>) est créé à l'installation de la version 1.1 ; il porte le badge <span class="pill">Magasin</span>.</li>
   <li><b>Nouvelle boutique</b> : nom, <b>code unique</b> (ex. <code>BTQ-AGB</code>, utilisé dans les numéros de ticket), adresse, téléphone, email, région, responsable.</li>
   <li><b>Modifier</b> : mettre à jour la fiche, ou décocher <b>Boutique active</b> pour la fermer temporairement.</li>
-  <li><b>Supprimer</b> : la boutique disparaît des listes et de la caisse ; ses ventes et mouvements restent dans l'historique et les rapports. La suppression est refusée tant que des <b>transferts sont en transit</b> avec elle ou que des <b>utilisateurs</b> y sont rattachés : réaffectez-les d'abord.</li>
+  <li><b>Supprimer</b> : la boutique disparaît des listes et de la caisse ; ses ventes et mouvements restent dans l'historique et les rapports. La suppression est refusée tant que des <b>transferts sont en transit</b> avec elle ou que des <b>utilisateurs</b> y sont rattachés : réaffectez-les d'abord. Un magasin ne peut être ni supprimé ni changé en boutique tant que des distributeurs y ont de la marchandise ou un solde : « Des distributeurs ont encore de la marchandise ou un solde sur ce magasin : faites les retours et versements d'abord. ».</li>
 </ul>
+<div class="box warn"><span class="t">Qui réceptionne les livraisons ?</span>
+Seules les personnes dont le périmètre comprend le magasin central peuvent réceptionner une livraison : le Super Admin et le Gestionnaire Stock (tout le réseau). Un Admin Boutique ou un Responsable rattaché à ses seules boutiques ne voit pas le menu Magasin. Pour qu'une autre personne reçoive les livraisons, ajoutez le magasin central à ses boutiques dans sa fiche (Utilisateurs).
+</div>
 
 <h2>Les utilisateurs et leurs rôles</h2>
 <figure><img src="img/26-utilisateurs.jpg" alt="Utilisateurs" /><figcaption>Figure 10.2 — Utilisateurs : rôle, affectation, dernière connexion, statut.</figcaption></figure>
@@ -800,13 +919,27 @@ Le Super Admin a toujours tous les droits. Seul <b>Rôles et droits</b> lui rest
     <tr><td><b>Remises et modes de paiement</b></td><td><b>Validation superviseur au-delà de</b> : le pourcentage à partir duquel un responsable doit autoriser la remise (15 % à l'origine). <b>Remise maximale</b> : la remise que personne ne peut dépasser, Super Admin compris (100 % = pas de plafond). Le seuil ne peut pas dépasser la remise maximale. Les cases <b>Espèces</b> et <b>Carte bancaire</b> retirent un mode de tout le réseau. Bouton <b>Enregistrer les remises et modes</b>.</td></tr>
     <tr><td><b>Informations saisies à la caisse et fidélité</b></td><td>Pour <b>Téléphone du client</b>, <b>Nom du client</b> et <b>Référence Mobile Money</b>, choisissez <b>Masqué</b> (pas demandé), <b>Facultatif</b> ou <b>Obligatoire</b> (la vente est refusée sans lui) ; à l'origine, les trois sont facultatifs. Le nom n'est demandé que pour un nouveau client, la référence que pour un paiement Mobile Money. Section <b>Fidélité</b> : la case <b>Programme de fidélité actif</b> et les règles des points (tableau ci-dessous). Bouton <b>Enregistrer les informations et la fidélité</b>.</td></tr>
     <tr><td><b>Opérateurs Mobile Money</b></td><td><b>Ajouter un opérateur</b> : un nom (ex. Flooz) et une couleur de bouton ; son code est tiré du nom et ne change plus. Les flèches fixent l'ordre en caisse, le crayon renomme ou change la couleur, <b>Archiver</b> retire l'opérateur de la caisse. Un opérateur n'est jamais supprimé : les anciennes ventes gardent son nom. Les archivés (Wave, Orange Money, MTN MoMo à l'origine) se <b>réactivent</b> d'un clic ; si vous tapez le nom d'un opérateur archivé, l'application propose de le réactiver.</td></tr>
-    <tr><td><b>Relance des clients</b></td><td><b>Délai avant relance (jours)</b> : un client qui a acheté au moins 2 fois et n'a rien acheté depuis ce délai apparaît dans l'onglet <b>À rappeler</b> de la page Clients. 60 jours à l'origine, entre 15 et 365. Bouton <b>Enregistrer le délai</b>. En dehors de ces bornes : « Délai avant relance : entre 15 et 365 jours ».</td></tr>
+    <tr><td><b>Relance des clients</b></td><td><b>Délai avant relance (jours)</b> : un client qui a acheté au moins 2 fois et n'a rien acheté depuis ce délai apparaît dans l'onglet <b>À rappeler</b> de la page Clients. 60 jours à l'origine, entre 15 et 365 ; en dehors : « Délai avant relance : entre 15 et 365 jours ». <b>Message de relance</b> : le texte que les boutons WhatsApp, SMS et Copier le message préparent (figure 10.4). Bouton <b>Enregistrer</b>.</td></tr>
     <tr><td><b>Par boutique</b></td><td>Une ligne par boutique, une case par mode. Décochez pour retirer un mode à une seule boutique (ex. pas de carte à Agbalépédo faute de terminal). La pastille indique combien de modes sont retirés.</td></tr>
   </tbody>
 </table>
 <div class="box info"><span class="t">Toujours un moyen de payer</span>
 Chaque boutique, y compris une boutique fermée (marquée « fermée »), garde au moins un mode de paiement : la dernière case d'une boutique ne se décoche pas, et un réglage qui laisserait une boutique sans mode est refusé avec son nom.
 </div>
+<h3>Le message de relance</h3>
+<figure><img src="img/36-relance-message.jpg" alt="Message de relance" /><figcaption>Figure 10.4 — Carte Relance des clients : délai et message, avec ses variables.</figcaption></figure>
+<p>Écrivez le message comme vous le diriez au client, entre 10 et 500 caractères (le compteur est sous le champ ; en dehors : « Le message de relance doit faire entre 10 et 500 caractères. »). Quatre <b>variables</b> sont remplacées pour chaque client :</p>
+<table>
+  <thead><tr><th style="width:24%">Variable</th><th>Remplacée par</th></tr></thead>
+  <tbody>
+    <tr><td><code>{nom}</code></td><td>le nom du client</td></tr>
+    <tr><td><code>{jours}</code></td><td>le nombre de jours depuis son dernier achat</td></tr>
+    <tr><td><code>{boutique}</code></td><td>sa boutique : celle de son dernier achat</td></tr>
+    <tr><td><code>{points}</code></td><td>ses points de fidélité</td></tr>
+  </tbody>
+</table>
+<p>L'<b>Aperçu (cliente fictive)</b> montre le résultat avant d'enregistrer. <b>Rétablir le message par défaut</b> remet le texte d'origine : « Bonjour {nom}, cela fait {jours} jours que nous ne vous avons pas vu chez MM Cosmétiques {boutique}. Nos nouveautés vous attendent, et vos {points} points de fidélité aussi. À très bientôt ! ».</p>
+
 <h3>Les règles de cohérence des informations</h3>
 <ul>
   <li>Le nom ne peut être <b>Obligatoire</b> que si le téléphone l'est aussi.</li>
@@ -830,8 +963,17 @@ Chaque boutique, y compris une boutique fermée (marquée « fermée »), garde 
 Sur le site de formation, la fidélité est déjà active et six clients fictifs existent (Ama Koffi, Kodjo Amouzou, Essi Agbo, Mawuli Tetteh, un client sans nom et Dzifa Akakpo). Sur le site de production, le programme est inactif à l'installation.
 </div>
 
+<h2>Les distributeurs</h2>
+<p>Menu <b>Administration → Catégories &amp; fournisseurs</b>, carte <b>Distributeurs</b> (même droit que les catégories et fournisseurs : Super Admin par défaut).</p>
+<ul>
+  <li><b>Ajouter</b> : <b>Nom</b> (obligatoire), <b>Contact</b>, <b>Téléphone</b>, <b>Adresse</b> et <b>Remise accordée (%)</b>, entre 0 et 90 % (15 % proposé). En dehors : « La remise doit être comprise entre 0 et 90 %. ».</li>
+  <li><b>Modifier</b> (crayon) : une nouvelle remise vaut pour la marchandise confiée ensuite ; ce qu'il a déjà en main garde son prix.</li>
+  <li><b>Supprimer</b> (corbeille) : un distributeur sans opération est supprimé ; un distributeur qui a un historique est <b>archivé</b> (« Distributeur archivé : … ») : il ne reçoit plus de marchandise, mais ses opérations restent consultables (case <b>Afficher les archivés</b> de l'onglet Distributeurs). <b>Réactiver</b> le remet en service.</li>
+</ul>
+<p>La carte affiche aussi le solde de chaque distributeur. Les opérations elles-mêmes (confier, retours, versements) se font dans <b>Magasin → Distributeurs</b> (chapitre 7).</p>
+
 <h2>Le journal d'audit</h2>
-<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, utilisations de points au-delà du seuil, fiches clients (création, modification, ajustement de points, effacement des données), appels de relance, refus d'être appelé et levée de ce refus, retours de produits (ticket, montant rendu, points), validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
+<p>La rubrique <b>Journal d'audit</b> liste les actions sensibles avec leur auteur et leur date : créations et modifications de produits (dont les changements de prix), de boutiques et de comptes, ajustements de stock, remises au-delà du seuil, paramètres de la caisse, utilisations de points au-delà du seuil, fiches clients (création, modification, ajustement de points, effacement des données), appels de relance, refus d'être appelé et levée de ce refus, retours de produits (ticket, montant rendu, points), fiches et opérations des distributeurs (création, archivage, dépôts, retours, versements, annulations), validations et rejets de déclarations. Ce journal ne peut pas être modifié et s'exporte en PDF et en Excel.</p>
 
 <!-- ===================================================== 11 -->
 <span class="chapter-no">Chapitre 11</span>
@@ -867,7 +1009,7 @@ Rien ne peut être récupéré depuis l'application. <b>Faites d'abord une sauve
   <div class="card"><h4>1. Mon compte, mon nom</h4><p>Ne jamais partager son mot de passe ; se déconnecter en quittant le poste.</p></div>
   <div class="card"><h4>2. Tout passe par l'outil</h4><p>Pas de vente « hors caisse », pas de sortie de stock sans ajustement et motif.</p></div>
   <div class="card"><h4>3. Lots et péremptions</h4><p>Toujours saisis à la réception : ils protègent la boutique et les clients.</p></div>
-  <div class="card"><h4>4. Réception = comptage</h4><p>Valider un transfert seulement après avoir compté les articles reçus.</p></div>
+  <div class="card"><h4>4. Réception = comptage</h4><p>Livraisons au magasin central ; un transfert se valide seulement après avoir compté les articles reçus.</p></div>
   <div class="card"><h4>5. Clôture chaque soir</h4><p>Déclaration envoyée le jour même ; tout écart expliqué.</p></div>
   <div class="card"><h4>6. Alertes lues</h4><p>Traiter les ruptures et stocks faibles chaque matin.</p></div>
 </div>
@@ -877,6 +1019,10 @@ Rien ne peut être récupéré depuis l'application. <b>Faites d'abord une sauve
   <thead><tr><th style="width:36%">Question</th><th>Réponse</th></tr></thead>
   <tbody>
     <tr><td>Le produit scanné n'est pas trouvé.</td><td>Son code-barres n'est pas enregistré dans le catalogue. Cherchez-le par son nom et signalez le code à la personne chargée du catalogue (Super Admin, ou personne à qui il en a donné le droit) pour qu'elle complète la fiche.</td></tr>
+    <tr><td>« Les livraisons se réceptionnent au magasin central. »</td><td>Vous avez essayé d'enregistrer une livraison dans une boutique. Elle se réceptionne au magasin central (Gestionnaire Stock), puis part vers la boutique par un transfert (chapitres 6 et 7).</td></tr>
+    <tr><td>Le magasin central n'apparaît pas dans la caisse ni dans le sélecteur de boutique.</td><td>C'est normal : le magasin ne vend pas. Son stock se consulte dans <b>Stock → Magasin</b>.</td></tr>
+    <tr><td>Un distributeur rapporte de l'argent sans dire ce qu'il a vendu.</td><td>Enregistrez un <b>Versement</b> avec le montant seulement : son solde diminue. Les ventes se déclarent plus tard, dans un autre versement (chapitre 7).</td></tr>
+    <tr><td>Je me suis trompé dans une opération de distributeur.</td><td>Prévenez le Super Admin : il annule la dernière opération depuis la fiche du distributeur, puis vous la refaites correctement.</td></tr>
     <tr><td>Je ne peux pas ajouter un produit au panier.</td><td>Il est en rupture dans votre boutique, ou la quantité demandée dépasse le stock. Vérifiez le stock et, si besoin, demandez un transfert.</td></tr>
     <tr><td>Je me suis trompé dans une vente validée.</td><td>Une vente validée ne se modifie pas en caisse. Prévenez votre responsable, qui régularise.</td></tr>
     <tr><td>Un client rapporte un produit.</td><td>Ouvrez le ticket dans l'<b>Historique des ventes</b> → <b>Retour de produits</b> (chapitre 4). Sans le droit « Faire un retour », appelez votre responsable. Le remboursement se fait en espèces, quelle que soit la date de la vente.</td></tr>
@@ -911,6 +1057,10 @@ Rien ne peut être récupéré depuis l'application. <b>Faites d'abord une sauve
     <tr><td><b>Retour</b></td><td>Produits rendus par un client sur un ticket, remboursés en espèces ; numéroté <code>RT-…</code>. « Remis en vente » : le produit revient en stock ; « Non revendable » : il est compté en perte.</td></tr>
     <tr><td><b>Client à rappeler</b></td><td>Client qui a acheté au moins 2 fois, ne revient plus depuis le délai fixé (60 jours à l'origine) et a accepté d'être recontacté ; il est appelé par la boutique de son dernier achat.</td></tr>
     <tr><td><b>Points de fidélité</b></td><td>Points gagnés par un client à chaque achat et utilisables comme réduction ; règles fixées par le Super Admin.</td></tr>
+    <tr><td><b>Magasin central</b></td><td>Réserve du réseau : il reçoit toutes les livraisons et approvisionne les boutiques par transfert ; il ne vend pas.</td></tr>
+    <tr><td><b>Dépôt-vente</b></td><td>Marchandise confiée à un <b>distributeur</b>, qui la revend et rapporte l'argent ; ce qu'il ne vend pas revient au magasin.</td></tr>
+    <tr><td><b>Prix net</b></td><td>Prix de vente moins la remise du distributeur, fixé le jour où la marchandise lui est confiée.</td></tr>
+    <tr><td><b>Solde d'un distributeur</b></td><td>Ventes qu'il a déclarées moins l'argent qu'il a versé : « doit », « avance » ou « Soldé ».</td></tr>
     <tr><td><b>XOF</b></td><td>Code du franc CFA (BCEAO), devise utilisée dans l'application.</td></tr>
   </tbody>
 </table>
@@ -939,16 +1089,16 @@ Bandeau « Mode démo » visible : vous êtes en formation, ne saisissez jamais 
 <table>
   <thead><tr><th style="width:30%">Rôle</th><th>Email</th><th style="width:28%">Boutique</th></tr></thead>
   <tbody>
-    <tr><td>Super Admin</td><td><code>admin@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
+    <tr><td>Super Admin</td><td><code>admin@mmcg.tg</code></td><td>Tout le réseau, magasin central compris</td></tr>
     <tr><td>Admin Boutique</td><td><code>admin.boutique@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
     <tr><td>Responsable Boutique</td><td><code>resp.agbalepedo@mmcg.tg</code><br><code>resp.cacaveli@mmcg.tg</code></td><td>Agbalépédo<br>Cacaveli</td></tr>
     <tr><td>Chef de Pôle</td><td><code>pole@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
     <tr><td>Caissier</td><td><code>caisse.agbalepedo@mmcg.tg</code><br><code>caisse.cacaveli@mmcg.tg</code></td><td>Agbalépédo<br>Cacaveli</td></tr>
-    <tr><td>Gestionnaire Stock</td><td><code>stock@mmcg.tg</code></td><td>Les deux boutiques</td></tr>
+    <tr><td>Gestionnaire Stock</td><td><code>stock@mmcg.tg</code></td><td>Tout le réseau, magasin central compris</td></tr>
   </tbody>
 </table>
 <div class="box tip"><span class="t">Repartir de zéro</span>
-Les données de formation sont propres à chaque navigateur : chaque participant travaille sur sa propre copie, sans voir celle des autres. Pour les remettre à l'état initial : <b>Paramètres → Données de démonstration → Réinitialiser</b>.
+Les données de formation sont propres à chaque navigateur : chaque participant travaille sur sa propre copie, sans voir celle des autres. Elles comprennent le magasin central et deux distributeurs, <b>Distribution Kara</b> (remise 15 %, doit 5 000 XOF) et <b>Afi Commerce</b> (remise 20 %, soldé). Pour les remettre à l'état initial : <b>Paramètres → Données de démonstration → Réinitialiser</b>.
 </div>
 
 <h2>Pour aller plus loin</h2>
