@@ -50,6 +50,12 @@ final class DailySummaryExcel
                 ['Stocks faibles', (int) $s['stock']['low_count']],
                 ...(($s['corrections']['count'] ?? 0) > 0 ? [['Corrections de stock',
                     "{$s['corrections']['count']} (+{$s['corrections']['plus']} / −{$s['corrections']['minus']} unités)"]] : []),
+                ...(! empty($s['warehouse']) ? [
+                    ['Magasin central : valeur du stock (FCFA)', (int) $s['warehouse']['value']],
+                    ['Magasin central : livraisons du jour (unités)', (int) $s['warehouse']['arrivals_units']],
+                    ['Magasin central : ruptures', (int) $s['warehouse']['out_count']],
+                    ['Magasin central : stocks faibles', (int) $s['warehouse']['low_count']],
+                ] : []),
             ],
             'Par boutique' => [
                 ['Boutique', 'CA TTC', 'Ventes', 'Articles', 'Marge HT', 'Ruptures', 'Stocks faibles'],

@@ -136,4 +136,45 @@ class WarehouseTest extends TestCase
             ->assertCreated()->assertJsonPath('kind', 'shop');
         $this->as('admin')->postJson('/api/stores', ['code' => 'X', 'name' => 'Y', 'kind' => 'depot'])->assertStatus(422);
     }
+
+    /* ------------------------------------------------------------ Bilan du soir */
+
+    public function test_summary_excludes_warehouse_from_sales_and_stores(): void
+    {
+        $this->as('admin')->postJson('/api/stock/adjustments', [
+            'store_id' => $this->mag->id, 'product_id' => $this->p->id, 'quantity' => -$this->stock($this->mag), 'reason' => 'inventory',
+        ])->assertCreated();
+        $s = app(\App\Services\DailySummaryService::class)->build(now());
+        $this->assertNotContains('MAG', array_column($s['stores'], 'code'));
+        $this->assertSame(0, $s['stock']['out_count']); // la rupture du magasin n'est pas une rupture de boutique
+        $this->assertSame(1, $s['warehouse']['out_count']);
+        $this->assertSame('Tout le réseau', $s['scope']);
+    }
+
+    public function test_summary_warehouse_block(): void
+    {
+        $this->as('stock')->entry($this->mag, 6)->assertCreated();
+        $value = round((float) \DB::table('inventory as i')->join('products as p', 'p.id', '=', 'i.product_id')
+            ->where('i.store_id', $this->mag->id)->where('p.is_active', true)->sum(\DB::raw('i.quantity * p.purchase_price')));
+        $s = app(\App\Services\DailySummaryService::class)->build(now());
+        $this->assertEquals($value, $s['warehouse']['value']);
+        $this->assertSame(6, $s['warehouse']['arrivals_units']);
+        $this->assertSame(1, $s['warehouse']['arrivals_lines']);
+        $this->assertSame(0, $s['arrivals']['units']); // aucune livraison en boutique
+        $html = (new \App\Notifications\DailySummaryMail($s, 'https://stockpro.test'))->toMail($this->u['admin'])->render();
+        $this->assertStringContainsString('Magasin central', (string) $html);
+        $zip = new \ZipArchive;
+        $zip->open(\App\Services\DailySummaryExcel::make($s));
+        $strings = $zip->getFromName('xl/sharedStrings.xml').$zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertStringContainsString('Magasin central : valeur du stock (FCFA)', $strings);
+        $this->assertGreaterThan(0, $s['stock']['value']);
+    }
+
+    public function test_summary_without_warehouse_in_scope_has_null_block(): void
+    {
+        $s = app(\App\Services\DailySummaryService::class)->build(now(), [$this->agb->id]);
+        $this->assertNull($s['warehouse']);
+        $this->assertNotNull(app(\App\Services\DailySummaryService::class)->build(now(), [$this->agb->id, $this->mag->id])['warehouse']);
+    }
 }

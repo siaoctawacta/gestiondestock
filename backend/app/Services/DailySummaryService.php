@@ -31,9 +31,12 @@ class DailySummaryService
     public function build(Carbon $date, ?array $storeIds = null): array
     {
         $day = $date->copy()->startOfDay();
-        $stores = Store::query()->whereNull('deleted_at')
+        // Ventes, déclarations, ruptures et réassort : boutiques seulement ; le magasin central a sa propre rubrique
+        $stores = Store::query()->shops()->whereNull('deleted_at')
             ->when($storeIds !== null, fn ($q) => $q->whereIn('id', $storeIds))
             ->orderBy('name')->get(['id', 'name', 'code']);
+        $warehouseIds = Store::query()->warehouses()->whereNull('deleted_at')
+            ->when($storeIds !== null, fn ($q) => $q->whereIn('id', $storeIds))->pluck('id')->all();
         $ids = $stores->pluck('id')->all();
 
         $sales = $this->sales($day, $ids);
@@ -100,6 +103,7 @@ class DailySummaryService
                 'in_transit' => DB::table('stock_transfers')->where('status', 'in_transit')
                     ->where(fn ($q) => $q->whereIn('dest_store_id', $ids)->orWhereIn('source_store_id', $ids))->count(),
             ],
+            'warehouse' => $this->warehouse($day, $warehouseIds),
             'adjustments' => (int) abs((clone $movements)->where('type', 'adjustment')->where('quantity', '<', 0)->sum('quantity')),
             // Corrections d'erreurs de saisie faites ce jour-là, à part des arrivages et des ventes
             'corrections' => [
@@ -250,6 +254,25 @@ class DailySummaryService
     }
 
     /** @return array{rows: Collection, out: Collection, low: Collection, value: float} */
+    /** Magasin central : valeur, ruptures, stocks faibles et arrivages du jour ; null si aucun magasin dans le périmètre. */
+    private function warehouse(Carbon $day, array $warehouseIds): ?array
+    {
+        if (! $warehouseIds) {
+            return null;
+        }
+        $stock = $this->stock($warehouseIds);
+        $entries = DB::table('stock_movements')->whereIn('store_id', $warehouseIds)->where('type', 'entry')
+            ->whereBetween('created_at', [$day, $day->copy()->endOfDay()]);
+
+        return [
+            'value' => $stock['value'],
+            'out_count' => $stock['out']->count(),
+            'low_count' => $stock['low']->count(),
+            'arrivals_units' => (int) (clone $entries)->sum('quantity'),
+            'arrivals_lines' => (clone $entries)->count(),
+        ];
+    }
+
     private function stock(array $storeIds): array
     {
         $rows = DB::table('inventory as i')
