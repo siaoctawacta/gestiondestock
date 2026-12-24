@@ -60,6 +60,7 @@ final class Present
             'id' => $s->id,
             'code' => $s->code,
             'name' => $s->name,
+            'kind' => $s->kind ?? 'shop',
             'address' => $s->address,
             'phone' => $s->phone,
             'email' => $s->email,

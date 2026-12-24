@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
 use App\Models\StockMovement;
+use App\Models\Store;
+use App\Services\BusinessException;
 use App\Services\CorrectionService;
 use App\Services\StockService;
 use App\Support\Audit;
@@ -125,6 +127,13 @@ class StockController extends Controller
             'reference' => 'nullable|string|max:100',
         ], ['lot_number.required' => 'Le numéro de lot est obligatoire.', 'quantity.min' => 'La quantité doit être positive.']);
         Permissions::requireStore($user, $data['store_id']);
+        if (! Store::warehouses()->whereNull('deleted_at')->where('is_active', true)->exists()) {
+            throw new BusinessException("Créez d'abord le magasin central (Administration → Boutiques).");
+        }
+        $target = Store::whereKey($data['store_id'])->whereNull('deleted_at')->where('is_active', true)->first();
+        if (! $target?->isWarehouse()) {
+            throw new BusinessException('Les livraisons se réceptionnent au magasin central.');
+        }
 
         DB::transaction(fn () => $this->stock->apply(
             $data['store_id'], $data['product_id'], (int) $data['quantity'], 'entry', 'Réception marchandise',

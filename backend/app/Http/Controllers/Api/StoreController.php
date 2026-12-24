@@ -90,6 +90,7 @@ class StoreController extends Controller
             'region' => ['nullable', 'string', 'max:100'],
             'manager_id' => ['nullable', 'uuid', 'exists:users,id'],
             'is_active' => ['sometimes', 'boolean'],
+            'kind' => ['sometimes', 'in:shop,warehouse'],
         ]);
         foreach (['address', 'phone', 'email', 'region'] as $f) {
             if (array_key_exists($f, $data)) {

@@ -10,6 +10,7 @@ use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use App\Services\StockService;
 use Tests\TestCase;
 
 /** Suppression définitive d'un produit archivé : tout son stock disparaît, ses ventes passées restent justes. */
@@ -58,9 +59,9 @@ class ProductPurgeTest extends TestCase
     /** Historique complet : entrée corrigée, vente, retour, transfert seul et transfert partagé avec un autre produit. */
     private function history(): array
     {
-        $this->as('admin')->postJson('/api/stock/entries', [
-            'store_id' => $this->agb->id, 'product_id' => $this->p1->id, 'quantity' => 30, 'lot_number' => 'L', 'reference' => 'BL',
-        ])->assertCreated();
+        // Entrée en boutique d'avant le magasin central (historique) : écrite directement, l'API la refuse désormais
+        $this->as('admin');
+        DB::transaction(fn () => app(StockService::class)->apply($this->agb->id, $this->p1->id, 30, 'entry', 'Réception marchandise', 'L', null, 'BL'));
         $entry = DB::table('stock_movements')->where('product_id', $this->p1->id)->where('type', 'entry')->orderByDesc('created_at')->first();
         $this->as('admin')->postJson("/api/stock/entries/{$entry->id}/correct", [
             'store_id' => $this->agb->id, 'product_id' => $this->p1->id, 'quantity' => 31, 'lot_number' => 'L', 'reference' => 'BL', 'reason' => 'Erreur de saisie',

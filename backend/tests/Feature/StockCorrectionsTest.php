@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use App\Services\StockService;
 use Tests\TestCase;
 
 /** Corriger une entrée, modifier ou corriger un transfert, supprimer un produit créé par erreur. */
@@ -71,9 +72,9 @@ class StockCorrectionsTest extends TestCase
     /** Entrée saisie par le Super Admin ; renvoie le mouvement créé. */
     private function entry(Store $s, Product $p, int $qty): StockMovement
     {
-        $this->as('admin')->postJson('/api/stock/entries', [
-            'store_id' => $s->id, 'product_id' => $p->id, 'quantity' => $qty, 'lot_number' => 'LOT-1', 'reference' => 'BL-1',
-        ])->assertCreated();
+        // Entrée en boutique d'avant le magasin central (historique) : écrite directement, l'API la refuse désormais
+        $this->as('admin');
+        DB::transaction(fn () => app(StockService::class)->apply($s->id, $p->id, $qty, 'entry', 'Réception marchandise', 'LOT-1', null, 'BL-1'));
 
         return StockMovement::where('type', 'entry')->orderByDesc('created_at')->orderByDesc('id')->firstOrFail();
     }

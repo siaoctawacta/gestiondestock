@@ -11,6 +11,7 @@ use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use App\Services\StockService;
 use Tests\TestCase;
 
 /** Catalogue : créer, modifier, supprimer ou retirer un produit = Super Admin, ou personne à qui il l'a accordé. */
@@ -62,9 +63,9 @@ class CatalogueRightsTest extends TestCase
 
     private function entry(Product $p, int $qty): void
     {
-        $this->as('admin')->postJson('/api/stock/entries', [
-            'store_id' => $this->agb->id, 'product_id' => $p->id, 'quantity' => $qty, 'lot_number' => 'LOT-1', 'reference' => 'BL-1',
-        ])->assertCreated();
+        // Entrée en boutique d'avant le magasin central (historique) : écrite directement, l'API la refuse désormais
+        $this->as('admin');
+        DB::transaction(fn () => app(StockService::class)->apply($this->agb->id, $p->id, $qty, 'entry', 'Réception marchandise', 'LOT-1', null, 'BL-1'));
     }
 
     public function test_only_super_admin_manages_products_by_default(): void

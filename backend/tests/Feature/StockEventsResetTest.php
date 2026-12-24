@@ -10,6 +10,7 @@ use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use App\Services\StockService;
 use Tests\TestCase;
 
 /** Bip des opérations (événements de stock) et « Repartir à zéro ». */
@@ -51,9 +52,9 @@ class StockEventsResetTest extends TestCase
 
     private function entry(Store $s, int $qty, string $as = 'admin'): void
     {
-        $this->as($as)->postJson('/api/stock/entries', [
-            'store_id' => $s->id, 'product_id' => $this->p1->id, 'quantity' => $qty, 'lot_number' => 'L', 'reference' => 'BL',
-        ])->assertCreated();
+        // Entrée en boutique d'avant le magasin central (historique) : écrite directement, l'API la refuse désormais
+        $this->as($as);
+        DB::transaction(fn () => app(StockService::class)->apply($s->id, $this->p1->id, $qty, 'entry', 'Réception marchandise', 'L', null, 'BL'));
     }
 
     /** Les mouvements ne sont annoncés qu'après quelques secondes (transactions validées). */
