@@ -22,7 +22,7 @@ import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { can } from '@/lib/permissions'
 import { ean13, generateSku, isValidEan13 } from '@/data/logic'
-import { computeMargin, formatMoney, formatNumber, formatPct } from '@/lib/utils'
+import { computeMargin, formatMoney, formatNumber, formatPct, receivingStores } from '@/lib/utils'
 import { exportExcel, exportPdf, pdfMoney } from '@/lib/export'
 import { effectiveMin, productStock, stockStats } from '@/lib/analytics'
 import type { InventoryItem, Product } from '@/types'
@@ -321,13 +321,16 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
   // Stock de départ (nouveau produit, si la personne peut saisir des entrées)
   const user = useAuth((s) => s.user)
   const activeStoreId = useAuth((s) => s.activeStoreId)
-  const stores = useScopedStores()
+  // Comme une livraison : au magasin central (le serveur refuse une entrée en boutique)
+  const stores = receivingStores(useScopedStores())
   const withStart = !p.id && can(user, 'inventory.move')
   const [start, setStart] = useState({ store_id: activeStoreId ?? '', quantity: '', lot_number: '', expiry_date: '' })
+  // Lieu retenu : celui choisi s'il est proposé, sinon le premier de la liste (jamais une boutique cachée)
+  const startStoreId = stores.some((st) => st.id === start.store_id) ? start.store_id : (stores[0]?.id ?? '')
   const startQty = Number(start.quantity) || 0
   if (withStart && startQty < 0) errors.start = 'Quantité de départ invalide'
   if (withStart && startQty > 0 && !start.lot_number.trim()) errors.start = 'Numéro de lot requis pour le stock de départ'
-  if (withStart && startQty > 0 && !(start.store_id || stores[0]?.id)) errors.start = 'Choisissez la boutique du stock de départ'
+  if (withStart && startQty > 0 && !startStoreId) errors.start = 'Choisissez le lieu du stock de départ'
 
   const save = useAction(
     async () => {
@@ -335,7 +338,7 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
       if (withStart && startQty > 0) {
         try {
           await api.stockEntry({
-            store_id: start.store_id || stores[0].id, product_id: saved.id, quantity: startQty,
+            store_id: startStoreId, product_id: saved.id, quantity: startQty,
             lot_number: start.lot_number.trim(), expiry_date: start.expiry_date || null, reference: 'Stock de départ',
           })
         } catch (e) {
@@ -471,8 +474,8 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
           {withStart && (
             <fieldset className="grid gap-3 rounded-xl border p-3 sm:col-span-2 sm:grid-cols-4">
               <legend className="px-1 text-xs font-semibold">Stock de départ (facultatif)</legend>
-              <Field label="Boutique">
-                <Select value={start.store_id || stores[0]?.id || ''} onChange={(e) => setStart({ ...start, store_id: e.target.value })}>
+              <Field label="Lieu de réception">
+                <Select value={startStoreId} onChange={(e) => setStart({ ...start, store_id: e.target.value })}>
                   {stores.map((st) => (
                     <option key={st.id} value={st.id}>
                       {st.name}
