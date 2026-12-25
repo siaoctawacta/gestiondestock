@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8" /><title>Rôles des utilisateurs — MM Cosmétiques Stock Pro</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+  @page{size:A4;margin:14mm 15mm} @page :first{margin:14mm 15mm} html{font-size:9.5pt;line-height:1.4} body{padding:0;font-size:9.5pt} table{font-size:8.8pt} th,td{padding-top:1.2mm!important;padding-bottom:1.2mm!important} td li{margin:0!important} td{vertical-align:top} td ul{margin:0;padding-left:4.5mm} td li{margin:0 0 .6mm}
+  .head{display:flex;align-items:center;gap:6mm;margin-bottom:4mm}
+  .head img{height:14mm}
+</style></head><body>
+<div class="head"><img src="../../frontend/public/logo.png" onerror="this.remove()" alt="" />
+<div><h1 style="margin:0">Rôles des utilisateurs</h1><p class="small" style="margin:1mm 0 0">MM Cosmétiques Stock Pro — version 1.1, décembre 2026</p></div></div>
+<p>L'application compte <b>six rôles</b>. Le tableau donne, pour chacun, son périmètre et ce qu'il fait <b>par défaut</b>.</p>
+<table>
+<thead><tr><th style="width:20%">Titre</th><th style="width:22%">Ce qu'il voit</th><th>Son rôle</th></tr></thead>
+<tbody>
+<tr><td><b>Super Admin</b></td><td>Tout le réseau : les boutiques et le magasin central</td><td>La direction. Seul à pouvoir :<ul>
+<li>gérer les boutiques, les comptes, les rôles et les droits ;</li>
+<li>gérer le catalogue (produits, catégories, fournisseurs, fiches des distributeurs) ;</li>
+<li>régler la caisse et le message de relance ;</li>
+<li>corriger une entrée de stock ou un transfert ;</li>
+<li>annuler une opération d'un distributeur ;</li>
+<li>consulter le journal d'audit ;</li>
+<li>remettre l'application à zéro.</li></ul>Il peut aussi tout faire comme les autres rôles.</td></tr>
+<tr><td><b>Admin Boutique</b></td><td>Ses boutiques</td><td>Le responsable de plusieurs boutiques :<ul>
+<li>caisse et accord des grosses remises ;</li><li>retours de produits ;</li><li>clients et relance des clients ;</li>
+<li>stock, ajustements et transferts (envoi et réception) ;</li><li>validation des déclarations de fin de journée ;</li><li>rapports.</li></ul></td></tr>
+<tr><td><b>Responsable Boutique</b></td><td>Sa boutique</td><td>Le gérant d'une boutique :<ul>
+<li>caisse et accord des grosses remises ;</li><li>retours de produits ;</li><li>relance des clients ;</li><li>stock et ajustements ;</li>
+<li>réception des transferts (il ne peut pas en envoyer) ;</li><li>rapports.</li></ul></td></tr>
+<tr><td><b>Chef de Pôle</b></td><td>Ses boutiques</td><td>Le contrôle de la caisse :<ul>
+<li>saisie des déclarations de fin de journée (montant compté, dépenses, écart) ;</li>
+<li>consultation des ventes, des stocks, des clients et des rapports.</li></ul>Il ne vend pas et ne modifie pas le stock.</td></tr>
+<tr><td><b>Caissier</b></td><td>Sa boutique</td><td>La vente :<ul><li>encaisser en caisse ;</li>
+<li>consulter l'historique de ses propres ventes (le téléphone du client y est masqué).</li></ul></td></tr>
+<tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau : les boutiques et le magasin central</td><td>La logistique :<ul>
+<li>réception des livraisons au magasin central ;</li><li>ajustements ;</li><li>transferts vers les boutiques ;</li>
+<li>distributeurs : confier de la marchandise, retours d'invendus, versements.</li></ul>Il n'a pas accès à la caisse.</td></tr>
+</tbody></table>
+<div class="box info"><span class="t">Droits modifiables</span>Le Super Admin peut changer ces droits rôle par rôle (<b>Administration → Rôles et droits</b>), ou ajouter et retirer un droit à une seule personne (fiche de l'utilisateur, <b>Droits individuels</b>), par exemple un Caissier qui fait aussi les retours.</div>
+</body></html>
