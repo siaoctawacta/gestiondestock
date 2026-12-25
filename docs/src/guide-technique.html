@@ -13,7 +13,7 @@
   <h1>MM Cosmétiques Stock Pro sur l'hébergement LWS</h1>
   <div class="subtitle">Architecture, installation de l'application et de la base MySQL sur l'hébergement mutualisé LWS (LWS Panel), site de formation, exploitation, sauvegardes, sécurité, dépannage et référence technique.</div>
   <div class="meta">
-    <div><b>Version</b>3.0 — décembre 2026 (application 1.0)</div>
+    <div><b>Version</b>3.1 — décembre 2026 (application 1.1)</div>
     <div><b>Public</b>Responsable technique, prestataire</div>
     <div><b>Dépôt</b>github.com/siaoctawacta/gestiondestock</div>
   </div>
@@ -53,8 +53,8 @@
   <thead><tr><th style="width:22%">Partie</th><th>Contenu</th><th style="width:30%">Adresse</th></tr></thead>
   <tbody>
     <tr><td><b>Application</b><br><code>frontend/</code></td><td>L'interface que les utilisateurs ouvrent dans leur navigateur (React). Une fois construite, ce n'est qu'un ensemble de fichiers statiques.</td><td><code>https://stockpro.mmconsultingtg.com</code></td></tr>
-    <tr><td><b>API</b><br><code>backend/</code></td><td>Le serveur de l'application, écrit avec <b>Laravel</b> (PHP). Il gère la connexion des utilisateurs, vérifie les droits de chacun, enregistre ventes, stocks, transferts et déclarations dans la base <b>MySQL</b>, envoie les emails.</td><td><code>https://stockpro.mmconsultingtg.com/api</code></td></tr>
-    <tr><td><b>Base de données</b></td><td>Tables des boutiques, utilisateurs, produits, stocks, ventes, déclarations, journal d'audit.</td><td>Base MySQL de l'hébergement LWS</td></tr>
+    <tr><td><b>API</b><br><code>backend/</code></td><td>Le serveur de l'application, écrit avec <b>Laravel</b> (PHP). Il gère la connexion des utilisateurs, vérifie les droits de chacun, enregistre ventes, stocks, transferts, opérations des distributeurs et déclarations dans la base <b>MySQL</b>, envoie les emails.</td><td><code>https://stockpro.mmconsultingtg.com/api</code></td></tr>
+    <tr><td><b>Base de données</b></td><td>Tables des boutiques et du magasin central, utilisateurs, produits, stocks, ventes, distributeurs, déclarations, journal d'audit.</td><td>Base MySQL de l'hébergement LWS</td></tr>
   </tbody>
 </table>
 <p>Les deux parties sont livrées dans <b>une seule archive</b> et installées dans <b>un seul dossier</b>, servi par <b>un seul sous-domaine</b> : l'application compilée est placée dans le dossier <code>public/</code> de Laravel, et le fichier <code>public/.htaccess</code> envoie les adresses <code>/api/…</code> à Laravel et toutes les autres à l'application. Tout tient dans l'offre d'<b>hébergement mutualisé LWS</b>, sans serveur dédié ni VPS.</p>
@@ -306,7 +306,7 @@ L'API fonctionne en temps universel (UTC), identique à l'heure de Lomé toute l
 <pre><code>cd ~/htdocs/stockpro.mmconsultingtg.com
 php -v                               <span class="c"># doit afficher 8.2 ou plus</span>
 php artisan key:generate --force     <span class="c"># clé de chiffrement, UNE SEULE FOIS</span>
-php artisan migrate:fresh --force    <span class="c"># PREMIÈRE INSTALLATION SEULEMENT : vide la base, crée les tables</span>
+php artisan migrate:fresh --force    <span class="c"># PREMIÈRE INSTALLATION SEULEMENT : vide la base, crée les tables et le magasin central</span>
 php artisan db:seed --force          <span class="c"># rôles, boutiques Agbalépédo et Cacaveli, catégories</span>
 php artisan mm:create-admin votre.email@mmconsultingtg.com --first="Prénom" --last="Nom"
 php artisan optimize                 <span class="c"># met la configuration en cache</span>
@@ -388,6 +388,21 @@ Cette version ajoute la migration <code>2026_12_10_000900_stock_corrections.php<
 Aucune migration : le droit <code>system.reset</code> est calculé dans le code (<code>Permissions::RESERVED = ['roles.manage', 'system.reset']</code>). Après l'envoi des fichiers, lancer <code>php artisan optimize</code> pour prendre en compte les deux nouvelles routes. Avant toute utilisation de « Repartir à zéro », exporter la base (section 8.2).
 </div>
 
+<div class="box warn"><span class="t">Mise à jour « Magasin central et distributeurs » (application 1.1)</span>
+Deux migrations :
+<ul style="margin-bottom:0">
+  <li><code>2026_12_24_000100_warehouse.php</code> : colonne <code>stores.kind</code> (<code>shop</code> par défaut, ou <code>warehouse</code>) et création du lieu <b>Magasin central</b> (code <code>MAG</code>, ou <code>MAG-CENTRAL</code> si <code>MAG</code> est déjà pris) s'il n'existe aucun magasin. Le stock des boutiques ne bouge pas.</li>
+  <li><code>2026_12_24_000200_distributors.php</code> : tables <code>distributors</code>, <code>distributor_stock</code>, <code>distributor_operations</code> et <code>distributor_operation_items</code> ; types de mouvement <code>consign_out</code> et <code>consign_return</code> ajoutés à <code>stock_movements.type</code> (un <code>enum</code> sous MySQL, remis par le <code>down()</code>) ; droits <code>distributors.view</code> et <code>distributors.manage</code> donnés au Gestionnaire Stock (le Super Admin a tous les droits).</li>
+</ul>
+Au déploiement sur LWS : <code>php artisan migrate --force</code> puis <code>php artisan optimize</code> (étape 4 ci-dessus), sans perte de données. Ensuite :
+<ul style="margin-bottom:0">
+  <li>les <b>livraisons</b> (<code>POST /api/stock/entries</code>) ne sont plus acceptées qu'au magasin central : une entrée en boutique est refusée (422, « Les livraisons se réceptionnent au magasin central. ») ; le stock part ensuite vers les boutiques par des transferts ;</li>
+  <li>le Super Admin et le Gestionnaire Stock voient tout le réseau, magasin compris. Pour qu'un Admin Boutique réceptionne aussi les livraisons, ajoutez le magasin central à ses boutiques supplémentaires ;</li>
+  <li>le message de relance (<code>customers.relance_message</code> dans <code>settings</code>) n'a pas besoin de migration : sans valeur enregistrée, c'est le texte par défaut de <code>SalesSettings::DEFAULT_RELANCE_MESSAGE</code>.</li>
+</ul>
+Rien de nouveau en mode Supabase : le menu Magasin et les distributeurs n'y apparaissent pas.
+</div>
+
 <div class="box warn"><span class="t">Mise à jour « Suppression définitive d'un produit »</span>
 Cette version ajoute la migration <code>2026_12_10_001200_product_purge.php</code> : <code>sale_items.product_id</code> et <code>sale_return_items.product_id</code> deviennent facultatifs (une ligne de vente garde le nom d'un produit supprimé définitivement). Après l'envoi des fichiers : <code>php artisan migrate --force</code> puis <code>php artisan optimize</code>.
 </div>
@@ -428,7 +443,7 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
 <table>
   <thead><tr><th style="width:20%">Fréquence</th><th>Tâche</th><th style="width:24%">Qui</th></tr></thead>
   <tbody>
-    <tr><td>Chaque jour</td><td>Déclarations de fin de journée envoyées et validées ; alertes de rupture et de stock faible traitées ; lecture du bilan du soir (email et page « Bilan du jour »).</td><td>Chefs de Pôle, Admins</td></tr>
+    <tr><td>Chaque jour</td><td>Déclarations de fin de journée envoyées et validées ; alertes de rupture et de stock faible traitées ; lecture du bilan du soir (email et page « Bilan du jour »), rubriques magasin central et distributeurs comprises.</td><td>Chefs de Pôle, Admins, Gestionnaire Stock</td></tr>
     <tr><td>Chaque semaine</td><td>Export de la base (8.2), copié hors de l'hébergement ; lecture rapide de <code>storage/logs/</code> à la recherche d'erreurs répétées.</td><td>Responsable technique</td></tr>
     <tr><td>Chaque mois</td><td>Archive de <code>public/uploads</code> ; revue des comptes (départs, changements de rôle) et du journal d'audit ; contrôle de l'espace disque et de l'échéance du certificat SSL et de l'hébergement.</td><td>Super Admin, responsable technique</td></tr>
     <tr><td>Chaque trimestre</td><td>Test de restauration de la dernière sauvegarde sur une base de test ; mise à jour de l'application si une nouvelle version est disponible.</td><td>Responsable technique</td></tr>
@@ -450,15 +465,16 @@ Conservez les sauvegardes sur un autre support (ordinateur, stockage externe) : 
   <thead><tr><th style="width:26%">Événement</th><th>Notification dans l'application</th><th style="width:30%">Email</th></tr></thead>
   <tbody>
     <tr><td>Rupture de stock, stock faible</td><td>Toute l'équipe de la boutique concernée, la direction et le Gestionnaire Stock</td><td>Super Admin, Admin Boutique et Chef de Pôle de la boutique</td></tr>
-    <tr><td>Nouvel arrivage (entrée de stock), retour en stock, transfert réceptionné</td><td>Idem</td><td>Idem</td></tr>
+    <tr><td>Nouvel arrivage (livraison au magasin central), retour en stock, transfert réceptionné</td><td>Idem</td><td>Idem</td></tr>
+    <tr><td>Opération d'un distributeur (dépôt, retour, versement, annulation)</td><td>Super Admin, Gestionnaire Stock, et Admin ou Responsable qui ont le magasin dans leurs boutiques</td><td>Aucun</td></tr>
     <tr><td>Bilan de fin de journée</td><td>Super Admin (tout le réseau) et Admin Boutique (ses boutiques)</td><td>Idem, chaque soir, avec le fichier Excel du bilan en pièce jointe</td></tr>
   </tbody>
 </table>
-<p>Les ruptures de stock et le bilan du soir peuvent aussi partir <b>sur WhatsApp</b> (8.8).</p>
+<p>Les ruptures de stock et le bilan du soir peuvent aussi partir <b>sur WhatsApp</b> (8.8). Le magasin central n'envoie pas d'alerte de rupture sur WhatsApp, et le message WhatsApp du bilan ne reprend pas les rubriques magasin et distributeurs : elles sont dans l'email, le fichier Excel et la page « Bilan du jour ». Les ventes, le chiffre d'affaires, les déclarations, les ruptures et le réassort du bilan ne comptent que les boutiques.</p>
 <p>Les emails partent par la boîte configurée en 4.4, uniquement si l'opération a réussi. Un échec d'envoi n'empêche jamais une vente ou une entrée de stock : il est noté dans <code>storage/logs/</code>.</p>
 
 <h3>Déclencher le bilan chaque soir</h3>
-<p>Le bilan (chiffre d'affaires, ventes, articles vendus, marge, comparaison avec la veille et la semaine précédente, encaissements, détail par boutique, meilleures ventes, vendeurs, ruptures, stocks faibles, produits à réapprovisionner, arrivages, pertes, transferts, déclarations de caisse) est calculé par la commande <code>php artisan mm:daily-summary</code>. Il ne part qu'une fois par jour, même si la commande est relancée. Créez une tâche planifiée dans LWS Panel (rubrique <b>Tâches Cron</b> ou <b>Tâches planifiées</b> de l'hébergement), d'une des deux façons :</p>
+<p>Le bilan (chiffre d'affaires, ventes, articles vendus, marge, comparaison avec la veille et la semaine précédente, encaissements, détail par boutique, meilleures ventes, vendeurs, ruptures, stocks faibles, produits à réapprovisionner, arrivages, pertes, transferts, déclarations de caisse, puis deux rubriques à part : <b>magasin central</b> (valeur du stock au prix d'achat, livraisons du jour, ruptures, stocks faibles) et <b>distributeurs</b> (versements du jour par mode de paiement et par auteur, ventes déclarées, reste dû, marchandise en main)) est calculé par la commande <code>php artisan mm:daily-summary</code>. Il ne part qu'une fois par jour, même si la commande est relancée. Créez une tâche planifiée dans LWS Panel (rubrique <b>Tâches Cron</b> ou <b>Tâches planifiées</b> de l'hébergement), d'une des deux façons :</p>
 <table>
   <thead><tr><th style="width:26%">Méthode</th><th>Réglage</th></tr></thead>
   <tbody>
@@ -640,10 +656,13 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
   <thead><tr><th style="width:30%">Tables</th><th>Contenu</th></tr></thead>
   <tbody>
     <tr><td><code>roles</code>, <code>users</code>, <code>user_stores</code></td><td>Les 6 rôles ; les comptes (rôle, boutique principale, actif ou non) ; les boutiques supplémentaires d'un Admin Boutique ou d'un Chef de Pôle</td></tr>
-    <tr><td><code>stores</code></td><td>Boutiques (code utilisé dans les numéros de ticket, coordonnées) ; suppression logique</td></tr>
+    <tr><td><code>stores</code></td><td>Boutiques et magasin central (code utilisé dans les numéros de ticket, coordonnées) ; <code>kind</code> = <code>shop</code> (point de vente) ou <code>warehouse</code> (magasin : livraisons, jamais de vente ni de déclaration) ; suppression logique</td></tr>
     <tr><td><code>categories</code>, <code>suppliers</code>, <code>products</code></td><td>Catalogue : SKU, EAN13, prix d'achat HT, prix de vente TTC, TVA, seuil minimum, image</td></tr>
     <tr><td><code>inventory</code></td><td>Quantité par boutique et par produit, seuil propre à la boutique</td></tr>
-    <tr><td><code>stock_movements</code></td><td>Chaque variation de stock (vente, entrée, ajustement, transfert, retour client : <code>type</code> = <code>return</code>, quantité positive, référence <code>RT-…</code>) avec lot, péremption, auteur ; non modifiable</td></tr>
+    <tr><td><code>stock_movements</code></td><td>Chaque variation de stock (vente, entrée, ajustement, transfert, retour client : <code>type</code> = <code>return</code>, quantité positive, référence <code>RT-…</code> ; dépôt-vente : <code>consign_out</code> sortie vers un distributeur, <code>consign_return</code> retour d'un distributeur, référence <code>DST-…</code>) avec lot, péremption, auteur ; non modifiable</td></tr>
+    <tr><td><code>distributors</code></td><td>Distributeurs en dépôt-vente : <code>name</code>, <code>contact_name</code>, <code>phone</code>, <code>address</code>, <code>discount_rate</code> (remise, 0 à 90 %), <code>is_active</code> (faux = archivé)</td></tr>
+    <tr><td><code>distributor_stock</code></td><td>Marchandise en main, une ligne par distributeur, magasin et produit (unique) : <code>quantity</code>, <code>unit_net_price</code> (prix net figé au dépôt ; moyenne pondérée quand le produit est déjà en main)</td></tr>
+    <tr><td><code>distributor_operations</code>, <code>distributor_operation_items</code></td><td>Opérations : <code>reference</code> (unique, <code>DST-000001</code>, compteur <code>distributor</code>), <code>type</code> (<code>consign</code> dépôt, <code>return</code> retour d'invendus, <code>settlement</code> versement), <code>warehouse_id</code>, <code>amount_due</code> (ventes déclarées au prix net), <code>amount_paid</code>, <code>payment_method</code> (<code>cash</code> ou <code>mobile_money</code>), <code>payment_provider</code>, <code>notes</code>, <code>created_by</code>, <code>cancelled_at</code>, <code>cancelled_by</code> ; lignes : produit, quantité, <code>unit_price</code>, <code>discount_rate</code>, <code>unit_net_price</code></td></tr>
     <tr><td><code>stock_transfers</code>, <code>transfer_items</code></td><td>Transferts entre boutiques et leurs lignes (en transit, reçu, annulé)</td></tr>
     <tr><td><code>sales</code>, <code>sale_items</code>, <code>payments</code></td><td>Ventes (numéro <code>TK-&lt;code boutique&gt;-000001</code>), lignes, règlements. Sur <code>sales</code> : <code>status</code> (<code>completed</code>, ou <code>refunded</code> quand toutes les quantités sont rendues), <code>customer_id</code> (client, facultatif), <code>points_used</code>, <code>points_discount</code> (réduction en XOF, distincte de <code>discount_amount</code>), <code>points_earned</code>. Sur <code>payments</code> : <code>reference</code> (référence Mobile Money, 40 caractères, en majuscules sans espaces), avec un index <code>(provider, reference)</code></td></tr>
     <tr><td><code>sale_returns</code></td><td>Retours de produits, liés au ticket d'origine : <code>id</code> (uuid), <code>reference</code> (unique, <code>RT-&lt;code boutique&gt;-000001</code>), <code>sale_id</code>, <code>store_id</code> (boutique de la vente), <code>user_id</code> (auteur), <code>reason</code> (<code>defective</code>, <code>wrong_product</code>, <code>reaction</code>, <code>other</code>), <code>reason_note</code> (précision, obligatoire pour <code>other</code>), <code>refund_amount</code> (rendu en espèces), <code>points_credited</code>, <code>points_debited</code>, <code>points_not_debited</code>, <code>created_at</code> (jour où le retour compte). Index <code>(store_id, created_at)</code>. Aucune modification ni suppression</td></tr>
@@ -658,7 +677,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td><code>payment_providers</code></td><td>Opérateurs Mobile Money : code (tiré du nom, jamais modifié), nom, couleur, actif ou archivé, ordre. À l'installation : Mixx by Yas et Moov Money actifs ; Wave, Orange Money, MTN MoMo archivés</td></tr>
     <tr><td><code>store_payment_exclusions</code></td><td>Modes retirés à une boutique (<code>cash</code>, <code>card</code> ou code d'opérateur)</td></tr>
     <tr><td><code>audit_logs</code></td><td>Journal d'audit ; non modifiable</td></tr>
-    <tr><td><code>counters</code></td><td>Compteurs des numéros de ticket et de retour (<code>return</code>, séparé des ventes)</td></tr>
+    <tr><td><code>counters</code></td><td>Compteurs des numéros de ticket, de retour (<code>return</code>, séparé des ventes) et des opérations des distributeurs (<code>distributor</code>)</td></tr>
     <tr><td><code>personal_access_tokens</code>, <code>password_reset_tokens</code>, <code>sessions</code>, <code>cache</code>, <code>jobs</code>…</td><td>Tables techniques de Laravel (jetons de connexion, réinitialisation de mot de passe, cache)</td></tr>
   </tbody>
 </table>
@@ -675,6 +694,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Stock</td><td><code>GET /inventory</code>, <code>/movements</code> ; <code>PATCH /inventory/min-level</code> ; <code>POST /stock/entries</code>, <code>/stock/adjustments</code> ; <code>GET /stock-events?since=&amp;id=</code> (tout compte connecté, limité aux boutiques de son périmètre : mouvements postérieurs au curseur <code>(created_at, id)</code>, 50 au plus, avec produit, boutique, auteur et référence ; sans curseur, renvoie seulement le curseur courant. Seuls les mouvements vieux de 3 secondes au moins sont renvoyés, pour qu’une transaction validée en retard ne soit pas sautée. Le navigateur l’appelle toutes les 15 secondes pour le bip des opérations)</td></tr>
     <tr><td>Suppression définitive</td><td><code>DELETE /products/{id}/purge</code> (droit <code>products.delete</code>) : produit archivé seulement, <code>confirm</code> = nom du produit (casse et espaces ignorés), sinon 422 sans rien effacer. Dans une transaction : corrections liées, lignes de transfert, transferts devenus vides, mouvements et stock du produit effacés ; <code>sale_items.product_id</code> et <code>sale_return_items.product_id</code> mis à NULL (le nom reste) ; audit <code>PURGE</code>.</td></tr>
     <tr><td>Remise à zéro</td><td><code>POST /system/reset</code> (droit <code>system.reset</code>, réservé au Super Admin et non délégable) : <code>password</code> (mot de passe de la personne connectée) et <code>confirm</code> = <code>REPARTIR A ZERO</code>, sinon 422 sans rien effacer. Dans une transaction, vide les tables des produits, du stock et des opérations (ventes, paiements, retours, points, transferts, mouvements, corrections, déclarations, notifications, compteurs de tickets), remet <code>customers.points</code> à 0 et écrit une ligne d'audit <code>RESET</code> avec le nombre de lignes effacées. Boutiques, comptes, droits, catégories, fournisseurs, clients, réglages et journal d'audit sont conservés.</td></tr>
+    <tr><td>Distributeurs</td><td><code>GET /distributors</code> (droit <code>distributors.view</code> ou <code>catalog.settings</code>) et <code>GET /distributors/{id}</code> (fiche, marchandise en main, historique ; droit <code>distributors.view</code>), limités aux magasins du périmètre ; <code>POST /distributors</code>, <code>PUT /distributors/{id}</code>, <code>DELETE /distributors/{id}</code> (droit <code>catalog.settings</code> ; <code>{"result":"archived"}</code> si le distributeur a un historique, sinon <code>deleted</code>) ; <code>POST /distributors/{id}/consign</code>, <code>/returns</code>, <code>/settlements</code> (droit <code>distributors.manage</code> : <code>warehouse_id</code>, <code>items</code> = <code>[{ product_id, quantity }]</code>, <code>notes</code> ; pour un versement, <code>amount_paid</code>, <code>payment_method</code>, <code>payment_provider</code>) ; <code>POST /distributor-operations/{id}/cancel</code> (Super Admin)</td></tr>
     <tr><td>Transferts</td><td><code>GET</code> et <code>POST /transfers</code> ; <code>POST /transfers/{id}/receive</code>, <code>/transfers/{id}/cancel</code></td></tr>
     <tr><td>Ventes</td><td><code>GET</code> et <code>POST /sales</code>. <code>POST /sales</code> accepte en plus <code>customer</code> (<code>{ phone, name?, contact_consent? }</code>), <code>points_used</code> et <code>payments.*.reference</code> ; <code>payments</code> peut être vide quand les points couvrent tout le total. Pour un compte sans <code>customers.view</code>, le téléphone du client est renvoyé masqué</td></tr>
     <tr><td>Retours</td><td><code>POST /sales/{id}/returns</code> (droit <code>returns.create</code>, vente dans le périmètre de boutiques) : <code>items</code> (<code>[{ product_id, quantity, restock }]</code>, <code>restock</code> vrai par défaut), <code>reason</code>, <code>reason_note</code> ; renvoie le retour créé (201). <code>GET /returns</code> (droit <code>sales.view</code>) : retours filtrés par <b>date du retour</b> (<code>from</code>, <code>to</code>), <code>store_id</code> ou <code>sale_id</code>, limités au périmètre. Chaque vente renvoyée par <code>GET /sales</code> porte <code>returned_amount</code>, <code>returns</code> (référence, date, montant, auteur) et <code>items[].returned_quantity</code> ; chaque déclaration porte <code>late_returns</code> (<code>amount</code>, <code>references</code>)</td></tr>
@@ -683,7 +703,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Déclarations</td><td><code>GET /daily-reports</code>, <code>/daily-reports/theoretical</code> ; <code>POST /daily-reports</code>, <code>/{id}/submit</code>, <code>/{id}/validate</code>, <code>/{id}/reject</code></td></tr>
     <tr><td>WhatsApp (Super Admin)</td><td><code>GET /whatsapp/status</code> (configuré ou non) ; <code>POST /whatsapp/test</code> (message de test au téléphone du Super Admin connecté, 5 par minute)</td></tr>
     <tr><td>Tâche planifiée</td><td><code>GET /cron/daily-summary?key=…</code> (sans jeton, clé <code>MM_CRON_KEY</code> obligatoire, 5 appels par minute)</td></tr>
-    <tr><td>Caisse et paiements</td><td><code>GET /sales-settings</code> (tout compte connecté : remises, modes, opérateurs, exceptions par boutique, <code>fields</code> et <code>loyalty</code>) ; <code>PUT /sales-settings</code> (accepte aussi <code>fields</code>, <code>loyalty</code> et <code>relance.inactive_days</code>) ; <code>POST /payment-providers</code> ; <code>PUT /payment-providers/{code}</code> ; <code>PUT /stores/{id}/payment-exclusions</code> (droit <code>settings.manage</code>, Super Admin)</td></tr>
+    <tr><td>Caisse et paiements</td><td><code>GET /sales-settings</code> (tout compte connecté : remises, modes, opérateurs, exceptions par boutique, <code>fields</code> et <code>loyalty</code>) ; <code>PUT /sales-settings</code> (accepte aussi <code>fields</code>, <code>loyalty</code>, <code>relance.inactive_days</code> et <code>relance.message</code>) ; <code>POST /payment-providers</code> ; <code>PUT /payment-providers/{code}</code> ; <code>PUT /stores/{id}/payment-exclusions</code> (droit <code>settings.manage</code>, Super Admin)</td></tr>
     <tr><td>Rôles et droits</td><td><code>GET /permissions</code> ; <code>PUT /roles/{role}/permissions</code> ; <code>POST /roles/{role}/permissions/reset</code> ; <code>PUT /users/{id}/permissions</code> (Super Admin)</td></tr>
     <tr><td>Alertes, audit</td><td><code>GET /notifications</code> ; <code>POST /notifications/read-all</code>, <code>/notifications/{id}/read</code> ; <code>GET /audit-logs</code></td></tr>
   </tbody>
@@ -710,10 +730,18 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <b>Journal d'audit</b> : <code>CUSTOMER_CONTACT</code> (« Appel de relance (Joint) : … ») à chaque appel, <code>CUSTOMER_DO_NOT_CALL</code> au refus, <code>CUSTOMER_ALLOW_CONTACT</code> à la levée du refus, <code>UPDATE</code> sur <code>settings</code> (« Relance des clients : à rappeler après N jours sans achat ») au changement du délai.</td></tr>
     <tr><td>Référence Mobile Money</td><td>4 à 40 caractères (lettres, chiffres, tirets, points), comparée sans espaces ni distinction de majuscules ; une référence déjà enregistrée pour le <b>même opérateur</b>, sur tout le réseau et sans limite de durée, est refusée par l'application (« Référence déjà utilisée sur le ticket TK-… »). Ce n'est pas une contrainte unique de la base : les paiements antérieurs n'ont pas de référence.</td></tr>
     <tr><td>Stock</td><td>Jamais négatif : chaque ligne de stock est verrouillée pendant la vente, l'ajustement ou le transfert ; tout mouvement est enregistré et ne se modifie pas.</td></tr>
+    <tr><td>Magasin central</td><td><code>Store::isWarehouse()</code>. Une entrée de stock n'est acceptée qu'au magasin central actif (sinon 422, « Les livraisons se réceptionnent au magasin central. » ; sans magasin actif, « Créez d'abord le magasin central (Administration → Boutiques). »). Une vente ou une déclaration au magasin est refusée (« Le magasin central ne fait pas de ventes. »). Un magasin dont des distributeurs ont encore de la marchandise ou un solde ne peut être ni supprimé ni repassé en boutique (« Des distributeurs ont encore de la marchandise ou un solde sur ce magasin : faites les retours et versements d'abord. »). Les ajustements et les transferts fonctionnent comme dans une boutique.</td></tr>
+    <tr><td>Distributeurs</td><td><code>App\Services\DistributorService</code>, chaque opération dans une transaction, distributeur et lignes verrouillés (<code>lockForUpdate</code>).<br>
+    <b>Dépôt</b> : prix net = <code>round(prix de vente × (1 − remise / 100), 2)</code>, figé sur la ligne ; quantité limitée au stock du magasin moins ce que les transferts en route ont réservé (« Stock disponible insuffisant pour « … » (n). ») ; mouvement <code>consign_out</code>.<br>
+    <b>Retour d'invendus</b> : au plus la quantité en main (« Le distributeur n'a que n unité(s) de « … ». ») ; mouvement <code>consign_return</code> ; le solde ne change pas.<br>
+    <b>Versement</b> : <code>amount_due</code> = Σ quantité vendue × prix net en main, arrondi ; <code>amount_paid</code> ≥ 0 ; au moins un produit vendu ou un montant (« Indiquez les produits vendus ou le montant versé. ») ; mode de paiement obligatoire quand un montant est versé. Aucun mouvement de stock : la marchandise vendue était déjà sortie au dépôt.<br>
+    <b>Solde</b> = Σ <code>amount_due</code> − Σ <code>amount_paid</code> des opérations non annulées (positif : il doit ; négatif : avance). L'argent des distributeurs n'entre ni dans les ventes ni dans les déclarations des boutiques.<br>
+    <b>Annulation</b> : Super Admin seul (403 sinon), uniquement la dernière opération non annulée du distributeur (« Seule la dernière opération peut être annulée. »). Elle défait les effets (dépôt : marchandise reprise et mouvement <code>consign_return</code> « Annulation DST-… » ; retour : nouvelle sortie <code>consign_out</code>, refusée si le stock disponible ne suffit plus ; versement : produits remis en main) et renseigne <code>cancelled_at</code> ; rien n'est effacé.<br>
+    <b>Journal d'audit</b> : <code>INSERT</code> sur <code>distributor_operations</code> à chaque opération, <code>UPDATE</code> à l'annulation. Un distributeur archivé n'accepte plus d'opération (« Distributeur archivé. »).</td></tr>
     <tr><td>Transferts</td><td>Boutiques source et destination différentes ; à l'expédition, quantités réservées mais stock inchangé ; à la réception, retrait et ajout en une seule opération ; annulation possible seulement en transit.</td></tr>
     <tr><td>Déclarations</td><td>Une par boutique et par jour ; écart = (encaissé + dépenses) − théorique ; alerte au-delà de <b>2 %</b> ; non modifiable une fois envoyée ; motif obligatoire pour un rejet.</td></tr>
     <tr><td>Paramètres de la caisse</td><td>0 ≤ seuil ≤ plafond ≤ 100 ; chaque boutique ouverte garde au moins un mode de paiement (sinon refus nommant la boutique) ; un opérateur n'est jamais supprimé, seulement archivé ; un nom réservé (<code>cash</code>, <code>card</code>, <code>mobile_money</code>) ou déjà pris est refusé, le nom d'un opérateur archivé renvoie <code>archived_code</code> pour proposer sa réactivation ; chaque changement est inscrit au journal d'audit.</td></tr>
-    <tr><td>Comptes</td><td>Seul le Super Admin gère boutiques, comptes et rôles ; impossible de désactiver ou supprimer son propre compte ou le dernier Super Admin ; suppressions logiques.</td></tr>
+    <tr><td>Comptes</td><td>Seul le Super Admin gère boutiques, comptes et rôles ; le Super Admin et le Gestionnaire Stock couvrent tout le réseau (magasin compris), les autres rôles leurs boutiques ; impossible de désactiver ou supprimer son propre compte ou le dernier Super Admin ; suppressions logiques.</td></tr>
   </tbody>
 </table>
 <p>Les paramètres de la caisse sont lus par <code>backend/app/Support/SalesSettings.php</code> (valeurs d'origine dans les migrations <code>2026_12_10_000400_create_sales_settings.php</code>, <code>2026_12_10_000500_customers_loyalty.php</code> et <code>2026_12_10_000700_customer_contacts.php</code>, et dans <code>frontend/src/lib/salesSettings.ts</code>). La tolérance d'écart (2 %), la liste des droits et leurs <b>valeurs par défaut</b> sont définies dans <code>backend/app/Support/Permissions.php</code> et, à l'identique, dans <code>frontend/src/lib/permissions.ts</code>. Les droits en vigueur sont ceux des tables <code>role_permissions</code> et <code>user_permissions</code>, réglés dans l'écran <b>Rôles et droits</b> ; l'API renvoie à chaque utilisateur ses droits effectifs et les contrôle à chaque requête.</p>
@@ -741,7 +769,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
 <h2>11.7 Tests et qualité</h2>
 <ul>
   <li>Application : <code>cd frontend &amp;&amp; npm test</code> (tests unitaires) et <code>npm run typecheck</code>.</li>
-  <li>API : <code>cd backend &amp;&amp; php artisan test</code> (scénarios complets : droits par rôle et par boutique, vente avec remise, stock insuffisant, transfert, déclaration, comptes).</li>
+  <li>API : <code>cd backend &amp;&amp; php artisan test</code> (scénarios complets : droits par rôle et par boutique, vente avec remise, stock insuffisant, transfert, déclaration, comptes, magasin central dans <code>WarehouseTest</code>, distributeurs dans <code>DistributorsTest</code>).</li>
   <li>Ces tests tournent automatiquement sur GitHub à chaque modification (workflow <code>ci.yml</code>) ; une version ne se livre que si tous sont verts.</li>
   <li>Détails pour les développeurs : <code>README.md</code>, <code>frontend/README.md</code> et <code>backend/README.md</code> du dépôt.</li>
 </ul>
@@ -769,6 +797,8 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Paramètres → WhatsApp : « Non configuré »</td><td><code>WHATSAPP_TOKEN</code> ou <code>WHATSAPP_PHONE_NUMBER_ID</code> vide, ou configuration en cache</td><td>Compléter le <code>.env</code> (8.8) puis <code>php artisan optimize</code></td></tr>
     <tr><td>Test WhatsApp : « Meta a refusé l'envoi »</td><td>Jeton expiré ou sans les autorisations, numéro du destinataire non autorisé (numéro de test Meta), moyen de paiement absent</td><td>Lire le motif dans <code>storage/logs/</code> ; refaire l'étape 3 de 8.8 (expiration « Jamais ») ; utiliser le numéro dédié ajouté à l'étape 2</td></tr>
     <tr><td>Bilan WhatsApp non reçu alors que le test fonctionne</td><td>Modèle <code>mm_bilan_jour</code> pas encore validé, nom ou langue différents, case non cochée, fiche sans téléphone</td><td>Vérifier le statut du modèle dans le WhatsApp Manager ; vérifier la fiche ; relancer <code>php artisan mm:daily-summary --force</code></td></tr>
+    <tr><td>« Les livraisons se réceptionnent au magasin central. »</td><td>Entrée de stock saisie en boutique</td><td>Normal depuis l'application 1.1 : réceptionner au magasin central (menu <b>Stock → Magasin</b>), puis transférer vers la boutique</td></tr>
+    <tr><td>Menu <b>Magasin</b> absent</td><td>Migration <code>2026_12_24_000100</code> non lancée, magasin fermé, ou compte sans le magasin dans son périmètre</td><td><code>php artisan migrate:status</code> puis <code>migrate --force</code> ; vérifier <b>Administration → Boutiques</b> (badge Magasin, Boutique active) et les boutiques du compte</td></tr>
     <tr><td>« Session expirée » fréquente</td><td>Durée de connexion courte</td><td>Augmenter <code>TOKEN_DAYS</code></td></tr>
     <tr><td>Modification du <code>.env</code> sans effet</td><td>Configuration en cache</td><td><code>php artisan optimize</code></td></tr>
   </tbody>
@@ -787,7 +817,7 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
     <tr><td>Journaux</td><td><code>storage/logs/</code></td></tr>
     <tr><td>Images produits</td><td><code>public/uploads/products/</code></td></tr>
     <tr><td>Site de formation</td><td><code>https://stockpro-formation.mmconsultingtg.com</code> (mode démo, mot de passe <code>demo1234</code>)</td></tr>
-    <tr><td>Boutiques créées à l'installation</td><td>MM Cosmétiques Agbalépédo (<code>BTQ-AGB</code>) et MM Cosmétiques Cacaveli (<code>BTQ-CAC</code>), Lomé, (+228) 93 65 53 41</td></tr>
+    <tr><td>Boutiques créées à l'installation</td><td>MM Cosmétiques Agbalépédo (<code>BTQ-AGB</code>) et MM Cosmétiques Cacaveli (<code>BTQ-CAC</code>), Lomé, (+228) 93 65 53 41 ; Magasin central (<code>MAG</code>), créé par la migration</td></tr>
   </tbody>
 </table>
 
@@ -795,12 +825,12 @@ Le site de formation ne contient que des données fictives et n'est pas indexé 
 <table>
   <thead><tr><th style="width:28%">Rôle</th><th>Périmètre</th></tr></thead>
   <tbody>
-    <tr><td>Super Admin</td><td>Tout le réseau ; seul à gérer boutiques, comptes et rôles</td></tr>
+    <tr><td>Super Admin</td><td>Tout le réseau, magasin central compris ; seul à gérer boutiques, comptes et rôles, fiches des distributeurs, et à annuler une opération de distributeur</td></tr>
     <tr><td>Admin Boutique</td><td>Ses boutiques : caisse, retours de produits, relance des clients, stocks et transferts, validation des déclarations, rapports</td></tr>
     <tr><td>Responsable Boutique</td><td>Sa boutique : caisse, retours de produits, relance des clients, stock, réception des transferts, validation des remises</td></tr>
     <tr><td>Chef de Pôle</td><td>Ses boutiques : saisie des déclarations journalières, consultation des ventes, stocks et rapports</td></tr>
     <tr><td>Caissier</td><td>Sa boutique : caisse et historique de ses ventes</td></tr>
-    <tr><td>Gestionnaire Stock</td><td>Tout le réseau : entrées, ajustements, transferts (pas de caisse)</td></tr>
+    <tr><td>Gestionnaire Stock</td><td>Tout le réseau, magasin central compris : livraisons au magasin, ajustements, transferts, distributeurs (dépôts, retours, versements) ; pas de caisse</td></tr>
   </tbody>
 </table>
 
