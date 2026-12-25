@@ -13,7 +13,7 @@
   <h1>Mettre Stock Pro en service sur LWS</h1>
   <div class="subtitle">De l'hébergement mutualisé LWS (formule Standard, LWS Panel) à l'application en production sur <b>stockpro.mmconsultingtg.com</b> : 14 étapes à cocher, environ 1 h 30, sans outil à installer sur votre ordinateur.</div>
   <div class="meta">
-    <div><b>Version</b>1.0 — décembre 2026 (application 1.0)</div>
+    <div><b>Version</b>1.1 — décembre 2026 (application 1.1)</div>
     <div><b>Public</b>Personne qui installe l'application (Super Admin, prestataire)</div>
     <div><b>Complément</b>Guide technique, chapitres 3 à 8</div>
   </div>
@@ -34,7 +34,7 @@
     <li><span class="n">9</span>Installer la base et le Super Admin<span class="d">5 min</span></li>
     <li><span class="n">10</span>Programmer le bilan du soir<span class="d">5 min</span></li>
     <li><span class="n">11</span>Contrôler le site en ligne<span class="d">10 min</span></li>
-    <li><span class="n">12</span>Paramétrer avant l'ouverture<span class="d">boutiques, comptes, produits, stock de départ</span></li>
+    <li><span class="n">12</span>Paramétrer avant l'ouverture<span class="d">boutiques, magasin, comptes, produits, stock de départ, distributeurs</span></li>
     <li><span class="n">13</span>Sauvegarder et mettre à jour<span class="d">la routine ensuite</span></li>
     <li><span class="n">14</span>Installer le site de formation<span class="d">15 min — facultatif, mode démo, sans base</span></li>
     <li><span class="n">15</span>Activer les notifications WhatsApp<span class="d">1 h + 1 à 2 jours de validation Meta — facultatif</span></li>
@@ -211,7 +211,7 @@ MM_CRON_KEY=<span class="c">la ligne générée ci-dessus</span></code></pre>
 <p>Dans le terminal, copiez ces lignes une par une :</p>
 <pre><code>cd ~/htdocs/stockpro.mmconsultingtg.com
 php artisan key:generate --force     <span class="c"># clé de chiffrement : UNE SEULE FOIS, à l'installation</span>
-php artisan migrate:fresh --force    <span class="c"># crée les tables (efface la base : installation seulement)</span>
+php artisan migrate:fresh --force    <span class="c"># crée les tables et le Magasin central (efface la base : installation seulement)</span>
 php artisan db:seed --force          <span class="c"># rôles, boutiques Agbalépédo et Cacaveli, catégories</span>
 php artisan mm:create-admin votre.email@mmconsultingtg.com --first="Prénom" --last="Nom"
 php artisan optimize                 <span class="c"># met la configuration en cache</span>
@@ -274,15 +274,16 @@ chmod -R 755 storage bootstrap/cache public/uploads   <span class="c"># jamais 7
 <h1 class="chapter">Paramétrer avant l'ouverture</h1>
 <p class="lead">Connecté en Super Admin, dans cet ordre (détails dans le Guide d'utilisation) :</p>
 <ol class="steps">
-  <li><b>Administration → Boutiques</b> : adresses, téléphones et en-têtes de ticket d'Agbalépédo et de Cacaveli (ou vos boutiques).</li>
+  <li><b>Administration → Boutiques</b> : adresses, téléphones et en-têtes de ticket d'Agbalépédo et de Cacaveli (ou vos boutiques). Le <b>Magasin central</b> (code MAG, badge Magasin) est déjà créé : complétez son adresse. C'est là qu'arrivent toutes les livraisons.</li>
   <li><b>Administration → Caisse et paiements</b> : remises, modes de paiement, opérateurs Mobile Money, informations demandées au client, fidélité.</li>
   <li><b>Administration → Catégories &amp; fournisseurs</b> : compléter ou adapter la liste.</li>
   <li><b>Stock → Produits → Ajouter un produit</b> : chaque produit avec son prix, son seuil d'alerte et, dans <b>Stock de départ</b>, la quantité totale avec son numéro de lot : elle entre au magasin central. Puis <b>Stock → Magasin → Expédier vers une boutique</b> pour placer le stock de chaque boutique, et la réception dans chaque boutique.</li>
-  <li><b>Administration → Utilisateurs</b> : un compte par personne, avec son rôle et sa boutique ; communiquez les mots de passe de vive voix.</li>
+  <li><b>Administration → Catégories &amp; fournisseurs</b>, carte <b>Distributeurs</b> : chaque distributeur en dépôt-vente avec sa remise (si vous en avez).</li>
+  <li><b>Administration → Utilisateurs</b> : un compte par personne, avec son rôle et sa boutique ; communiquez les mots de passe de vive voix. Le Gestionnaire Stock voit tout le réseau, magasin compris ; un Admin Boutique qui doit aussi réceptionner les livraisons reçoit le magasin central dans ses boutiques.</li>
   <li>Une vente test en caisse, puis un retour test, pour vérifier tickets et stock.</li>
 </ol>
 <div class="box info"><span class="t">Faire une répétition générale puis repartir de zéro</span>
-Vous pouvez saisir des produits et des ventes d'essai, former l'équipe, puis tout effacer avant l'ouverture : <b>Paramètres → Repartir à zéro</b> (Super Admin) efface produits, stock et opérations, et garde boutiques, comptes, catégories et fournisseurs. <b>Sauvegardez la base avant</b> (étape 13).
+Vous pouvez saisir des produits et des ventes d'essai, former l'équipe, puis tout effacer avant l'ouverture : <b>Paramètres → Repartir à zéro</b> (Super Admin) efface produits, stock et opérations (distributeurs compris), et garde boutiques, magasin central, comptes, catégories, fournisseurs et fiches des distributeurs. <b>Sauvegardez la base avant</b> (étape 13).
 </div>
 
 <!-- ===================================================== 13 -->
@@ -306,6 +307,9 @@ php artisan optimize
 chmod -R 755 storage bootstrap/cache public/uploads</code></pre></li>
   <li>Refaites les contrôles de l'étape 11, puis supprimez <code>stockpro-ancien</code>.</li>
 </ol>
+<div class="box info"><span class="t">Passage à la version 1.1 (magasin central et distributeurs)</span>
+<code>php artisan migrate --force</code> ajoute le magasin central (code MAG) et les tables des distributeurs, sans toucher au stock des boutiques. Ensuite, les livraisons ne s'enregistrent plus qu'au magasin central, puis partent en boutique par des transferts : prévenez le Gestionnaire Stock et les responsables. Si un Admin Boutique doit réceptionner les livraisons, ajoutez le magasin central à ses boutiques (<b>Administration → Utilisateurs</b>).
+</div>
 <div class="box warn"><span class="t">Effacements irréversibles</span>
 « Repartir à zéro » et « Supprimer définitivement » un produit ne peuvent pas être annulés depuis l'application : seule une sauvegarde de la base permet de revenir en arrière.
 </div>

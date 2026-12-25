@@ -15,6 +15,8 @@ const DOCS = [
   ['support-formation.html', 'MM-Cosmetiques-Stock-Pro_Support-de-formation.pdf', 'Support de formation des utilisateurs'],
   ['dossier-livraison.html', 'MM-Cosmetiques-Stock-Pro_Dossier-de-livraison.pdf', 'Dossier de livraison et de recette'],
   ['mise-en-ligne-lws.html', 'MM-Cosmetiques-Stock-Pro_Mise-en-ligne-LWS.pdf', 'Mise en ligne sur LWS, pas à pas'],
+  // Fiche d'une page, sans couverture ni pied de page
+  ['roles-utilisateurs.html', 'MM-Cosmetiques-Stock-Pro_Roles-des-utilisateurs.pdf', 'Rôles des utilisateurs', 'single'],
 ]
 
 const footer = (title) => `
@@ -27,12 +29,21 @@ const footer = (title) => `
   const only = process.argv[2]
   const browser = await chromium.launch()
   const page = await browser.newPage()
-  for (const [src, out, title] of DOCS) {
+  for (const [src, out, title, kind] of DOCS) {
     if (only && !src.includes(only)) continue
     await page.goto('file://' + path.join(__dirname, src), { waitUntil: 'networkidle' })
     await page.evaluate(() => document.fonts.ready)
     const target = path.join(__dirname, '..', out)
     const common = { format: 'A4', printBackground: true, preferCSSPageSize: true }
+    if (kind === 'single') {
+      const one = await PDFDocument.load(await page.pdf(common))
+      one.setTitle(title + ' — MM Cosmétiques Stock Pro')
+      one.setAuthor('MM Cosmétiques')
+      one.setLanguage('fr-FR')
+      fs.writeFileSync(target, await one.save())
+      console.log('PDF écrit :', target, '(' + one.getPageCount() + ' page)')
+      continue
+    }
     // Deux rendus : la couverture sans pied de page, le reste avec pied de page numéroté.
     const withFooter = await page.pdf({ ...common, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: footer(title) })
     const cover = await page.pdf({ ...common, pageRanges: '1' })

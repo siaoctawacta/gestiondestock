@@ -13,7 +13,7 @@
   <h1>Former les équipes à MM Cosmétiques Stock Pro</h1>
   <div class="subtitle">Programme, déroulé des modules, exercices corrigés, cas pratique, évaluation et documents à imprimer, pour le formateur et les participants.</div>
   <div class="meta">
-    <div><b>Version</b>1.1 — décembre 2026 (application 1.1)</div>
+    <div><b>Version</b>1.2 — décembre 2026 (application 1.1)</div>
     <div><b>Public</b>Formateurs et participants</div>
     <div><b>Durée</b>½ journée (caissiers) à 1 journée ½ (administrateurs)</div>
   </div>
@@ -515,11 +515,11 @@ Connecté en Super Admin :<br />
 </div>
 <div class="box exercise"><span class="t">Exercice 7.7 — Corriger des erreurs de saisie (15 min)</span>
 Connecté en Super Admin :<br />
-1. <b>Produits</b> → <b>Entrée de stock</b> : 12 sérums à Agbalépédo, lot <code>LOT-FORM</code>. Le bon de livraison disait 21 : <b>Mouvements</b> → ligne de l'entrée → <b>Corriger</b> → quantité 21, raison « 21 reçus, 12 saisis ».<br />
+1. <b>Magasin</b> → <b>Réceptionner une livraison</b> : 12 sérums au magasin central, lot <code>LOT-FORM</code>. Le bon de livraison disait 21 : <b>Mouvements</b> → ligne de l'entrée → <b>Corriger</b> → quantité 21, raison « 21 reçus, 12 saisis ».<br />
 2. <b>Transferts</b> : expédiez 3 sérums d'Agbalépédo vers Cacaveli. Ouvrez le bon → <b>Modifier</b> → 2, raison « 2 seulement ». Faites valider la réception par <code>resp.cacaveli@mmcg.tg</code>.<br />
 3. On s'aperçoit que les sérums devaient partir de Cacaveli : ouvrez le bon → <b>Corriger</b> → <b>Tout à 0</b>, raison « mauvaise boutique de départ » → <b>Refaire un transfert</b>.<br />
 4. <b>Pilotage → Bilan du jour</b>, rubrique Stock ; journal d'audit.<br />
-<b>Résultat attendu :</b> 1. Stock d'Agbalépédo +9 ; la ligne d'origine est barrée avec « → 21 » et « Corrigée par … », un mouvement <b>Correction</b> +9 porte la raison. 2. Aucun mouvement avant la réception ; badge <b>modifié</b>. 3. Les 2 sérums reviennent à Agbalépédo ; badge <b>corrigé</b> ; le nouveau bon est prérempli avec la note « Remplace TRF-… ». 4. « Corrections de stock : 2 (+11 / −2 unités) » ; trois lignes <b>CORRECT</b> au journal d'audit, avec avant → après et la raison.
+<b>Résultat attendu :</b> 1. Stock du magasin central +9 ; la ligne d'origine est barrée avec « → 21 » et « Corrigée par … », un mouvement <b>Correction</b> +9 porte la raison. 2. Aucun mouvement avant la réception ; badge <b>modifié</b>. 3. Les 2 sérums reviennent à Agbalépédo ; badge <b>corrigé</b> ; le nouveau bon est prérempli avec la note « Remplace TRF-… ». 4. « Corrections de stock : 2 (+11 / −2 unités) » ; trois lignes <b>CORRECT</b> au journal d'audit, avec avant → après et la raison.
 </div>
 <div class="box exercise"><span class="t">Exercice 7.8 — Catalogue : qui peut le modifier ? (10 min)</span>
 1. Connecté en <code>stock@mmcg.tg</code> (Gestionnaire Stock) : <b>Produits</b> → pas de bouton <b>Ajouter un produit</b> ni d'icône <b>Modifier</b> (mais les icônes Entrée de stock et Ajuster sont là).<br />
