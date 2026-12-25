@@ -91,5 +91,11 @@ export function errorMessage(err: unknown) {
 /** Magasin central : lieu de stock où arrivent les livraisons, jamais un point de vente. */
 export const isWarehouse = (s: { kind?: 'shop' | 'warehouse' } | null | undefined) => s?.kind === 'warehouse'
 
+/** Lieux où l'on réceptionne une livraison ou un stock de départ : le magasin central, ou les boutiques s'il n'existe pas encore. */
+export const receivingStores = <T extends { kind?: 'shop' | 'warehouse' }>(list: T[]): T[] => {
+  const warehouses = list.filter(isWarehouse)
+  return warehouses.length ? warehouses : list
+}
+
 /** Points de vente seulement (caisse, ventes, déclarations, rapports). */
 export const shopsOnly = <T extends { kind?: 'shop' | 'warehouse' }>(list: T[]): T[] => list.filter((s) => !isWarehouse(s))

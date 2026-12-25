@@ -6,7 +6,7 @@ import { useAction, useInventory, useLookups, useProducts, useStores } from '@/h
 import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { storeScope } from '@/lib/permissions'
-import { isWarehouse } from '@/lib/utils'
+import { receivingStores } from '@/lib/utils'
 import type { AdjustmentReason, InventoryItem } from '@/types'
 
 /** Fenêtres de stock partagées (écran Produits) : entrée, ajustement, seuil propre à une boutique. */
@@ -31,10 +31,8 @@ export function useScopedStores() {
 
 export function StockEntryDialog({ onClose, productId, storeId }: { onClose: () => void; productId?: string; storeId?: string }) {
   const activeStoreId = useAuth((s) => s.activeStoreId)
-  const scoped = useScopedStores()
   // Les livraisons arrivent au magasin central ; sans magasin, le serveur explique quoi faire
-  const warehouses = scoped.filter(isWarehouse)
-  const stores = warehouses.length ? warehouses : scoped
+  const stores = receivingStores(useScopedStores())
   const products = (useProducts().data ?? []).filter((p) => p.is_active)
   const [f, setF] = useState({
     store_id: storeId ?? stores.find((s) => s.id === activeStoreId)?.id ?? stores[0]?.id ?? '',
