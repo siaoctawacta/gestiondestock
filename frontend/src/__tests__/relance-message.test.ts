@@ -36,6 +36,14 @@ describe('Message de relance — texte', () => {
     expect(t).toBe('Bonjour Afiwa, cela fait 72 jours que nous ne vous avons pas vu chez MM Cosmétiques Agbalépédo. Nos nouveautés vous attendent, et vos 40 points de fidélité aussi. À très bientôt !')
   })
 
+  it('{boutique} sans répéter la marque quand le nom de la boutique la contient déjà', () => {
+    const d = { name: 'Afiwa', days: 72, points: 40 }
+    expect(relanceMessage(DEFAULT_RELANCE_MESSAGE, { ...d, store: 'MM Cosmétiques Agbalépédo' })).toContain('chez MM Cosmétiques Agbalépédo.')
+    expect(relanceMessage('{boutique}', { ...d, store: 'mm cosmetiques Cacaveli' })).toBe('Cacaveli')
+    expect(relanceMessage('{boutique}', { ...d, store: 'MM Cosmétiques - Kara' })).toBe('Kara')
+    expect(relanceMessage('{boutique}', { ...d, store: 'MM Cosmétiques' })).toBe('MM Cosmétiques')
+  })
+
   it('liens WhatsApp et SMS encodés', () => {
     expect(relanceLinks('22890112233', 'Salut & à bientôt')).toEqual({
       whatsapp: 'https://wa.me/22890112233?text=Salut%20%26%20%C3%A0%20bient%C3%B4t',
