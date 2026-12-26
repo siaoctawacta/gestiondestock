@@ -41,9 +41,19 @@ export function StockEntryDialog({ onClose, productId, storeId }: { onClose: () 
     lot_number: '',
     expiry_date: '',
     reference: '',
+    cartons: false,
   })
+  // Alimentation générale : péremption obligatoire, lot facultatif ; saisie en cartons possible (stock en unités)
+  const product = products.find((p) => p.id === f.product_id)
+  const grocery = product?.family === 'grocery'
+  const cartons = !!product?.pack_size && f.cartons
+  const units = f.quantity * (cartons ? product?.pack_size ?? 1 : 1)
   const save = useAction(
-    () => api.stockEntry({ ...f, expiry_date: f.expiry_date || null, reference: f.reference || null }),
+    () =>
+      api.stockEntry({
+        store_id: f.store_id, product_id: f.product_id, quantity: units, lot_number: f.lot_number,
+        expiry_date: f.expiry_date || null, reference: f.reference || null,
+      }),
     { tables: ['inventory', 'movements', 'notifications'], success: 'Entrée de stock enregistrée', onSuccess: onClose },
   )
   return (
@@ -65,8 +75,16 @@ export function StockEntryDialog({ onClose, productId, storeId }: { onClose: () 
               ))}
             </Select>
           </Field>
-          <Field label="Quantité reçue *">
-            <Input type="number" min={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: Number(e.target.value) })} required />
+          <Field label={cartons ? 'Cartons reçus *' : 'Quantité reçue *'} hint={cartons ? `= ${units} unités (carton de ${product?.pack_size})` : undefined}>
+            <div className="flex gap-1.5">
+              <Input type="number" min={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: Number(e.target.value) })} required />
+              {product?.pack_size && (
+                <Select value={f.cartons ? 'pack' : 'unit'} onChange={(e) => setF({ ...f, cartons: e.target.value === 'pack' })} aria-label="Unité de saisie" className="w-28">
+                  <option value="unit">Unités</option>
+                  <option value="pack">Cartons</option>
+                </Select>
+              )}
+            </div>
           </Field>
           <Field label="Produit *" className="sm:col-span-2">
             <Select value={f.product_id} onChange={(e) => setF({ ...f, product_id: e.target.value })} required>
@@ -78,11 +96,11 @@ export function StockEntryDialog({ onClose, productId, storeId }: { onClose: () 
               ))}
             </Select>
           </Field>
-          <Field label="Numéro de lot *">
-            <Input value={f.lot_number} onChange={(e) => setF({ ...f, lot_number: e.target.value })} placeholder="LOT-2026-001" required />
+          <Field label={grocery ? 'Numéro de lot (facultatif)' : 'Numéro de lot *'}>
+            <Input value={f.lot_number} onChange={(e) => setF({ ...f, lot_number: e.target.value })} placeholder="LOT-2026-001" required={!grocery} />
           </Field>
-          <Field label="Date de péremption" hint="Obligatoire pour les soins et maquillage">
-            <Input type="date" value={f.expiry_date} onChange={(e) => setF({ ...f, expiry_date: e.target.value })} />
+          <Field label={grocery ? 'Date de péremption *' : 'Date de péremption'} hint={grocery ? 'Obligatoire pour l’alimentation générale' : 'Obligatoire pour les soins et maquillage'}>
+            <Input type="date" value={f.expiry_date} onChange={(e) => setF({ ...f, expiry_date: e.target.value })} required={grocery} />
           </Field>
           <Field label="Référence bon de réception" className="sm:col-span-2">
             <Input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} placeholder="BR-…" />

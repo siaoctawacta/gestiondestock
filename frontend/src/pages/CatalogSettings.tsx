@@ -3,14 +3,14 @@ import { Archive, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/input'
+import { Field, Input, Select } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
 import { PageHeader } from '@/components/common/PageHeader'
 import { useAction, useCategories, useDistributors, useProducts, useSuppliers } from '@/hooks/queries'
 import { formatMoney } from '@/lib/utils'
 import { api } from '@/data'
-import type { Category, Distributor, Supplier } from '@/types'
+import { FAMILY_LABEL, type Category, type Distributor, type ProductFamily, type Supplier } from '@/types'
 
 export default function CatalogSettings() {
   const categories = useCategories().data ?? []
@@ -47,6 +47,7 @@ export default function CatalogSettings() {
               <TR className="hover:bg-transparent">
                 <TH>Nom</TH>
                 <TH>Code</TH>
+                <TH>Famille</TH>
                 <TH className="text-right">Produits</TH>
                 <TH />
               </TR>
@@ -56,6 +57,9 @@ export default function CatalogSettings() {
                 <TR key={c.id}>
                   <TD className="font-medium">{c.name}</TD>
                   <TD className="font-mono text-xs">{c.code}</TD>
+                  <TD>
+                    <Badge variant={c.family === 'grocery' ? 'info' : 'neutral'}>{FAMILY_LABEL[c.family ?? 'cosmetic']}</Badge>
+                  </TD>
                   <TD className="text-right tabular">{products.filter((p) => p.category_id === c.id).length}</TD>
                   <TD className="text-right">
                     <Button variant="ghost" size="icon-sm" onClick={() => setCat(c)}>
@@ -214,6 +218,12 @@ function CategoryForm({ initial, onClose }: { initial: Partial<Category>; onClos
               disabled={!!c.id}
               className="font-mono uppercase"
             />
+          </Field>
+          <Field label="Famille" hint="Alimentation générale : date de péremption obligatoire à la réception, vente au carton possible.">
+            <Select value={c.family ?? 'cosmetic'} onChange={(e) => setC({ ...c, family: e.target.value as ProductFamily })}>
+              <option value="cosmetic">Cosmétique</option>
+              <option value="grocery">Alimentation générale</option>
+            </Select>
           </Field>
           <DialogFooter>
             <Button type="submit" loading={save.isPending}>

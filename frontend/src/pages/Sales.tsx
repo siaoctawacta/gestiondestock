@@ -359,10 +359,13 @@ export default function Sales() {
               </p>
             )}
             <div className="space-y-2 text-sm">
-              {selected.items.map((i) => (
-                <div key={i.product_id} className="flex justify-between gap-3">
+              {selected.items.map((i, n) => (
+                <div key={`${i.product_id}-${n}`} className="flex justify-between gap-3">
                   <span>
-                    <span className="text-muted-foreground tabular">{i.quantity} ×</span> {i.product_name}
+                    <span className="text-muted-foreground tabular">
+                      {i.packs ? `${i.packs} carton${i.packs > 1 ? 's' : ''} ×${i.pack_size} = ${i.quantity}` : i.quantity} ×
+                    </span>{' '}
+                    {i.product_name}
                     {(i.returned_quantity ?? 0) > 0 && <span className="text-xs text-amber-700"> · {i.returned_quantity} rendu{(i.returned_quantity ?? 0) > 1 ? 's' : ''}</span>}
                   </span>
                   <span className="tabular">{formatMoney(i.line_total)}</span>

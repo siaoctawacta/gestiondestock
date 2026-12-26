@@ -22,7 +22,7 @@ import { useAuth } from '@/store/auth'
 import { api } from '@/data'
 import { can } from '@/lib/permissions'
 import { ean13, generateSku, isValidEan13 } from '@/data/logic'
-import { computeMargin, formatMoney, formatNumber, formatPct, receivingStores } from '@/lib/utils'
+import { computeMargin, formatMoney, formatNumber, formatPackStock, formatPct, receivingStores } from '@/lib/utils'
 import { exportExcel, exportPdf, pdfMoney } from '@/lib/export'
 import { effectiveMin, productStock, stockStats } from '@/lib/analytics'
 import type { InventoryItem, Product } from '@/types'
@@ -194,7 +194,7 @@ export default function Products() {
                     headerClassName: 'text-right',
                     className: 'text-right font-semibold tabular',
                     sort: (p: Product) => stockOf.get(p.id)?.quantity ?? 0,
-                    cell: (p: Product) => stockOf.get(p.id)?.quantity ?? 0,
+                    cell: (p: Product) => formatPackStock(stockOf.get(p.id)?.quantity ?? 0, p.pack_size),
                   },
                 ]
               : []),
@@ -317,6 +317,13 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
   if ((p.purchase_price ?? 0) <= 0) errors.pa = 'Prix d’achat requis'
   if ((p.selling_price ?? 0) < (p.purchase_price ?? 0)) errors.pv = 'Le prix de vente doit être ≥ au prix d’achat'
   if (p.barcode && !isValidEan13(p.barcode)) errors.barcode = 'EAN13 invalide (13 chiffres, clé de contrôle)'
+  // Vente au carton (le stock reste compté en unités)
+  const grocery = (cat?.family ?? 'cosmetic') === 'grocery'
+  const packOn = p.pack_size !== null && p.pack_size !== undefined
+  if (packOn && (!Number.isInteger(p.pack_size) || (p.pack_size ?? 0) < 2 || (p.pack_size ?? 0) > 1000)) errors.pack = 'Un carton contient de 2 à 1 000 unités'
+  else if (packOn && !((p.pack_price ?? 0) > 0)) errors.pack = 'Prix du carton obligatoire'
+  else if (packOn && p.pack_barcode && !isValidEan13(p.pack_barcode)) errors.pack = 'EAN13 du carton invalide (13 chiffres, clé de contrôle)'
+  else if (packOn && p.pack_barcode && p.pack_barcode === p.barcode) errors.pack = 'Le code-barres du carton doit différer de celui de l’unité'
   const [touched, setTouched] = useState(false)
   // Stock de départ (nouveau produit, si la personne peut saisir des entrées)
   const user = useAuth((s) => s.user)
@@ -324,12 +331,15 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
   // Comme une livraison : au magasin central (le serveur refuse une entrée en boutique)
   const stores = receivingStores(useScopedStores())
   const withStart = !p.id && can(user, 'inventory.move')
-  const [start, setStart] = useState({ store_id: activeStoreId ?? '', quantity: '', lot_number: '', expiry_date: '' })
+  const [start, setStart] = useState({ store_id: activeStoreId ?? '', quantity: '', lot_number: '', expiry_date: '', cartons: false })
   // Lieu retenu : celui choisi s'il est proposé, sinon le premier de la liste (jamais une boutique cachée)
   const startStoreId = stores.some((st) => st.id === start.store_id) ? start.store_id : (stores[0]?.id ?? '')
-  const startQty = Number(start.quantity) || 0
+  // Saisie en cartons possible ; le stock est enregistré en unités
+  const startCartons = packOn && start.cartons
+  const startQty = (Number(start.quantity) || 0) * (startCartons ? p.pack_size ?? 1 : 1)
   if (withStart && startQty < 0) errors.start = 'Quantité de départ invalide'
-  if (withStart && startQty > 0 && !start.lot_number.trim()) errors.start = 'Numéro de lot requis pour le stock de départ'
+  if (withStart && startQty > 0 && grocery && !start.expiry_date) errors.start = 'Date de péremption obligatoire pour l’alimentation générale'
+  if (withStart && startQty > 0 && !grocery && !start.lot_number.trim()) errors.start = 'Numéro de lot requis pour le stock de départ'
   if (withStart && startQty > 0 && !startStoreId) errors.start = 'Choisissez le lieu du stock de départ'
 
   const save = useAction(
@@ -462,6 +472,37 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
               <p className="text-sm font-semibold tabular">{formatPct(m.markupRate)}</p>
             </div>
           </div>
+          <fieldset className="grid gap-3 rounded-xl border p-3 sm:col-span-2 sm:grid-cols-3">
+            <legend className="px-1 text-xs font-semibold">Vente au carton</legend>
+            <label className="flex items-center gap-2 text-sm sm:col-span-3">
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={packOn}
+                onChange={(e) =>
+                  setP((s) => ({ ...s, ...(e.target.checked ? { pack_size: 24, pack_price: null } : { pack_size: null, pack_price: null, pack_barcode: null }) }))
+                }
+              />
+              Se vend aussi au carton (boissons, biscuits…) — le stock reste compté en unités
+            </label>
+            {packOn && (
+              <>
+                <Field label="Unités par carton *">
+                  <Input type="number" min={2} max={1000} value={p.pack_size ?? ''} onChange={(e) => set('pack_size', Number(e.target.value))} />
+                </Field>
+                <Field
+                  label="Prix du carton TTC *"
+                  hint={p.pack_size && p.pack_price ? `Soit ${formatMoney(p.pack_price / p.pack_size)} l’unité (à l’unité : ${formatMoney(p.selling_price ?? 0)})` : undefined}
+                >
+                  <Input type="number" min={0} value={p.pack_price ?? ''} onChange={(e) => set('pack_price', Number(e.target.value) || null)} />
+                </Field>
+                <Field label="Code-barres du carton">
+                  <Input value={p.pack_barcode ?? ''} onChange={(e) => set('pack_barcode', e.target.value.replace(/\D/g, '').slice(0, 13) || null)} className="font-mono" />
+                </Field>
+              </>
+            )}
+            {touched && errors.pack && <p className="text-xs text-destructive sm:col-span-3">{errors.pack}</p>}
+          </fieldset>
           <Field label="Description" className="sm:col-span-2">
             <Textarea value={p.description ?? ''} onChange={(e) => set('description', e.target.value)} />
           </Field>
@@ -483,13 +524,21 @@ function ProductForm({ initial, onClose }: { initial: Partial<Product>; onClose:
                   ))}
                 </Select>
               </Field>
-              <Field label="Quantité">
-                <Input type="number" min={0} value={start.quantity} placeholder="0" onChange={(e) => setStart({ ...start, quantity: e.target.value })} />
+              <Field label={startCartons ? 'Cartons' : 'Quantité'} hint={startCartons && startQty > 0 ? `= ${startQty} unités` : undefined}>
+                <div className="flex gap-1.5">
+                  <Input type="number" min={0} value={start.quantity} placeholder="0" onChange={(e) => setStart({ ...start, quantity: e.target.value })} />
+                  {packOn && (
+                    <Select value={start.cartons ? 'pack' : 'unit'} onChange={(e) => setStart({ ...start, cartons: e.target.value === 'pack' })} aria-label="Unité de saisie" className="w-28">
+                      <option value="unit">Unités</option>
+                      <option value="pack">Cartons</option>
+                    </Select>
+                  )}
+                </div>
               </Field>
-              <Field label="Numéro de lot">
+              <Field label={grocery ? 'Numéro de lot (facultatif)' : 'Numéro de lot'}>
                 <Input value={start.lot_number} placeholder="LOT-…" onChange={(e) => setStart({ ...start, lot_number: e.target.value })} />
               </Field>
-              <Field label="Péremption">
+              <Field label={grocery ? 'Péremption *' : 'Péremption'}>
                 <Input type="date" value={start.expiry_date} onChange={(e) => setStart({ ...start, expiry_date: e.target.value })} />
               </Field>
               {touched && errors.start && <p className="text-xs text-destructive sm:col-span-4">{errors.start}</p>}
@@ -533,6 +582,12 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
                 ['Fournisseur', L.supplier.get(p.supplier_id ?? '')?.name ?? '—'],
                 ['PA HT', formatMoney(p.purchase_price)],
                 ['PV TTC', formatMoney(p.selling_price)],
+                ...(p.pack_size && p.pack_price
+                  ? [
+                      ['Carton', `${p.pack_size} unités · ${formatMoney(p.pack_price)}`],
+                      ['EAN13 du carton', <span className="font-mono">{p.pack_barcode ?? '—'}</span>],
+                    ]
+                  : []),
                 ['Marge brute HT', formatMoney(m.margin)],
                 ['Taux de marque', formatPct(m.markupRate)],
               ].map(([k, v], i) => (
@@ -556,7 +611,7 @@ function ProductDetail({ product: p, onClose, onEdit }: { product: Product; onCl
             <div key={i.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
               <span>{L.store.get(i.store_id)?.name}</span>
               <span className="flex items-center gap-3">
-                <span className="font-semibold tabular">{i.quantity}</span>
+                <span className="font-semibold tabular">{formatPackStock(i.quantity, p.pack_size)}</span>
                 <span className="text-xs text-muted-foreground">
                   seuil{' '}
                   {canAdjust ? (

@@ -159,3 +159,12 @@ export function ean13(base12: string) {
 export function isValidEan13(code: string) {
   return /^\d{13}$/.test(code) && ean13(code.slice(0, 12)) === code
 }
+
+/** Quantité d'une ligne de ticket : « 2 cartons ×24 x 7 800 » ou « 3 x 350 ». */
+export function saleLineQty(
+  i: Pick<SaleItem, 'quantity' | 'unit_price' | 'line_total' | 'packs' | 'pack_size'>,
+  money: (n: number) => string,
+) {
+  if (i.packs) return `${i.packs} carton${i.packs > 1 ? 's' : ''} ×${i.pack_size} x ${money(i.line_total / i.packs)}`
+  return `${i.quantity} x ${money(i.unit_price)}`
+}

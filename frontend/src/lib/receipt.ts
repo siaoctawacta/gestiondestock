@@ -3,6 +3,7 @@ import { formatMoney, formatDateTime } from './utils'
 import { PAYMENT_LABELS } from '@/components/common/badges'
 import { maskPhone, providerLabel } from '@/lib/salesSettings'
 import { loadImage } from './brand'
+import { saleLineQty } from '@/data/logic'
 
 /** Ticket de caisse au format thermique 80 mm (PDF). */
 export async function generateReceiptPdf(sale: Sale, store: Store | undefined, cashier: Profile | undefined, open = true, settings?: SalesSettings) {
@@ -60,7 +61,7 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
     const name = doc.splitTextToSize(i.product_name, width - 2 * m)[0]
     doc.text(name, m, y)
     y += lineH
-    row(`  ${i.quantity} x ${money(i.unit_price)}`, money(i.line_total), 7.5)
+    row(`  ${saleLineQty(i, money)}`, money(i.line_total), 7.5)
   })
   sep()
   row('Sous-total', money(sale.subtotal))

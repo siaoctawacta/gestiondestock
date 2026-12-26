@@ -14,7 +14,7 @@ import { useInventory, useLookups, useProducts, useStores, useTransfers } from '
 import { useAuth } from '@/store/auth'
 import { can, storeScope } from '@/lib/permissions'
 import { effectiveMin } from '@/lib/analytics'
-import { formatDateTime, formatMoney, isWarehouse } from '@/lib/utils'
+import { formatDateTime, formatMoney, formatPackStock, isWarehouse } from '@/lib/utils'
 import Movements from '@/pages/Movements'
 import { TransferDetail, TransferForm } from '@/pages/Transfers'
 import { DistributorsTab } from '@/components/distributors/DistributorDialogs'
@@ -161,7 +161,7 @@ function WarehouseStock({ storeId }: { storeId: string }) {
               sort: (r) => r.quantity,
               cell: (r) => (
                 <span className="flex items-center gap-2">
-                  <span className="font-semibold tabular">{r.quantity}</span>
+                  <span className="font-semibold tabular">{formatPackStock(r.quantity, r.product.pack_size)}</span>
                   {r.quantity <= 0 ? <Badge variant="danger">Rupture</Badge> : r.quantity <= r.min && <Badge variant="warning">Faible</Badge>}
                 </span>
               ),
