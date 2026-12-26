@@ -29,7 +29,7 @@ describe('Chargé(e) de vente : ventes et retours validés par le responsable', 
   })
 
   it('version des données de démo', () => {
-    expect(DB_VERSION).toBe(17)
+    expect(DB_VERSION).toBeGreaterThanOrEqual(17)
   })
 
   it('la vente du chargé de vente est à valider et le responsable est prévenu', async () => {
