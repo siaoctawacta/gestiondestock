@@ -168,3 +168,31 @@ export function saleLineQty(
   if (i.packs) return `${i.packs} carton${i.packs > 1 ? 's' : ''} ×${i.pack_size} x ${money(i.line_total / i.packs)}`
   return `${i.quantity} x ${money(i.unit_price)}`
 }
+
+/**
+ * Quantité rendue par ligne de ticket, affichée une seule fois par produit : le serveur la donne par produit,
+ * et un produit vendu à l'unité et au carton a deux lignes.
+ */
+export function returnedOnce(items: { product_id: string | null; returned_quantity?: number }[]) {
+  const seen = new Set<string | null>()
+  return items.map((i) => {
+    if (seen.has(i.product_id)) return 0
+    seen.add(i.product_id)
+    return i.returned_quantity ?? 0
+  })
+}
+
+/** Le serveur valide au plus 200 ventes par envoi : la sélection part par lots, les totaux s'additionnent. */
+export async function validateInBatches(
+  ids: string[],
+  send: (batch: string[]) => Promise<{ validated: number; skipped: number }>,
+  size = 200,
+) {
+  const total = { validated: 0, skipped: 0 }
+  for (let i = 0; i < ids.length; i += size) {
+    const r = await send(ids.slice(i, i + size))
+    total.validated += r.validated
+    total.skipped += r.skipped
+  }
+  return total
+}

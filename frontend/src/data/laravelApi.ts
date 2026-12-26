@@ -1,3 +1,4 @@
+import { validateInBatches } from './logic'
 import type { DataApi } from './api'
 import type {
   AppNotification,
@@ -233,7 +234,8 @@ export const laravelApi: DataApi = {
   /* ---------------- Ventes ---------------- */
   listSales: (filter = {}) => request<Sale[]>('GET', `/sales${qs({ ...filter })}`),
   createSale: (input) => request<Sale>('POST', '/sales', input),
-  validateSales: (ids) => request<{ validated: number; skipped: number }>('POST', '/sales/validate', { ids }),
+  validateSales: (ids) =>
+    validateInBatches(ids, (batch) => request<{ validated: number; skipped: number }>('POST', '/sales/validate', { ids: batch })),
   flagSale: (id, note) => request<Sale>('POST', `/sales/${id}/flag`, { note }),
   salesReviewCount: () => request<{ pending: number }>('GET', '/sales/review-count'),
   lookupSale: (reference) => request<Sale>('GET', `/sales/lookup${qs({ reference })}`),
