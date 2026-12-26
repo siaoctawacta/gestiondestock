@@ -1,3 +1,4 @@
+import { returnedOnce } from '@/data/logic'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { format, subDays } from 'date-fns'
@@ -148,14 +149,18 @@ export default function Sales() {
                 {
                   name: 'Lignes',
                   columns: [
-                    { header: 'Ticket', value: (r: { s: Sale; i: Sale['items'][number] }) => r.s.reference },
+                    { header: 'Ticket', value: (r: { s: Sale; i: Sale['items'][number]; returned: number }) => r.s.reference },
                     { header: 'Produit', value: (r) => r.i.product_name },
                     { header: 'Qté', value: (r) => r.i.quantity },
                     { header: 'PU TTC', value: (r) => r.i.unit_price },
                     { header: 'Total', value: (r) => r.i.line_total },
-                    { header: 'Qté rendue', value: (r) => r.i.returned_quantity ?? 0 },
+                    { header: 'Qté rendue', value: (r) => r.returned },
                   ],
-                  rows: sales.flatMap((s) => s.items.map((i) => ({ s, i }))),
+                  // Quantité rendue (par produit) comptée une seule fois quand le produit a une ligne unité et une ligne carton
+                  rows: sales.flatMap((s) => {
+                    const returned = returnedOnce(s.items)
+                    return s.items.map((i, n) => ({ s, i, returned: returned[n] }))
+                  }),
                 },
               ])
             }
@@ -359,14 +364,14 @@ export default function Sales() {
               </p>
             )}
             <div className="space-y-2 text-sm">
-              {selected.items.map((i, n) => (
+              {selected.items.map((i, n, all) => (
                 <div key={`${i.product_id}-${n}`} className="flex justify-between gap-3">
                   <span>
                     <span className="text-muted-foreground tabular">
                       {i.packs ? `${i.packs} carton${i.packs > 1 ? 's' : ''} ×${i.pack_size} = ${i.quantity}` : i.quantity} ×
                     </span>{' '}
                     {i.product_name}
-                    {(i.returned_quantity ?? 0) > 0 && <span className="text-xs text-amber-700"> · {i.returned_quantity} rendu{(i.returned_quantity ?? 0) > 1 ? 's' : ''}</span>}
+                    {returnedOnce(all)[n] > 0 && <span className="text-xs text-amber-700"> · {returnedOnce(all)[n]} rendu{returnedOnce(all)[n] > 1 ? 's' : ''}</span>}
                   </span>
                   <span className="tabular">{formatMoney(i.line_total)}</span>
                 </div>
