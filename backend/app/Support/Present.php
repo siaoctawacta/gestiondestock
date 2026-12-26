@@ -205,6 +205,10 @@ final class Present
             'points_used' => (int) $s->points_used,
             'points_discount' => (float) $s->points_discount,
             'points_earned' => (int) $s->points_earned,
+            'review_status' => $s->review_status,
+            'reviewed_by' => $s->reviewed_by,
+            'reviewed_at' => self::dt($s->reviewed_at),
+            'review_note' => $s->review_note,
             'returned_amount' => (float) $s->returns->sum('refund_amount'),
             'returns' => $s->returns->map(fn ($r) => [
                 'id' => $r->id,

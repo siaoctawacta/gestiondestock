@@ -18,13 +18,13 @@ class Sale extends Model
 
     protected $fillable = [
         'reference', 'store_id', 'cashier_id', 'supervisor_id', 'customer_id', 'subtotal', 'discount_amount', 'tax_amount', 'total', 'status',
-        'points_used', 'points_discount', 'points_earned',
+        'points_used', 'points_discount', 'points_earned', 'review_status', 'reviewed_by', 'reviewed_at', 'review_note',
     ];
 
     protected function casts(): array
     {
         return ['subtotal' => 'float', 'discount_amount' => 'float', 'tax_amount' => 'float', 'total' => 'float',
-            'points_used' => 'int', 'points_discount' => 'float', 'points_earned' => 'int'];
+            'points_used' => 'int', 'points_discount' => 'float', 'points_earned' => 'int', 'reviewed_at' => 'datetime'];
     }
 
     public function items(): HasMany

@@ -10,6 +10,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\Counter;
+use App\Support\Notify;
 use App\Support\Permissions;
 use App\Support\Phone;
 use App\Support\SalesSettings;
@@ -192,6 +193,7 @@ class SaleService
                 'tax_amount' => round($tax),
                 'total' => $total,
                 'status' => 'completed',
+                'review_status' => Permissions::can($cashier, 'sales.validate') ? null : 'pending',
             ]);
             $sale->items()->createMany($items);
             $sale->payments()->createMany(array_map(fn ($p) => [
@@ -220,6 +222,12 @@ class SaleService
                 Audit::log('POINTS', 'sales', $sale->id, sprintf('%d points utilisés (%s XOF) sur %s par %s%s, client %s',
                     $pointsUsed, number_format($pointsDiscount, 0, ',', ' '), $reference, trim($cashier->first_name.' '.$cashier->last_name),
                     $sup ? ', validé par '.trim($sup->first_name.' '.$sup->last_name) : '', $buyer->name ?: $buyer->phone));
+            }
+
+            if ($sale->review_status === 'pending') {
+                Notify::send('sale_pending', 'info', 'Vente à valider', sprintf('%s · %s XOF · par %s %s.', $reference,
+                    number_format($total, 0, ',', ' '), $cashier->first_name, mb_substr((string) $cashier->last_name, 0, 1)),
+                    $store->id, ['store_manager', 'store_admin'], link: '/sales?review=pending');
             }
 
             return $sale->load('items', 'payments', 'customer');

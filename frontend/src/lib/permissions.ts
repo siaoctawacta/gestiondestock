@@ -5,7 +5,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   store_admin: 'Admin Boutique',
   store_manager: 'Responsable Boutique',
   pole_chief: 'Chef de Pôle',
-  cashier: 'Caissier',
+  cashier: 'Chargé(e) de vente',
   stock_manager: 'Gestionnaire Stock',
 }
 
@@ -48,6 +48,8 @@ export type Permission =
   | 'customers.view'
   | 'customers.edit'
   | 'customers.contact'
+  | 'sales.validate'
+  | 'returns.request'
   | 'returns.create'
   | 'roles.manage'
   | 'system.reset'
@@ -87,6 +89,8 @@ export const DEFAULT_MATRIX: Record<Permission, Role[]> = {
   'customers.view': ['super_admin', 'store_admin', 'store_manager', 'pole_chief'],
   'customers.edit': ['super_admin', 'store_admin'],
   'customers.contact': ['super_admin', 'store_admin', 'store_manager'],
+  'sales.validate': ['super_admin', 'store_admin', 'store_manager'],
+  'returns.request': ['super_admin', 'store_admin', 'store_manager', 'cashier'],
   'returns.create': ['super_admin', 'store_admin', 'store_manager'],
   'roles.manage': ['super_admin'],
   'system.reset': ['super_admin'],
@@ -117,7 +121,9 @@ const LABELS: [Permission, string, string][] = [
   ['customers.view', 'Clients : consulter', 'Ventes'],
   ['customers.edit', 'Clients : modifier', 'Ventes'],
   ['customers.contact', 'Clients : appeler', 'Ventes'],
-  ['returns.create', 'Faire un retour', 'Ventes'],
+  ['sales.validate', 'Ventes : valider et signaler', 'Ventes'],
+  ['returns.request', 'Retours : préparer une demande', 'Ventes'],
+  ['returns.create', 'Retours : valider et rembourser', 'Ventes'],
   ['products.view', 'Catalogue : consulter', 'Catalogue'],
   ['products.edit', 'Catalogue : créer et modifier', 'Catalogue'],
   ['products.delete', 'Catalogue : supprimer ou retirer un produit', 'Catalogue'],
