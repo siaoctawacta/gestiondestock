@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\DailyReport;
 use App\Models\InventoryItem;
 use App\Models\Product;
+use App\Models\ReturnRequest;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\StockCorrection;
@@ -209,6 +210,8 @@ final class Present
             'reviewed_by' => $s->reviewed_by,
             'reviewed_at' => self::dt($s->reviewed_at),
             'review_note' => $s->review_note,
+            'return_request_pending' => $s->relationLoaded('pendingReturnRequest') ? $s->pendingReturnRequest !== null
+                : $s->pendingReturnRequest()->exists(),
             'returned_amount' => (float) $s->returns->sum('refund_amount'),
             'returns' => $s->returns->map(fn ($r) => [
                 'id' => $r->id,
@@ -247,6 +250,36 @@ final class Present
             'phone' => Permissions::can(Auth::user(), 'customers.view') ? $c->phone : Phone::mask($c->phone),
             'points' => (int) $c->points,
         ] : null;
+    }
+
+    public static function returnRequest(ReturnRequest $r): array
+    {
+        $names = $r->sale?->items->pluck('product_name', 'product_id') ?? collect();
+        $name = fn (?User $u) => $u ? trim($u->first_name.' '.$u->last_name) : null;
+
+        return [
+            'id' => $r->id,
+            'sale_id' => $r->sale_id,
+            'sale_reference' => $r->sale?->reference,
+            'store_id' => $r->store_id,
+            'requested_by' => $r->requested_by,
+            'requester_name' => $name($r->requester),
+            'items' => array_map(fn ($i) => [
+                'product_id' => $i['product_id'],
+                'product_name' => $names[$i['product_id']] ?? null,
+                'quantity' => (int) $i['quantity'],
+                'restock' => (bool) ($i['restock'] ?? true),
+            ], $r->items ?? []),
+            'reason' => $r->reason,
+            'reason_note' => $r->reason_note,
+            'status' => $r->status,
+            'decided_by' => $r->decided_by,
+            'decider_name' => $name($r->decider),
+            'decided_at' => self::dt($r->decided_at),
+            'decision_note' => $r->decision_note,
+            'sale_return_id' => $r->sale_return_id,
+            'created_at' => self::dt($r->created_at),
+        ];
     }
 
     public static function saleReturn(SaleReturn $r): array

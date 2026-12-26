@@ -30,7 +30,7 @@ class SaleController extends Controller
         ]);
         $scope = Permissions::storeScope($user);
 
-        $rows = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user')
+        $rows = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user', 'pendingReturnRequest')
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
             ->when($user->role_id === 'cashier', fn ($q) => $q->where('cashier_id', $user->id))
             ->when($f['store_id'] ?? null, fn ($q, $v) => $q->where('store_id', $v))
@@ -85,6 +85,20 @@ class SaleController extends Controller
         $data = $request->validate(['note' => 'nullable|string|max:500']);
 
         return response()->json(Present::sale($this->review->flag($request->user(), $id, (string) ($data['note'] ?? ''))));
+    }
+
+    /** Ticket de la boutique retrouvé par sa référence, pour préparer un retour même vendu par un(e) collègue. */
+    public function lookup(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'returns.request');
+        $data = $request->validate(['reference' => 'required|string|max:40']);
+        $ref = strtoupper(preg_replace('/\s+/u', '', $data['reference']) ?? '');
+        $sale = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user', 'pendingReturnRequest')
+            ->where('reference', $ref)->firstOrFail();
+        Permissions::requireStore($user, $sale->store_id);
+
+        return response()->json(Present::sale($sale));
     }
 
     public function reviewCount(Request $request): JsonResponse

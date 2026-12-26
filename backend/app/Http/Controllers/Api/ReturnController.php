@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\DailyReport;
 use App\Models\SaleReturn;
+use App\Services\ReturnRequestService;
 use App\Services\ReturnService;
 use App\Support\Permissions;
 use App\Support\Present;
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
 /** Retours de produits : enregistrement sur un ticket et liste par date de retour. */
 class ReturnController extends Controller
 {
-    public function __construct(private ReturnService $returns) {}
+    public function __construct(private ReturnService $returns, private ReturnRequestService $requests) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -54,6 +55,13 @@ class ReturnController extends Controller
             'reason' => 'nullable|string|max:20',
             'reason_note' => 'nullable|string|max:500',
         ]);
+        $user = $request->user();
+        // Sans le droit de valider un retour, mais avec celui de le demander : une demande, sans effet avant validation
+        if (! Permissions::can($user, 'returns.create') && Permissions::can($user, 'returns.request')) {
+            $req = $this->requests->request($user, $id, $data['items'], $data['reason'] ?? null, $data['reason_note'] ?? null);
+
+            return response()->json(['request' => Present::returnRequest($req)], 201);
+        }
         $ret = $this->returns->create($request->user(), $id, $data['items'], $data['reason'] ?? null, $data['reason_note'] ?? null);
 
         // Rapport de caisse du jour déjà envoyé : le retour y sera signalé (message à l'écran, même sans droit sur les rapports)

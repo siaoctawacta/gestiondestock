@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Sale extends Model
 {
@@ -40,6 +41,12 @@ class Sale extends Model
     public function returns(): HasMany
     {
         return $this->hasMany(SaleReturn::class)->orderBy('created_at');
+    }
+
+    /** Demande de retour en attente (au plus une par ticket). */
+    public function pendingReturnRequest(): HasOne
+    {
+        return $this->hasOne(ReturnRequest::class)->where('status', 'pending');
     }
 
     public function customer(): BelongsTo
