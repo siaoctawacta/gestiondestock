@@ -13,7 +13,7 @@
   <h1>Former les équipes à MM Cosmétiques Stock Pro</h1>
   <div class="subtitle">Programme, déroulé des modules, exercices corrigés, cas pratique, évaluation et documents à imprimer, pour le formateur et les participants.</div>
   <div class="meta">
-    <div><b>Version</b>1.2 — décembre 2026 (application 1.1)</div>
+    <div><b>Version</b>1.3 — décembre 2026 (application 1.2)</div>
     <div><b>Public</b>Formateurs et participants</div>
     <div><b>Durée</b>½ journée (caissiers) à 1 journée ½ (administrateurs)</div>
   </div>
@@ -236,12 +236,13 @@ Laisser sa session ouverte en quittant le poste ; prêter son mot de passe « po
 <h2>M1 — Encaisser à la caisse (45 min)</h2>
 <p><span class="pill">Caissier</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitre 3.</p>
 <h3>Objectifs</h3>
-<p>Constituer un panier, noter le client et utiliser ses points, encaisser dans les trois modes de paiement, appliquer une remise, faire autoriser une remise au-delà du seuil, remettre le ticket.</p>
+<p>Constituer un panier, vendre un produit d'alimentation générale à l'unité ou au carton, noter le client et utiliser ses points, encaisser dans les trois modes de paiement, appliquer une remise, faire autoriser une remise au-delà du seuil, remettre le ticket.</p>
 <figure class="md"><img src="img/05-caisse-panier.jpg" alt="La caisse" /><figcaption>La caisse : produits à gauche, panier à droite.</figcaption></figure>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Ajouter un produit à la douchette, puis un autre par la recherche (<kbd>F2</kbd>, quelques lettres, <kbd>Entrée</kbd>). Filtrer par catégorie.</li>
   <li>Changer une quantité avec <b>+</b> et <b>−</b>, retirer une ligne, montrer qu'un produit en rupture est grisé.</li>
+  <li>Onglet <b>Alimentation générale</b> : montrer les boutons <b>Unité</b> et <b>Carton ×24</b> du Coca-Cola, le stock « 74 (3 cartons + 2) », puis scanner (ou taper) le code-barres du carton de Sprite <code>6190077800024</code> : un carton entier s'ajoute. Montrer les deux lignes du Coca-Cola dans le panier (unités et carton).</li>
   <li>Recharger la page : le panier est toujours là.</li>
   <li><b>Encaisser</b> (<kbd>F9</kbd>), espèces : saisir le montant remis, lire la monnaie à rendre, <b>Valider la vente</b>, <b>Imprimer le ticket</b>, <b>Nouvelle vente</b>.</li>
   <li>Refaire une vente en Mobile Money : choisir l'opérateur, attendre la confirmation sur le téléphone avant de valider.</li>
@@ -268,8 +269,15 @@ Connecté en Caissier (<code>caisse.agbalepedo@mmcg.tg</code>) sur le site de fo
 3. Refaites une vente en Moov Money avec la même référence <code>MP-TEST-001</code>.<br />
 <b>Résultat attendu :</b> 1. la ligne « Points utilisés (100) » retire 1 000 XOF ; le ticket indique le client, son téléphone masqué et « Points gagnés : N — solde : M ». 2. « Nouveau client » s'affiche ; la vente est enregistrée et la référence figure sur le ticket. 3. Vente refusée : « Référence déjà utilisée sur le ticket TK-… ».
 </div>
+<div class="box exercise"><span class="t">Exercice 1.5 — Alimentation générale : unités et cartons (10 min)</span>
+Connecté en Caissier (<code>caisse.agbalepedo@mmcg.tg</code>) sur le site de formation, onglet <b>Alimentation générale</b> :<br />
+1. Mettez au panier <b>1 carton</b> de Coca-Cola 33 cl et <b>2 unités</b> de Coca-Cola. Dans la recherche, tapez le code-barres du carton de Sprite <code>6190077800024</code> puis <kbd>Entrée</kbd>. Encaissez en espèces et imprimez le ticket.<br />
+2. Revenez sur la carte du Coca-Cola et lisez son stock.<br />
+<b>Résultat attendu :</b> 1. le panier montre trois lignes : « Carton ×24 · 7 800 XOF », 2 × 350 XOF et un carton de Sprite ; total <b>16 300 XOF</b> ; le ticket imprime « 1 carton ×24 x 7 800 ». 2. Le stock du Coca-Cola est passé de 74 à <b>48 (2 cartons)</b> : le carton a retiré 24 unités.
+</div>
 <div class="box warn"><span class="t">Erreurs fréquentes</span>
 <ul style="margin-bottom:0">
+  <li>Vendre 24 unités une par une au lieu d'un carton : le client paie le prix unitaire, plus cher que le prix du carton.</li>
   <li>Valider une vente Mobile Money avant d'avoir vu la confirmation de paiement.</li>
   <li>Demander au responsable son mot de passe pour le taper soi-même : c'est lui qui le saisit.</li>
   <li>Encaisser un produit dont le code n'est pas trouvé sous le nom d'un autre produit. On le cherche par son nom et on signale le code au Gestionnaire Stock.</li>
@@ -291,6 +299,7 @@ Connecté en Caissier (<code>caisse.agbalepedo@mmcg.tg</code>) sur le site de fo
   <li>Ouvrir une vente et réimprimer son ticket ; exporter en PDF puis en Excel.</li>
   <li>Filtrer <b>Avec retour</b> : la graine du site de formation contient un retour partiel sur une vente avec client (badge « Retour partiel »). Ouvrir la vente : rubrique <b>Retours</b>, réimpression du ticket de retour. Montrer que le caissier n'a pas le bouton <b>Retour de produits</b>.</li>
 </ol>
+<p class="small"><b>À signaler :</b> sur un ticket avec des cartons, le retour se fait en unités, au prix moyen payé ; un carton et 2 unités d'un même produit forment une seule ligne de 26 unités dans la fenêtre de retour (Guide, ch. 4).</p>
 <div class="box exercise"><span class="t">Exercice 2.1 — Retrouver une vente (5 min)</span>
 Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticket. Retrouvez ensuite la vente avec remise de l'exercice 1.3.<br />
 <b>Résultat attendu :</b> les deux tickets s'affichent. Un caissier ne voit que ses propres ventes ; un responsable voit toutes celles de sa boutique.
@@ -320,7 +329,7 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
 <h2>M3 — Produits et stocks (45 min)</h2>
 <p><span class="pill">Gestionnaire Stock</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admins</span> Guide, chapitres 5 et 6.</p>
 <h3>Objectifs</h3>
-<p>Consulter une fiche produit (la créer : Super Admin, ou personne à qui il l'a accordé) ; réceptionner une livraison au magasin central ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
+<p>Consulter une fiche produit (la créer : Super Admin, ou personne à qui il l'a accordé) ; régler la famille d'une catégorie et la vente au carton ; réceptionner une livraison au magasin central (cosmétique et alimentation générale) ; déclarer une perte ; régler un seuil ; expliquer un écart grâce aux mouvements.</p>
 <h3>Démonstration</h3>
 <ol class="steps">
   <li>Ouvrir une fiche produit : SKU, EAN13, prix, marge, QR code, stock par boutique.</li>
@@ -328,6 +337,7 @@ Retrouvez une vente de la veille payée en Mobile Money et réimprimez son ticke
   <li>L'écran <b>Produits</b> réunit catalogue et stock : chiffres en haut, onglets Tous, Stock faible, Ruptures, colonne Stock et état, icônes de ligne (Entrée de stock, Ajuster, Modifier, Supprimer).</li>
   <li><b>Magasin → Réceptionner une livraison</b> : le lieu de réception est le magasin central ; lot et date de péremption. Montrer qu'une livraison en boutique est refusée : « Les livraisons se réceptionnent au magasin central. ». Puis <b>Ajustement</b> avec un motif.</li>
   <li>Montrer le <b>Stock de départ</b> du formulaire : créer un produit et entrer son premier stock en une fois.</li>
+  <li><b>Alimentation générale</b> : dans <b>Catégories &amp; fournisseurs</b>, ouvrir la catégorie Boissons et montrer sa <b>Famille</b>. Ouvrir la fiche du Coca-Cola : bloc <b>Vente au carton</b> (24 unités, 7 800 XOF, soit 325 XOF l'unité ; code-barres du carton). Dans <b>Produits</b>, lire la colonne Stock « 388 (16 cartons + 4) ». Réceptionner des boissons <b>en cartons</b> : la péremption est obligatoire, le lot facultatif.</li>
   <li>Dans la fiche d'un produit, cliquer sur le seuil souligné d'une boutique pour fixer un seuil propre à cette boutique.</li>
   <li>Faire une entrée depuis un second poste : le premier entend le <b>bip</b> et voit le message (réglage : <b>Paramètres → Son des opérations</b>).</li>
   <li>Ouvrir les <b>Mouvements</b> : tout y est, rien ne s'y modifie.</li>
@@ -348,8 +358,12 @@ Dans la fiche du produit, fixez pour le magasin central (ou pour votre boutique)
 Deux postes : l'un connecté en Super Admin, l'autre en <code>stock@mmcg.tg</code>. Sur le premier, cliquez une fois dans la page puis <b>Paramètres → Son des opérations</b> → <b>Écouter une entrée</b>. Sur le second, faites une entrée de 2 unités.<br />
 <b>Résultat attendu :</b> en 20 secondes au plus, le premier poste émet le bip d'entrée et affiche « Entrée : +2 … (par Yao Gbédji) » ; le second n'entend rien pour sa propre opération.
 </div>
+<div class="box exercise"><span class="t">Exercice 3.5 — Réceptionner des boissons en cartons (10 min)</span>
+<span class="small">Gestionnaire Stock (<code>stock@mmcg.tg</code>) ou Super Admin.</span> <b>Magasin → Réceptionner une livraison</b> : produit <b>Sprite 33 cl</b>, choisissez <b>Cartons</b> à côté de la quantité et saisissez <b>10</b>, lot <code>L-SPR-01</code>, sans date de péremption. Enregistrez. Puis ajoutez une date de péremption dans un an, videz le lot et enregistrez à nouveau.<br />
+<b>Résultat attendu :</b> la première tentative est refusée : « Date de péremption obligatoire pour l’alimentation générale. ». La seconde passe sans lot : la fenêtre affichait « = 240 unités (carton de 24) » et le stock du Sprite au magasin passe de 240 à <b>480 (20 cartons)</b>.
+</div>
 <div class="box warn"><span class="t">Erreurs fréquentes</span>
-Corriger un stock « à la main » sans motif ; vouloir réceptionner une livraison en boutique (elle passe par le magasin central, puis par un transfert) ; oublier le lot ou la péremption à la réception ; choisir une mauvaise catégorie (le SKU ne pourra plus changer). Pour retirer un produit de la vente, on décoche <b>Produit actif</b> au lieu de le supprimer.
+Corriger un stock « à la main » sans motif ; vouloir réceptionner une livraison en boutique (elle passe par le magasin central, puis par un transfert) ; oublier le lot ou la péremption à la réception (en alimentation générale, c'est la péremption qui est obligatoire) ; saisir 10 en « Unités » pour 10 cartons reçus ; choisir une mauvaise catégorie (le SKU ne pourra plus changer). Pour retirer un produit de la vente, on décoche <b>Produit actif</b> au lieu de le supprimer.
 </div>
 
 <!-- M4 -->
@@ -659,8 +673,12 @@ Toujours dans la fiche de Distribution Kara : <b>Versement</b>, puis <b>Enregist
       <span class="opts"><span>a. dans la boutique qui en a besoin</span><span>b. au magasin central, puis transfert vers les boutiques</span><span>c. à la caisse</span><span>d. chez le distributeur</span></span></li>
     <li>Un distributeur rend 2 produits invendus. Son solde :
       <span class="opts"><span>a. diminue du prix des 2 produits</span><span>b. ne change pas : seuls les versements le changent</span><span>c. est remis à zéro</span><span>d. augmente</span></span></li>
+    <li>La boutique a 30 canettes de Coca-Cola en stock (carton de 24). Un client demande 2 cartons. La caisse :
+      <span class="opts"><span>a. accepte</span><span>b. refuse : il n'y a qu'un carton entier et 6 unités</span><span>c. vend 30 canettes au prix de 2 cartons</span><span>d. met le stock à −18</span></span></li>
+    <li>À la réception d'un produit d'alimentation générale, quelle information est obligatoire ?
+      <span class="opts"><span>a. le numéro de lot</span><span>b. la date de péremption</span><span>c. la photo</span><span>d. aucune</span></span></li>
   </ol>
-  <p class="small">Score : ........ / 17</p>
+  <p class="small">Score : ........ / 19</p>
 </section>
 
 <section class="page-break">
@@ -674,7 +692,7 @@ Toujours dans la fiche de Distribution Kara : <b>Versement</b>, puis <b>Enregist
       <tr><td>4</td><td><b>b</b></td><td>Une vente validée est définitive en caisse ; le responsable régularise.</td><td>ch. 3 et 12</td></tr>
       <tr><td>5</td><td><b>b</b></td><td>Le code n'est pas au catalogue ; la personne chargée du catalogue complète la fiche.</td><td>ch. 12</td></tr>
       <tr><td>6</td><td><b>c</b></td><td>Les responsables voient celles de leurs boutiques.</td><td>ch. 4</td></tr>
-      <tr><td>7</td><td><b>a</b></td><td>Le lot est obligatoire ; la péremption est indispensable pour les soins et le maquillage.</td><td>ch. 6</td></tr>
+      <tr><td>7</td><td><b>a</b></td><td>Le lot est obligatoire en cosmétique ; la péremption est indispensable pour les soins et le maquillage (en alimentation générale, voir la question 19).</td><td>ch. 6</td></tr>
       <tr><td>8</td><td><b>b</b></td><td>Toute sortie passe par un ajustement motivé, tracé à votre nom.</td><td>ch. 6</td></tr>
       <tr><td>9</td><td><b>b</b></td><td>Les quantités sont réservées ; le stock bouge en une seule opération à la réception.</td><td>ch. 7</td></tr>
       <tr><td>10</td><td><b>b</b></td><td>L'expéditeur annule le transfert en transit et en émet un nouveau.</td><td>ch. 7</td></tr>
@@ -685,6 +703,8 @@ Toujours dans la fiche de Distribution Kara : <b>Versement</b>, puis <b>Enregist
       <tr><td>15</td><td><b>b</b></td><td>Le stock sera écoulé en moins de 7 jours au rythme actuel.</td><td>ch. 9</td></tr>
       <tr><td>16</td><td><b>b</b></td><td>Une livraison en boutique est refusée : « Les livraisons se réceptionnent au magasin central. ».</td><td>ch. 6 et 7</td></tr>
       <tr><td>17</td><td><b>b</b></td><td>Solde = ventes déclarées − argent versé ; un retour change seulement la marchandise en main.</td><td>ch. 7</td></tr>
+      <tr><td>18</td><td><b>b</b></td><td>Le stock se compte en unités ; la caisse additionne unités et cartons et refuse de dépasser le stock.</td><td>ch. 3</td></tr>
+      <tr><td>19</td><td><b>b</b></td><td>En alimentation générale, la péremption est obligatoire et le lot facultatif ; en cosmétique, c'est le lot.</td><td>ch. 6</td></tr>
     </tbody>
   </table>
 </section>
@@ -694,10 +714,12 @@ Toujours dans la fiche de Distribution Kara : <b>Versement</b>, puis <b>Enregist
 <table class="grid-eval">
   <thead><tr><th style="width:20%">Rôle</th><th>Tâche réalisée seul, sans aide</th><th class="c" style="width:11%">Acquis</th><th class="c" style="width:11%">À revoir</th></tr></thead>
   <tbody>
-    <tr><td rowspan="3"><b>Caissier</b></td><td>Vente de 3 articles en espèces, monnaie juste, ticket imprimé</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td rowspan="4"><b>Caissier</b></td><td>Vente de 3 articles en espèces, monnaie juste, ticket imprimé</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Vente d'un carton et d'unités d'un produit d'alimentation générale, carton scanné</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Vente Mobile Money, validée après confirmation</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Vente de la veille retrouvée, ticket réimprimé</td><td class="c">☐</td><td class="c">☐</td></tr>
-    <tr><td rowspan="4"><b>Gestionnaire Stock</b></td><td>Livraison réceptionnée au magasin central avec lot, péremption et bon de réception</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td rowspan="5"><b>Gestionnaire Stock</b></td><td>Livraison réceptionnée au magasin central avec lot, péremption et bon de réception</td><td class="c">☐</td><td class="c">☐</td></tr>
+    <tr><td>Livraison de boissons saisie en cartons, avec la date de péremption</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Ajustement « casse » avec commentaire</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Transfert expédié du magasin vers une boutique avec les bonnes quantités</td><td class="c">☐</td><td class="c">☐</td></tr>
     <tr><td>Marchandise confiée à un distributeur et versement enregistré, reçus imprimés</td><td class="c">☐</td><td class="c">☐</td></tr>
@@ -802,6 +824,7 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
     <tbody>
       <tr><td style="width:40%">Remise de plus de 15 %</td><td>Mon responsable saisit lui-même son email et son mot de passe.</td></tr>
       <tr><td>Client</td><td>Je tape son téléphone ; je coche « Accepte d’être recontacté » <b>seulement s'il dit oui</b>.</td></tr>
+      <tr><td>Alimentation générale</td><td>Onglet <b>Alimentation générale</b>. Bouton <b>Unité</b> ou <b>Carton ×N</b> ; le code-barres du carton ajoute un carton entier. Le stock est en unités : « 74 (3 cartons + 2) ».</td></tr>
       <tr><td>Code-barres non trouvé</td><td>Je cherche par le nom ; je signale le code au Gestionnaire Stock.</td></tr>
       <tr><td>Produit grisé ou quantité refusée</td><td>Rupture ou stock insuffisant : je préviens mon responsable.</td></tr>
       <tr><td>Erreur dans une vente validée</td><td>Je ne refais rien moi-même : je préviens mon responsable.</td></tr>
@@ -855,8 +878,9 @@ Notez l'heure, la page, ce que vous faisiez et le message affiché ; une photo d
   <table>
     <tbody>
       <tr><td style="width:30%"><b>Nouveau produit</b></td><td>Bien choisir la catégorie (elle fixe le SKU, définitif). EAN13 saisi ou généré. Prix d'achat HT, prix de vente TTC (jamais inférieur au prix d'achat), TVA, seuil minimum, photo.</td></tr>
+      <tr><td><b>Vente au carton</b></td><td>Catégorie de famille <b>Alimentation générale</b>. Fiche produit → bloc <b>Vente au carton</b> : unités par carton, prix du carton, code-barres du carton (différent de celui de l'unité). Le stock reste en unités.</td></tr>
       <tr><td><b>Retirer un produit</b></td><td>Décocher <b>Produit actif</b> : il quitte la caisse, son historique reste.</td></tr>
-      <tr><td><b>Livraison</b></td><td><b>Magasin → Réceptionner une livraison</b> : au magasin central, produit, quantité comptée, <b>lot obligatoire</b>, péremption, référence du bon de réception. Jamais en boutique.</td></tr>
+      <tr><td><b>Livraison</b></td><td><b>Magasin → Réceptionner une livraison</b> : au magasin central, produit, quantité comptée, <b>lot obligatoire</b>, péremption, référence du bon de réception. <b>Alimentation générale</b> : péremption obligatoire, lot facultatif, quantité en <b>Cartons</b> possible. Jamais en boutique.</td></tr>
       <tr><td><b>Ajustement</b></td><td>Sortie (−) ou Correction (+), motif (casse, vol / démarque, péremption, testeur, correction d'inventaire, autre), commentaire.</td></tr>
       <tr><td><b>Seuil d'une boutique</b></td><td>Clic sur le seuil souligné dans l'état des stocks ; vide = seuil du catalogue.</td></tr>
       <tr><td><b>Transfert</b></td><td><b>Magasin → Expédier vers une boutique</b> : destination, articles, note, <b>Expédier</b>. Les quantités sont réservées jusqu'à la réception. Erreur : annuler tant qu'il est en transit, puis en émettre un nouveau.</td></tr>

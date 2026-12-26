@@ -11,9 +11,9 @@
   <img class="logo" src="../../frontend/public/logo-white.png" alt="MM Cosmétiques" />
   <div class="kicker">Guide d'utilisation</div>
   <h1>Bien utiliser MM Cosmétiques Stock Pro</h1>
-  <div class="subtitle">Caisse, stocks, magasin central, transferts, distributeurs en dépôt-vente, déclarations de fin de journée et tableaux de bord : le guide pas à pas pour chaque rôle.</div>
+  <div class="subtitle">Caisse (cosmétique et alimentation générale), stocks, magasin central, transferts, distributeurs en dépôt-vente, déclarations de fin de journée et tableaux de bord : le guide pas à pas pour chaque rôle.</div>
   <div class="meta">
-    <div><b>Version</b>1.3 — décembre 2026 (application 1.1)</div>
+    <div><b>Version</b>1.4 — décembre 2026 (application 1.2)</div>
     <div><b>Public</b>Toutes les équipes des boutiques</div>
     <div><b>Application</b>stockpro.mmconsultingtg.com</div>
   </div>
@@ -24,9 +24,9 @@
   <ol>
     <li><span class="n">1</span>Présentation et rôles<span class="d">qui fait quoi</span></li>
     <li><span class="n">2</span>Premiers pas<span class="d">connexion, écran principal, notifications</span></li>
-    <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable</span></li>
+    <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable ; cosmétique et alimentation générale, vente au carton</span></li>
     <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients, meilleurs clients, relance et message WhatsApp / SMS</span></li>
-    <li><span class="n">5</span>Produits<span class="d">catalogue et stock sur un écran</span></li>
+    <li><span class="n">5</span>Produits<span class="d">catalogue et stock sur un écran ; familles, vente au carton</span></li>
     <li><span class="n">6</span>Gérer les stocks<span class="d">livraisons au magasin central, ajustements, seuils, mouvements</span></li>
     <li><span class="n">7</span>Magasin central, transferts et distributeurs<span class="d">l'écran Magasin, expédier, réceptionner, dépôt-vente</span></li>
     <li><span class="n">8</span>Déclarations de fin de journée<span class="d">Chef de Pôle, validation</span></li>
@@ -191,6 +191,20 @@ Ne communiquez jamais votre mot de passe et ne travaillez jamais sur la session 
 Si la page est fermée ou rechargée par erreur, le panier en cours est retrouvé à la réouverture sur le même poste.
 </div>
 
+<h2>Cosmétique et alimentation générale : à l'unité ou au carton</h2>
+<p>Dès qu'un produit d'<b>alimentation générale</b> (boissons, biscuits, épicerie…) est en vente, la caisse affiche deux onglets au-dessus des catégories : <b>Cosmétique</b> et <b>Alimentation générale</b>. Chaque onglet ne montre que ses produits et ses catégories. Le panier, lui, est commun : on peut vendre un parfum et un carton de Coca-Cola sur le même ticket.</p>
+<figure><img src="img/38-caisse-alimentation.jpg" alt="Caisse, onglet Alimentation générale" /><figcaption>Figure 3.3 — Onglet Alimentation générale : boutons Unité et Carton, stock affiché en unités et en cartons, un carton et deux unités de Coca-Cola dans le panier.</figcaption></figure>
+<ol class="steps">
+  <li>Un produit qui se vend aussi au carton porte deux boutons : <b>Unité</b> (prix de l'unité) et <b>Carton ×24</b> (prix du carton ; le nombre indique les unités par carton). Touchez celui qui correspond à ce que prend le client.</li>
+  <li>À la <b>douchette</b> : le code-barres de l'unité ajoute une unité ; le <b>code-barres du carton</b> (imprimé sur l'emballage) ajoute un carton entier.</li>
+  <li>Le panier garde une ligne pour les unités et une ligne pour les cartons d'un même produit (« Carton ×24 · 7 800 XOF »). Les boutons <b>−</b> et <b>+</b> d'une ligne carton comptent en cartons.</li>
+  <li>Le <b>stock reste compté en unités</b>. La carte affiche par exemple « 74 (3 cartons + 2) en stock » : 74 unités, soit 3 cartons pleins et 2 unités. Un carton vendu retire 24 unités. La caisse refuse de dépasser le stock en additionnant unités et cartons : avec 30 unités en stock, on peut vendre 1 carton de 24 et 6 unités, pas 2 cartons.</li>
+  <li>Le ticket imprime la ligne carton ainsi : « 1 carton ×24 x 7 800 », puis le montant.</li>
+</ol>
+<div class="box tip"><span class="t">Pas d'onglets ?</span>
+Les onglets n'apparaissent que si au moins un produit d'alimentation générale actif existe. Le bouton <b>Carton</b> est grisé quand le stock de la boutique ne contient pas un carton entier.
+</div>
+
 <h2>Le client et ses points</h2>
 <p>Au-dessus du total, le bloc <b>Client</b> sert à noter le client. Le Super Admin décide de ce qui est demandé (chapitre 10, « Caisse et paiements ») : une information peut être absente, facultative ou obligatoire. Si le bloc n'apparaît pas, rien n'est demandé au client.</p>
 <ol class="steps">
@@ -226,8 +240,8 @@ Si le Super Admin a fixé une <b>remise maximale</b>, la caisse l'affiche en rou
 <h2>Encaisser</h2>
 <p>Cliquez sur <b>Encaisser</b> (ou touche <kbd>F9</kbd>), puis choisissez le mode de paiement.</p>
 <div class="two">
-  <figure><img src="img/06-caisse-paiement.jpg" alt="Paiement en espèces" /><figcaption>Figure 3.3 — Paiement en espèces avec calcul de la monnaie.</figcaption></figure>
-  <figure><img src="img/07-caisse-mobile-money.jpg" alt="Paiement Mobile Money" /><figcaption>Figure 3.4 — Paiement Mobile Money.</figcaption></figure>
+  <figure><img src="img/06-caisse-paiement.jpg" alt="Paiement en espèces" /><figcaption>Figure 3.4 — Paiement en espèces avec calcul de la monnaie.</figcaption></figure>
+  <figure><img src="img/07-caisse-mobile-money.jpg" alt="Paiement Mobile Money" /><figcaption>Figure 3.5 — Paiement Mobile Money.</figcaption></figure>
 </div>
 <table>
   <thead><tr><th style="width:22%">Mode</th><th>Ce qu'il faut faire</th></tr></thead>
@@ -246,7 +260,7 @@ Une même référence ne peut servir qu'une fois pour un même opérateur, dans 
 
 <h2>Remettre le ticket</h2>
 <div class="two">
-  <figure><img src="img/08-caisse-ticket.jpg" alt="Vente enregistrée" /><figcaption>Figure 3.5 — Vente enregistrée.</figcaption></figure>
+  <figure><img src="img/08-caisse-ticket.jpg" alt="Vente enregistrée" /><figcaption>Figure 3.6 — Vente enregistrée.</figcaption></figure>
   <div>
     <p>L'écran de confirmation rappelle le montant et, pour les espèces, la <b>monnaie à rendre</b>.</p>
     <ul>
@@ -303,6 +317,9 @@ Mettez un produit au panier et appliquez une remise de 20 %. Cliquez sur Encaiss
 
 <h3>Le montant rendu</h3>
 <p>Le client récupère ce qu'il a <b>réellement payé</b> pour les produits rendus, pas le prix du catalogue : une remise ou une réduction par points accordée sur le ticket est répartie au prorata. Un ticket rendu en entier rend exactement son total.</p>
+
+<h3>Un ticket avec des cartons</h3>
+<p>Les retours se font toujours <b>en unités</b>. Si le ticket contient un carton de 24 et 2 unités d'un même produit, la fenêtre de retour propose une seule ligne de 26 unités. Le montant rendu par unité est le <b>prix moyen réellement payé</b> (le carton coûte moins cher à l'unité) ; le dernier retour, qui rend tout ce qui reste, rend exactement le reste du ticket, sans écart d'arrondi.</p>
 
 <h3>Plusieurs retours sur un même ticket</h3>
 <p>On peut faire <b>plusieurs retours</b> sur un même ticket, un produit aujourd'hui, un autre la semaine suivante, jusqu'à tout rendre. La fenêtre ne propose que ce qui reste ; une quantité trop élevée est refusée (« Quantité rendue trop élevée pour … : N au plus »). Quand toutes les quantités sont rendues, la vente passe <b>Remboursée</b> et le bouton <b>Retour de produits</b> disparaît.</p>
@@ -459,14 +476,18 @@ N'appelez et n'écrivez jamais à un client qui n'est pas dans la liste parce qu
 
 <figure><img src="img/10-catalogue.jpg" alt="Produits" /><figcaption>Figure 5.1 — Liste des produits : prix d'achat HT, prix de vente TTC, taux de marque et stock.</figcaption></figure>
 
+<p>Pour un produit vendu au carton, la colonne <b>Stock</b> donne les unités puis l'équivalent en cartons : « 388 (16 cartons + 4) ».</p>
+<figure><img src="img/41-produits-cartons.jpg" alt="Produits vendus au carton" /><figcaption>Figure 5.2 — Boissons vendues au carton : le stock est compté en unités, avec l'équivalent en cartons.</figcaption></figure>
+
 <h2>Consulter une fiche produit</h2>
 <div class="two">
-  <figure><img src="img/12-produit-fiche.jpg" alt="Fiche produit" /><figcaption>Figure 5.2 — Fiche produit.</figcaption></figure>
+  <figure><img src="img/12-produit-fiche.jpg" alt="Fiche produit" /><figcaption>Figure 5.3 — Fiche produit.</figcaption></figure>
   <div>
     <p>Cliquez sur une ligne du catalogue pour ouvrir la fiche :</p>
     <ul>
       <li>références : <b>SKU</b> (code interne) et <b>EAN13</b> (code-barres) ;</li>
       <li>prix, marge brute et taux de marque ;</li>
+      <li>pour un produit vendu au carton : <b>Carton</b> (unités par carton et prix) et <b>EAN13 du carton</b> ;</li>
       <li><b>QR code</b> à imprimer pour l'inventaire avec un téléphone ;</li>
       <li><b>stock par boutique</b>, avec l'état (OK, Faible, Rupture) ; avec le droit d'ajuster, un clic sur le seuil d'une boutique le modifie.</li>
     </ul>
@@ -475,7 +496,7 @@ N'appelez et n'écrivez jamais à un client qui n'est pas dans la liste parce qu
 
 <h2>Créer ou modifier un produit</h2>
 <div class="two">
-  <figure><img src="img/11-produit-formulaire.jpg" alt="Formulaire produit" /><figcaption>Figure 5.3 — Formulaire produit.</figcaption></figure>
+  <figure><img src="img/11-produit-formulaire.jpg" alt="Formulaire produit" /><figcaption>Figure 5.4 — Formulaire produit.</figcaption></figure>
   <div>
     <ol class="steps">
       <li><b>Ajouter un produit</b> (ou l'icône crayon sur une ligne).</li>
@@ -483,10 +504,27 @@ N'appelez et n'écrivez jamais à un client qui n'est pas dans la liste parce qu
       <li>Saisissez ou <b>générez</b> le code-barres EAN13 (bouton ↻). L'application vérifie la clé de contrôle.</li>
       <li>Saisissez le <b>prix d'achat HT</b>, le <b>prix de vente TTC</b> et le taux de TVA (18 % par défaut). La marge et le taux de marque s'affichent en direct. Le prix de vente ne peut pas être inférieur au prix d'achat.</li>
       <li>Réglez le <b>seuil de stock minimum</b> qui déclenche l'alerte, et ajoutez une photo.</li>
-      <li>Facultatif, pour un nouveau produit : <b>Stock de départ</b>. Le <b>Lieu de réception</b> est le magasin central, comme pour une livraison. Choisissez la quantité, le <b>numéro de lot</b> (obligatoire dès que la quantité dépasse 0) et la péremption. Le produit est créé et son stock entré en une seule fois (mouvement « Stock de départ »). Laissez la quantité vide pour créer le produit sans stock. Pour placer ce stock en boutique, faites ensuite un transfert depuis le magasin (chapitre 7).</li>
+      <li>Si le produit se vend aussi au carton, cochez <b>Se vend aussi au carton</b> dans le bloc <b>Vente au carton</b> (voir ci-dessous).</li>
+      <li>Facultatif, pour un nouveau produit : <b>Stock de départ</b>. Le <b>Lieu de réception</b> est le magasin central, comme pour une livraison. Choisissez la quantité (en <b>Unités</b> ou en <b>Cartons</b> pour un produit vendu au carton), le <b>numéro de lot</b> (obligatoire dès que la quantité dépasse 0, sauf en alimentation générale) et la péremption (obligatoire en alimentation générale). Le produit est créé et son stock entré en une seule fois (mouvement « Stock de départ »). Laissez la quantité vide pour créer le produit sans stock. Pour placer ce stock en boutique, faites ensuite un transfert depuis le magasin (chapitre 7).</li>
     </ol>
   </div>
 </div>
+<h2>Alimentation générale et vente au carton</h2>
+<p>Chaque catégorie appartient à une <b>famille</b> : <b>Cosmétique</b> ou <b>Alimentation générale</b>. La famille se choisit dans <b>Administration → Catégories &amp; fournisseurs</b>, en créant ou modifiant la catégorie (liste <b>Famille</b> ; une nouvelle catégorie est cosmétique par défaut). Un produit prend la famille de sa catégorie. La famille décide de deux choses : l'onglet où le produit apparaît à la caisse, et la règle de réception (péremption obligatoire et lot facultatif en alimentation générale, chapitre 6).</p>
+<div class="two">
+  <figure><img src="img/42-categories-famille.jpg" alt="Famille d'une catégorie" /><figcaption>Figure 5.5 — La famille d'une catégorie.</figcaption></figure>
+  <div>
+    <p>Le bloc <b>Vente au carton</b> du formulaire produit sert aux articles vendus à l'unité <b>et</b> au carton (Coca-Cola, Sprite, Bingo…) :</p>
+    <ul>
+      <li><b>Unités par carton</b> : de 2 à 1 000 (« Un carton contient au moins 2 unités. ») ;</li>
+      <li><b>Prix du carton TTC</b>, obligatoire (« Prix du carton obligatoire. »). L'équivalent à l'unité s'affiche dessous, par exemple « Soit 325 XOF l'unité (à l'unité : 350 XOF) » ;</li>
+      <li><b>Code-barres du carton</b>, facultatif : le code EAN13 imprimé sur le carton. Il doit être différent de celui de l'unité et n'appartenir à aucun autre produit (« Ce code-barres est déjà attribué. »).</li>
+    </ul>
+    <p>Décocher la case retire la vente au carton : le prix et le code-barres du carton sont effacés. Le stock, lui, ne change pas : il est toujours compté en unités.</p>
+  </div>
+</div>
+<figure class="md"><img src="img/39-produit-carton.jpg" alt="Bloc Vente au carton" /><figcaption>Figure 5.6 — Le bloc Vente au carton du formulaire produit.</figcaption></figure>
+
 <p><b>Qui peut toucher au catalogue ?</b> Par défaut, seul le <b>Super Admin</b> crée, modifie et supprime les produits. Il peut donner ce pouvoir à quelques personnes de confiance : <b>Administration → Utilisateurs</b> → la personne → <b>Droits individuels</b> → cocher « Catalogue : créer et modifier » et/ou « Catalogue : supprimer ou retirer un produit » (ou pour tout un rôle : <b>Rôles et droits</b>, chapitre 10). Les autres consultent le catalogue sans le modifier.</p>
 <p><b>Supprimer un produit</b> : icône <b>corbeille</b> rouge sur la ligne du produit, sur l'écran <b>Produits</b>, ou bouton <b>Supprimer</b> dans sa fiche. Le produit est supprimé ou retiré <b>dans toutes les boutiques</b>. La confirmation dit ce qui va se passer :</p>
 <ul>
@@ -516,18 +554,20 @@ N'appelez et n'écrivez jamais à un client qui n'est pas dans la liste parce qu
     <ol class="steps">
       <li><b>Magasin</b> → onglet <b>Stock</b> → <b>Réceptionner une livraison</b>, ou <b>Produits</b> → <b>Entrée de stock</b> (ou l'icône sur la ligne du produit : il est alors déjà choisi).</li>
       <li>Le <b>Lieu de réception</b> propose le magasin central. Choisissez le produit et la <b>quantité reçue</b>.</li>
-      <li>Saisissez le <b>numéro de lot</b> (obligatoire) et la <b>date de péremption</b>, indispensable pour les soins et le maquillage.</li>
+      <li>Pour un produit vendu au carton, la quantité peut se saisir en <b>Cartons</b> (liste à côté de la quantité) : l'application affiche le total, par exemple « = 240 unités (carton de 24) », et enregistre des unités.</li>
+      <li>Cosmétique : saisissez le <b>numéro de lot</b> (obligatoire) et la <b>date de péremption</b>, indispensable pour les soins et le maquillage. <b>Alimentation générale</b> : la <b>date de péremption est obligatoire</b> (« Date de péremption obligatoire pour l’alimentation générale. ») et le numéro de lot facultatif.</li>
       <li>Indiquez la référence du bon de réception du fournisseur, puis <b>Enregistrer l'entrée</b>.</li>
     </ol>
   </div>
 </div>
+<figure class="md"><img src="img/40-entree-cartons.jpg" alt="Entrée de stock en cartons" /><figcaption>Figure 6.3 — Réception de boissons : 10 cartons, soit 240 unités ; péremption obligatoire, lot facultatif.</figcaption></figure>
 <div class="box warn"><span class="t">Pas de livraison en boutique</span>
 Une entrée de stock dans une boutique est refusée : « Les livraisons se réceptionnent au magasin central. ». Si un fournisseur livre directement une boutique, le Gestionnaire Stock enregistre la livraison au magasin, puis un transfert du magasin vers la boutique, que le responsable réceptionne après comptage. Sans magasin central actif, l'application demande : « Créez d'abord le magasin central (Administration → Boutiques). ».
 </div>
 
 <h2>Déclarer une casse, un vol, un testeur (ajustement)</h2>
 <div class="two">
-  <figure><img src="img/15-ajustement.jpg" alt="Ajustement de stock" /><figcaption>Figure 6.3 — Ajustement de stock.</figcaption></figure>
+  <figure><img src="img/15-ajustement.jpg" alt="Ajustement de stock" /><figcaption>Figure 6.4 — Ajustement de stock.</figcaption></figure>
   <div>
     <ol class="steps">
       <li><b>Produits</b> → <b>Ajustement</b> (ou l'icône <b>Ajuster</b> sur une ligne).</li>
@@ -543,7 +583,7 @@ Une entrée de stock dans une boutique est refusée : « Les livraisons se réce
 <p>Ouvrez la fiche du produit (clic sur sa ligne dans <b>Produits</b>) ; dans le tableau du stock par boutique, cliquez sur le seuil souligné pour fixer un seuil propre à la boutique (par exemple plus élevé dans une grande boutique). Laissez vide pour reprendre le seuil défini dans le catalogue.</p>
 
 <h2>Consulter les mouvements</h2>
-<figure><img src="img/19-mouvements.jpg" alt="Mouvements de stock" /><figcaption>Figure 6.4 — Journal des mouvements : entrées (+), ventes, ajustements, transferts, avec lot, péremption et opérateur.</figcaption></figure>
+<figure><img src="img/19-mouvements.jpg" alt="Mouvements de stock" /><figcaption>Figure 6.5 — Journal des mouvements : entrées (+), ventes, ajustements, transferts, avec lot, péremption et opérateur.</figcaption></figure>
 <p>Les produits rendus par un client et remis en vente y apparaissent avec le libellé <b>Retour client</b> et le numéro du retour (<code>RT-…</code>). Aucun mouvement n'est jamais effacé : une erreur se <b>corrige</b> (ci-dessous) et la correction apparaît à côté de la ligne d'origine. Le journal sert à expliquer tout écart de stock. Il s'exporte en PDF et en Excel.</p>
 
 <h2>Corriger une erreur de saisie</h2>
@@ -1018,6 +1058,8 @@ Rien ne peut être récupéré depuis l'application. <b>Faites d'abord une sauve
 <table>
   <thead><tr><th style="width:36%">Question</th><th>Réponse</th></tr></thead>
   <tbody>
+    <tr><td>La caisse refuse un carton alors qu'il reste des unités.</td><td>Le stock de la boutique ne contient pas un carton entier (par exemple 20 unités pour un carton de 24). Vendez à l'unité, ou demandez un transfert depuis le magasin central.</td></tr>
+    <tr><td>Le code-barres du carton n'est pas reconnu.</td><td>Il n'est pas enregistré sur la fiche du produit : demandez au Super Admin de le saisir dans le bloc <b>Vente au carton</b>. En attendant, touchez le bouton <b>Carton</b> du produit.</td></tr>
     <tr><td>Le produit scanné n'est pas trouvé.</td><td>Son code-barres n'est pas enregistré dans le catalogue. Cherchez-le par son nom et signalez le code à la personne chargée du catalogue (Super Admin, ou personne à qui il en a donné le droit) pour qu'elle complète la fiche.</td></tr>
     <tr><td>« Les livraisons se réceptionnent au magasin central. »</td><td>Vous avez essayé d'enregistrer une livraison dans une boutique. Elle se réceptionne au magasin central (Gestionnaire Stock), puis part vers la boutique par un transfert (chapitres 6 et 7).</td></tr>
     <tr><td>Le magasin central n'apparaît pas dans la caisse ni dans le sélecteur de boutique.</td><td>C'est normal : le magasin ne vend pas. Son stock se consulte dans <b>Stock → Magasin</b>.</td></tr>
