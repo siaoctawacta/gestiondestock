@@ -75,7 +75,7 @@ final class Present
 
     public static function category(Category $c): array
     {
-        return ['id' => $c->id, 'name' => $c->name, 'code' => $c->code, 'parent_id' => $c->parent_id];
+        return ['id' => $c->id, 'name' => $c->name, 'code' => $c->code, 'parent_id' => $c->parent_id, 'family' => $c->family ?? 'cosmetic'];
     }
 
     public static function supplier(Supplier $s): array
@@ -100,6 +100,10 @@ final class Present
             'supplier_id' => $p->supplier_id,
             'purchase_price' => (float) $p->purchase_price,
             'selling_price' => (float) $p->selling_price,
+            'family' => $p->family(),
+            'pack_size' => $p->pack_size,
+            'pack_price' => $p->pack_price === null ? null : (float) $p->pack_price,
+            'pack_barcode' => $p->pack_barcode,
             'vat_rate' => (float) $p->vat_rate,
             'min_stock_level' => (int) $p->min_stock_level,
             'image_url' => $p->image_url,

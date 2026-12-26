@@ -9,5 +9,7 @@ class Category extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['name', 'code', 'parent_id'];
+    protected $fillable = ['name', 'code', 'parent_id', 'family'];
+
+    public const FAMILIES = ['cosmetic', 'grocery'];
 }
