@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { format, subDays } from 'date-fns'
-import { Printer, Receipt, ShoppingBag, Undo2, Wallet } from 'lucide-react'
+import { Check, Flag, Printer, Receipt, ScanLine, ShoppingBag, Undo2, Wallet } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
@@ -13,13 +14,18 @@ import { ExportMenu } from '@/components/common/ExportMenu'
 import { PAYMENT_LABELS } from '@/components/common/badges'
 import { formatPhone, maskPhone, providerLabel } from '@/lib/salesSettings'
 import { can } from '@/lib/permissions'
-import { useLookups, useReturns, useSales, useSalesSettings } from '@/hooks/queries'
+import { useAction, useLookups, useReturnRequests, useReturns, useSales, useSalesReviewCount, useSalesSettings } from '@/hooks/queries'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { NoteDialog, ReviewBadges } from '@/components/sales/ReviewDialogs'
+import { ReturnRequests } from '@/components/sales/ReturnRequests'
+import { api } from '@/data'
 import { ReturnDialog } from '@/components/sales/ReturnDialog'
 import { useAuth } from '@/store/auth'
 import { summarize } from '@/lib/analytics'
 import { exportExcel, exportPdf, pdfMoney } from '@/lib/export'
 import { generateReceiptPdf, generateReturnReceiptPdf } from '@/lib/receipt'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/utils'
+import { toast } from 'sonner'
 import type { Sale } from '@/types'
 
 export default function Sales() {
@@ -31,13 +37,49 @@ export default function Sales() {
   const [withReturns, setWithReturns] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [returning, setReturning] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const validator = can(user, 'sales.validate')
+  const returnValidator = can(user, 'returns.create')
+  const requester = can(user, 'returns.request')
+  // Onglet : liens des notifications (?review=pending|flagged, ?returns=pending|mine)
+  const tab = params.get('returns') ? 'returns' : params.get('review') === 'pending' && validator ? 'pending' : params.get('review') === 'flagged' && validator ? 'flagged' : 'all'
+  const setTab = (t: string) =>
+    setParams(t === 'returns' ? { returns: returnValidator ? 'pending' : 'mine' } : t === 'all' ? {} : { review: t }, { replace: true })
+  const [checked, setChecked] = useState<string[]>([])
+  const [flagging, setFlagging] = useState<Sale | null>(null)
+  const [ticketRef, setTicketRef] = useState('')
+  const [looked, setLooked] = useState<Sale | null>(null)
   const L = useLookups()
   const { data: settings } = useSalesSettings()
-  const q = useSales({ from, to, store_id: activeStoreId ?? undefined })
+  const reviewCount = useSalesReviewCount().data?.pending ?? 0
+  const pendingReturns = useReturnRequests('pending', returnValidator).data?.filter((r) => !activeStoreId || r.store_id === activeStoreId).length ?? 0
+  const review = tab === 'pending' || tab === 'flagged' ? tab : undefined
+  // Ventes à valider ou signalées : toutes, sans limite de dates
+  const q = useSales(review ? { review, store_id: activeStoreId ?? undefined } : { from, to, store_id: activeStoreId ?? undefined }, tab !== 'returns')
+  const validate = useAction((ids: string[]) => api.validateSales(ids), {
+    tables: ['sales'],
+    success: (r) => `${r.validated} vente${r.validated > 1 ? 's' : ''} validée${r.validated > 1 ? 's' : ''}${r.skipped ? ` · ${r.skipped} ignorée${r.skipped > 1 ? 's' : ''} (déjà traitée${r.skipped > 1 ? 's' : ''})` : ''}`,
+    onSuccess: () => setChecked([]),
+  })
+  const flag = useAction(({ id, note }: { id: string; note: string }) => api.flagSale(id, note), {
+    tables: ['sales', 'notifications'],
+    success: (s) => `Vente ${s.reference} signalée à la direction`,
+    onSuccess: () => setFlagging(null),
+  })
+  const lookup = useAction((ref: string) => api.lookupSale(ref), {
+    onSuccess: (s) => {
+      if (s.status === 'refunded') return void toast.error(`Le ticket ${s.reference} est déjà entièrement remboursé.`)
+      if (s.return_request_pending) return void toast.error('Une demande de retour est déjà en attente pour ce ticket.')
+      setLooked(s)
+      setTicketRef('')
+    },
+  })
   const sales = useMemo(
     () => (q.data ?? []).filter((s) => (!method || s.payments.some((p) => p.method === method)) && (!withReturns || (s.returns?.length ?? 0) > 0)),
     [q.data, method, withReturns],
   )
+  const pendingIds = sales.filter((s) => s.review_status === 'pending').map((s) => s.id)
+  const toggle = (id: string) => setChecked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
   const selected = (q.data ?? []).find((s) => s.id === selectedId) ?? null
   const ticketReturns = useReturns({ sale_id: selectedId ?? undefined }, !!selected?.returns?.length).data ?? []
   const returnedTotal = sales.reduce((a, s) => a + (s.returned_amount ?? 0), 0)
@@ -53,7 +95,8 @@ export default function Sales() {
     { header: 'Ticket', value: (s: Sale) => s.reference },
     { header: 'Date', value: (s: Sale) => formatDateTime(s.created_at) },
     { header: 'Boutique', value: (s: Sale) => L.store.get(s.store_id)?.name ?? '' },
-    { header: 'Caissier', value: (s: Sale) => cashierName(s.cashier_id) },
+    { header: 'Chargé(e) de vente', value: (s: Sale) => cashierName(s.cashier_id) },
+    { header: 'Validation', value: (s: Sale) => (s.review_status === 'pending' ? 'À valider' : s.review_status === 'validated' ? 'Validée' : s.review_status === 'flagged' ? `Signalée : ${s.review_note ?? ''}` : '') },
     { header: 'Client', value: (s: Sale) => clientLabel(s) },
     ...(seesCustomers ? [{ header: 'Téléphone client', value: (s: Sale) => (s.customer ? formatPhone(s.customer.phone) : '') }] : []),
     { header: 'Articles', value: (s: Sale) => s.items.reduce((a, i) => a + i.quantity, 0), numeric: true },
@@ -119,6 +162,7 @@ export default function Sales() {
           />
         }
       />
+      {tab === 'all' && (
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard
           label="CA TTC de la période"
@@ -130,6 +174,48 @@ export default function Sales() {
         <StatCard label="Transactions" value={formatNumber(k.count)} icon={Receipt} hint={`${formatNumber(k.units)} articles`} loading={q.isLoading} tone="success" />
         <StatCard label="Panier moyen" value={formatMoney(k.basket)} icon={ShoppingBag} loading={q.isLoading} />
       </div>
+      )}
+      {(validator || returnValidator || requester) && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList>
+              <TabsTrigger value="all">Toutes</TabsTrigger>
+              {validator && <TabsTrigger value="pending">À valider{reviewCount ? ` (${reviewCount})` : ''}</TabsTrigger>}
+              {validator && <TabsTrigger value="flagged">Signalées</TabsTrigger>}
+              {returnValidator ? (
+                <TabsTrigger value="returns">Retours à valider{pendingReturns ? ` (${pendingReturns})` : ''}</TabsTrigger>
+              ) : (
+                requester && <TabsTrigger value="returns">Mes demandes de retour</TabsTrigger>
+              )}
+            </TabsList>
+          </Tabs>
+          {requester && (
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (ticketRef.trim()) lookup.mutate(ticketRef.trim())
+              }}
+            >
+              <Input
+                value={ticketRef}
+                onChange={(e) => setTicketRef(e.target.value)}
+                placeholder="N° de ticket (saisir ou scanner)"
+                aria-label="N° de ticket"
+                className="w-56"
+              />
+              <Button type="submit" variant="outline" size="sm" loading={lookup.isPending} disabled={!ticketRef.trim()}>
+                <ScanLine /> Retour sur ce ticket
+              </Button>
+            </form>
+          )}
+        </div>
+      )}
+      {tab === 'returns' ? (
+        <Card>
+          <ReturnRequests storeId={activeStoreId ?? undefined} />
+        </Card>
+      ) : (
       <Card>
         <DataTable
           data={sales}
@@ -143,6 +229,13 @@ export default function Sales() {
           }
           searchPlaceholder={seesCustomers ? 'Ticket, produit, client, téléphone, réf. Mobile Money…' : 'Ticket, produit, client, réf. Mobile Money…'}
           toolbar={
+            review ? (
+              tab === 'pending' && (
+                <Button size="sm" onClick={() => validate.mutate(checked)} disabled={!checked.length} loading={validate.isPending}>
+                  <Check /> Valider la sélection{checked.length ? ` (${checked.length})` : ''}
+                </Button>
+              )
+            ) : (
             <>
               <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-auto" />
               <span className="text-xs text-muted-foreground">→</span>
@@ -160,8 +253,27 @@ export default function Sales() {
                 <option value="returns">Avec retour</option>
               </Select>
             </>
+            )
           }
           columns={[
+            ...(tab === 'pending'
+              ? [
+                  {
+                    key: 'check',
+                    header: (
+                      <input
+                        type="checkbox"
+                        aria-label="Tout sélectionner"
+                        checked={pendingIds.length > 0 && pendingIds.every((id) => checked.includes(id))}
+                        onChange={(e) => setChecked(e.target.checked ? pendingIds : [])}
+                      />
+                    ),
+                    cell: (s: Sale) => (
+                      <input type="checkbox" aria-label={`Sélectionner ${s.reference}`} checked={checked.includes(s.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(s.id)} />
+                    ),
+                  },
+                ]
+              : []),
             {
               key: 'ref',
               header: 'Ticket',
@@ -174,12 +286,13 @@ export default function Sales() {
                   ) : (s.returns?.length ?? 0) > 0 ? (
                     <Badge variant="warning">Retour partiel</Badge>
                   ) : null}
+                  <ReviewBadges sale={s} />
                 </div>
               ),
               sort: (s) => s.created_at,
             },
             { key: 'store', header: 'Boutique', cell: (s) => <span className="text-muted-foreground">{L.store.get(s.store_id)?.name}</span> },
-            { key: 'cashier', header: 'Caissier', cell: (s) => cashierName(s.cashier_id) },
+            { key: 'cashier', header: 'Chargé(e) de vente', cell: (s) => cashierName(s.cashier_id) },
             {
               key: 'client',
               header: 'Client',
@@ -210,11 +323,30 @@ export default function Sales() {
               ),
               sort: (s) => s.total,
             },
+            ...(tab === 'pending'
+              ? [
+                  {
+                    key: 'review',
+                    header: '',
+                    cell: (s: Sale) => (
+                      <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                        <Button size="icon-sm" variant="outline" onClick={() => validate.mutate([s.id])} disabled={validate.isPending} aria-label={`Valider ${s.reference}`} title="Valider">
+                          <Check />
+                        </Button>
+                        <Button size="icon-sm" variant="ghost" onClick={() => setFlagging(s)} aria-label={`Signaler ${s.reference}`} title="Signaler">
+                          <Flag />
+                        </Button>
+                      </div>
+                    ),
+                  },
+                ]
+              : []),
           ]}
           initialSort={{ key: 'ref', dir: 'desc' }}
-          emptyTitle="Aucune vente sur la période"
+          emptyTitle={tab === 'pending' ? 'Aucune vente à valider' : tab === 'flagged' ? 'Aucune vente signalée' : 'Aucune vente sur la période'}
         />
       </Card>
+      )}
 
       <Dialog open={!!selected && !returning} onOpenChange={(v) => !v && setSelectedId(null)}>
         {selected && (
@@ -306,9 +438,28 @@ export default function Sales() {
                 })}
               </div>
             )}
-            {can(user, 'returns.create') && selected.status !== 'refunded' && (
+            {selected.review_status && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4 text-sm">
+                <ReviewBadges sale={{ ...selected, return_request_pending: false }} />
+                {selected.review_status === 'flagged' && selected.review_note && <span className="text-xs text-muted-foreground">{selected.review_note}</span>}
+                {validator && selected.review_status === 'pending' && (
+                  <span className="ml-auto flex gap-2">
+                    <Button size="sm" variant="success" onClick={() => validate.mutate([selected.id])} loading={validate.isPending}>
+                      <Check /> Valider
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setFlagging(selected)}>
+                      <Flag /> Signaler
+                    </Button>
+                  </span>
+                )}
+              </div>
+            )}
+            {selected.return_request_pending && (
+              <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Une demande de retour attend la validation du responsable.</p>
+            )}
+            {(returnValidator || requester) && selected.status !== 'refunded' && !selected.return_request_pending && (
               <Button variant="outline" className="mt-5 w-full" onClick={() => setReturning(true)}>
-                <Undo2 /> Retour de produits
+                <Undo2 /> {returnValidator ? 'Retour de produits' : 'Demander un retour'}
               </Button>
             )}
             <Button
@@ -324,6 +475,19 @@ export default function Sales() {
           </DialogContent>
         )}
       </Dialog>
+      {looked && (
+        <ReturnDialog sale={looked} open onOpenChange={(v) => !v && setLooked(null)} />
+      )}
+      <NoteDialog
+        open={!!flagging}
+        title={`Signaler la vente ${flagging?.reference ?? ''}`}
+        description="L’Admin Boutique et le Super Admin sont prévenus. La vente reste encaissée."
+        label="Problème constaté"
+        confirmLabel="Signaler"
+        loading={flag.isPending}
+        onConfirm={(note) => flagging && flag.mutate({ id: flagging.id, note })}
+        onCancel={() => setFlagging(null)}
+      />
       {selected && returning && (
         <ReturnDialog
           sale={selected}

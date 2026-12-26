@@ -173,7 +173,7 @@ function FieldsAndLoyalty({ settings }: { settings: Settings }) {
         <div>
           <CardTitle>Informations saisies à la caisse et fidélité</CardTitle>
           <CardDescription>
-            Ce que le caissier doit demander au client, et les règles des points. Les points déjà acquis ne changent pas.
+            Ce que le chargé de vente doit demander au client, et les règles des points. Les points déjà acquis ne changent pas.
           </CardDescription>
         </div>
       </CardHeader>

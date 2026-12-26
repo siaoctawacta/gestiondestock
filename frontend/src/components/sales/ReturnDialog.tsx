@@ -9,6 +9,8 @@ import { computeReturn } from '@/data/logic'
 import { useAction, useLookups } from '@/hooks/queries'
 import { generateReturnReceiptPdf } from '@/lib/receipt'
 import { formatMoney } from '@/lib/utils'
+import { can } from '@/lib/permissions'
+import { useAuth } from '@/store/auth'
 import { RETURN_REASON_LABEL, type ReturnReason, type Sale, type SaleReturn } from '@/types'
 
 type Line = { quantity: number; restock: boolean }
@@ -29,6 +31,8 @@ export function ReturnDialog({
   onDone?: (ret: SaleReturn) => void
 }) {
   const L = useLookups()
+  // Sans le droit de valider un retour : le Chargé(e) de vente prépare une demande pour le responsable
+  const requestOnly = !can(useAuth((st) => st.user), 'returns.create')
   const [lines, setLines] = useState<Record<string, Line>>({})
   const [reason, setReason] = useState<ReturnReason | ''>('')
   const [note, setNote] = useState('')
@@ -119,7 +123,9 @@ export function ReturnDialog({
           </DialogFooter>
         </DialogContent>
       ) : (
-        <DialogContent size="lg" title={`Retour sur le ticket ${sale.reference}`} description="Remboursement en espèces, le jour même">
+        <DialogContent size="lg" title={requestOnly ? `Demander un retour sur le ticket ${sale.reference}` : `Retour sur le ticket ${sale.reference}`}
+          description={requestOnly ? 'Le responsable de la boutique valide avant tout remboursement' : 'Remboursement en espèces, le jour même'}
+        >
           <div className="space-y-3">
             {gone.length > 0 && (
               <p className="text-xs text-muted-foreground">
@@ -188,7 +194,7 @@ export function ReturnDialog({
 
             <dl className="space-y-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
               <div className="flex justify-between font-semibold">
-                <dt>À rendre en espèces</dt>
+                <dt>{requestOnly ? 'À rendre si le responsable valide' : 'À rendre en espèces'}</dt>
                 <dd className="tabular">{formatMoney(calc.refund)}</dd>
               </div>
               {sale.customer && (calc.credited > 0 || calc.debitTarget > 0) && (
@@ -215,7 +221,7 @@ export function ReturnDialog({
               Annuler
             </Button>
             <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={!chosen.length || !reason || !noteOk}>
-              <Undo2 /> Rendre {formatMoney(calc.refund)} en espèces
+              <Undo2 /> {requestOnly ? `Envoyer la demande (${formatMoney(calc.refund)})` : `Rendre ${formatMoney(calc.refund)} en espèces`}
             </Button>
           </DialogFooter>
         </DialogContent>

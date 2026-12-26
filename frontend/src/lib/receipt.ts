@@ -48,7 +48,7 @@ export async function generateReceiptPdf(sale: Sale, store: Store | undefined, c
   sep()
   row('Ticket', sale.reference, 7.5, true)
   row('Date', formatDateTime(sale.created_at), 7.5)
-  row('Caissier', cashier ? `${cashier.first_name} ${cashier.last_name[0]}.` : '—', 7.5)
+  row('Vendu par', cashier ? `${cashier.first_name} ${cashier.last_name[0]}.` : '—', 7.5)
   if (sale.customer) {
     row('Client', sale.customer.name || '—', 7.5)
     row('Téléphone', maskPhone(sale.customer.phone), 7.5)
