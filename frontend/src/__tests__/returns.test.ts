@@ -6,7 +6,14 @@ import { DEMO_PASSWORD } from '@/data/seed'
 import { computeReturn } from '@/data/logic'
 import { isCounted, returnedByProduct, summarizeReturns } from '@/lib/analytics'
 import { buildDailySummary } from '@/lib/dailySummary'
-import type { Sale, SaleReturn } from '@/types'
+import type { CreateReturnInput, Sale, SaleReturn } from '@/types'
+
+/** Retour appliqué tout de suite (utilisateur qui a le droit de valider). */
+const applied = async (saleId: string, input: CreateReturnInput) => {
+  const r = await demoApi.createReturn(saleId, input)
+  if ('request' in r) throw new Error('Demande de retour au lieu d’un retour appliqué')
+  return r
+}
 
 const ADMIN = 'admin@mmcg.tg'
 const RESP_AGB = 'resp.agbalepedo@mmcg.tg'
@@ -116,12 +123,12 @@ describe('Retours — mode démo', () => {
     const sale = await ticket()
     const [a, b] = await twoProducts()
     await as(RESP_AGB)
-    const r1 = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    const r1 = await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
     expect(r1.reference).toMatch(/^RT-AGB-\d{6}$/)
     expect(r1.sale_reference).toBe(sale.reference)
     expect(r1.refund_amount).toBe(computeReturn(sale, 0, [{ product_id: a.id, quantity: 1 }]).refund)
     expect((await saleById(sale.id)).status).toBe('completed')
-    const r2 = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }, { product_id: b.id, quantity: 1, restock: true }], reason: 'wrong_product' })
+    const r2 = await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }, { product_id: b.id, quantity: 1, restock: true }], reason: 'wrong_product' })
     expect(r1.refund_amount + r2.refund_amount).toBe(sale.total)
     const after = await saleById(sale.id)
     expect(after.status).toBe('refunded')
@@ -155,7 +162,7 @@ describe('Retours — mode démo', () => {
     const qa = await stockOf(a.id)
     const qb = await stockOf(b.id)
     await as(RESP_AGB)
-    const r = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }, { product_id: b.id, quantity: 1, restock: false }], reason: 'defective' })
+    const r = await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }, { product_id: b.id, quantity: 1, restock: false }], reason: 'defective' })
     expect(await stockOf(a.id)).toBe(qa + 1)
     expect(await stockOf(b.id)).toBe(qb)
     const moves = (await demoApi.listMovements()).filter((m) => m.reference === r.reference)
@@ -170,7 +177,7 @@ describe('Retours — mode démo', () => {
     await demoApi.adjustCustomerPoints(c.id, -(c.points - 2), 'Préparation du test')
     await as(RESP_AGB)
     const [a, b] = await twoProducts()
-    const r = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 2, restock: true }, { product_id: b.id, quantity: 1, restock: true }], reason: 'reaction' })
+    const r = await applied(sale.id, { items: [{ product_id: a.id, quantity: 2, restock: true }, { product_id: b.id, quantity: 1, restock: true }], reason: 'reaction' })
     expect([r.points_credited, r.points_debited, r.points_not_debited]).toEqual([0, 2, sale.points_earned! - 2])
     await as(ADMIN)
     const detail = await demoApi.getCustomer(c.id)
@@ -178,12 +185,15 @@ describe('Retours — mode démo', () => {
     expect(detail.points_history[0]).toMatchObject({ reason: 'return_debit', delta: -2, note: `${r.reference} · ${sale.points_earned! - 2} points non repris, déjà utilisés` })
   })
 
-  it('le caissier ne fait pas de retour ; la liste des retours se lit par date', async () => {
+  it('le chargé de vente ne fait qu’une demande de retour ; la liste des retours se lit par date', async () => {
     const sale = await ticket()
     const [a] = await twoProducts()
-    await expect(demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })).rejects.toThrow()
+    const asked = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    expect('request' in asked).toBe(true)
+    expect((await demoApi.listReturns({ sale_id: sale.id })).length).toBe(0)
+    if ('request' in asked) await demoApi.cancelReturnRequest(asked.request.id)
     await as(RESP_AGB)
-    const r = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    const r = await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
     const today = format(new Date(), 'yyyy-MM-dd')
     expect((await demoApi.listReturns({ from: today, to: today })).map((x) => x.id)).toContain(r.id)
     expect((await demoApi.listReturns({ sale_id: sale.id })).map((x) => x.id)).toEqual([r.id])
@@ -204,7 +214,7 @@ describe('Retours — mode démo', () => {
       transfers: await demoApi.listTransfers(), reports: await demoApi.listDailyReports(), returns: await demoApi.listReturns({}),
     })
     const before = buildDailySummary({ ...(await input()), date: yesterday }).total
-    const r = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }, { product_id: b.id, quantity: 1, restock: false }], reason: 'defective' })
+    const r = await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }, { product_id: b.id, quantity: 1, restock: false }], reason: 'defective' })
     const data = await input()
     expect(buildDailySummary({ ...data, date: yesterday }).total).toEqual(before)
     const s = buildDailySummary({ ...data, date: today })
@@ -225,7 +235,7 @@ describe('Retours — mode démo', () => {
     const rep = await demoApi.saveDailyReport({ store_id: store.id, report_date: today, declared_amount: theo, notes: null, expenses: [] })
     await demoApi.submitDailyReport(rep.id)
     await as(RESP_AGB)
-    const r = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    const r = await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
     await as(ADMIN)
     const after = (await demoApi.listDailyReports()).find((x) => x.id === rep.id)!
     expect(after.theoretical_amount).toBe(theo)
@@ -264,8 +274,8 @@ describe('Retours — mode démo', () => {
     const sale = await ticket({ phone: '97112233', name: 'Kossi' })
     const [a, b] = await twoProducts()
     await as(RESP_AGB)
-    const r1 = await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
-    const r2 = await demoApi.createReturn(sale.id, { items: [{ product_id: b.id, quantity: 1, restock: true }], reason: 'defective' })
+    const r1 = await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })
+    const r2 = await applied(sale.id, { items: [{ product_id: b.id, quantity: 1, restock: true }], reason: 'defective' })
     await as(ADMIN)
     const c = (await demoApi.listCustomers({ q: '97112233' }))[0]
     const notes = (await demoApi.getCustomer(c.id)).points_history.filter((h) => h.reason === 'return_debit').map((h) => h.note)
@@ -303,11 +313,11 @@ describe('Retours — mode démo', () => {
     const store = await agb()
     const today = format(new Date(), 'yyyy-MM-dd')
     await as(RESP_AGB)
-    expect((await demoApi.createReturn(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })).report_sent).toBe(false)
+    expect((await applied(sale.id, { items: [{ product_id: a.id, quantity: 1, restock: true }], reason: 'defective' })).report_sent).toBe(false)
     await as('pole@mmcg.tg')
     const rep = await demoApi.saveDailyReport({ store_id: store.id, report_date: today, declared_amount: 0, notes: null, expenses: [] })
     await demoApi.submitDailyReport(rep.id)
     await as(RESP_AGB)
-    expect((await demoApi.createReturn(sale.id, { items: [{ product_id: b.id, quantity: 1, restock: true }], reason: 'defective' })).report_sent).toBe(true)
+    expect((await applied(sale.id, { items: [{ product_id: b.id, quantity: 1, restock: true }], reason: 'defective' })).report_sent).toBe(true)
   })
 })

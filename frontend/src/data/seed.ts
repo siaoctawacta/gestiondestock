@@ -13,6 +13,7 @@ import type {
   Profile,
   Sale,
   SaleReturn,
+  ReturnRequest,
   SalesSettings,
   StockMovement,
   Store,
@@ -47,6 +48,8 @@ export interface DemoDb {
   customer_points: DemoPointsRow[]
   /** Retours de produits (le client est joint à la lecture). */
   sale_returns: DemoReturn[]
+  /** Demandes de retour du Chargé(e) de vente, en attente de validation ou décidées. */
+  return_requests: ReturnRequest[]
   /** Appels de relance (le nom de l'appelant est joint à la lecture). */
   customer_contacts: DemoContact[]
   /** Corrections d'erreurs de saisie (entrées, transferts) : avant / après et raison. */
@@ -118,7 +121,7 @@ export interface DemoPointsRow {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 16
+export const DB_VERSION = 18
 
 function rng(seed: number) {
   return () => {
@@ -158,6 +161,56 @@ export function warehouseSeed(products: Product[], userId: string) {
     reason: 'Stock initial', lot_number: `LOT-MAG-${String(i + 1).padStart(3, '0')}`, expiry_date: null, reference: 'BR-MAG-INIT', created_at: at,
   }))
   return { store, inventory, movements }
+}
+
+/**
+ * Alimentation générale de la démo : « Boissons » et « Biscuits & confiseries », vendus à l'unité ou au carton
+ * (Coca-Cola et Sprite : carton de 24 ; Biscuits Bingo : carton de 30). Stock initial en unités dans chaque lieu.
+ * Ajoutés après l'historique : les ventes passées de la démo ne changent pas.
+ */
+export function grocerySeed(stores: Store[], userId: string) {
+  const created = new Date()
+  created.setDate(created.getDate() - 30)
+  created.setHours(8, 0, 0, 0)
+  const at = created.toISOString()
+  const expiry = (months: number) => {
+    const d = new Date()
+    d.setMonth(d.getMonth() + months)
+    return d.toISOString().slice(0, 10)
+  }
+  const categories: Category[] = [
+    { id: id('ca7e', 8), name: 'Boissons', code: 'BOI', parent_id: null, family: 'grocery' },
+    { id: id('ca7e', 9), name: 'Biscuits & confiseries', code: 'BIS', parent_id: null, family: 'grocery' },
+  ]
+  // [nom, marque, catégorie, conditionnement, prix achat HT, prix unitaire TTC, unités par carton, prix du carton, péremption (mois)]
+  const defs: [string, string, number, string, number, number, number, number, number][] = [
+    ['Coca-Cola 33 cl', 'Coca-Cola', 0, 'Canette 33 cl', 210, 350, 24, 7800, 9],
+    ['Sprite 33 cl', 'Coca-Cola', 0, 'Canette 33 cl', 210, 350, 24, 7800, 9],
+    ['Biscuits Bingo', 'Bingo', 1, 'Paquet 60 g', 70, 100, 30, 2700, 6],
+  ]
+  const products: Product[] = defs.map(([name, brand, ci, pack, pa, pv, size, packPrice], i) => ({
+    id: id('9d0c', 101 + i), sku: `COSM-${categories[ci].code}-${String(101 + i).padStart(4, '0')}`,
+    barcode: ean13(`61900777${String(i + 1).padStart(4, '0')}`), name, brand, description: `${name} — ${brand}.`, packaging: pack,
+    category_id: categories[ci].id, supplier_id: null, purchase_price: pa, selling_price: pv, vat_rate: 18, min_stock_level: 24,
+    image_url: null, is_active: true, created_at: at, pack_size: size, pack_price: packPrice,
+    pack_barcode: ean13(`61900778${String(i + 1).padStart(4, '0')}`),
+  }))
+  const inventory: InventoryItem[] = []
+  const movements: StockMovement[] = []
+  let n = 0
+  stores.forEach((s) =>
+    products.forEach((p, i) => {
+      n++
+      // En unités : quelques cartons entamés en boutique, des cartons pleins au magasin central
+      const quantity = s.kind === 'warehouse' ? p.pack_size! * 10 : p.pack_size! * 3 + 2 + i
+      inventory.push({ id: id('1e80', n), store_id: s.id, product_id: p.id, quantity, min_stock_level: null, updated_at: at })
+      movements.push({
+        id: id('70e5', n), product_id: p.id, store_id: s.id, user_id: userId, type: 'entry', quantity, reason: 'Stock initial',
+        lot_number: null, expiry_date: expiry(defs[i][8]), reference: 'BR-ALIM-INIT', created_at: at,
+      })
+    }),
+  )
+  return { categories, products, inventory, movements }
 }
 
 /**
@@ -780,12 +833,35 @@ export function buildSeed(): DemoDb {
   ]
 
   /* ---------- Magasin central (ajouté en dernier : ne change pas l'historique des boutiques) ---------- */
+  /* ---------- Chargé(e) de vente : les 3 dernières ventes d'Agbalépédo sont à valider, une demande de retour attend ---------- */
+  const cashierAgb = users.find((x) => x.id === cashierOf[S[0]])!
+  const toReview = sales.filter((x) => x.store_id === S[0] && x.cashier_id === cashierAgb.id && x.status === 'completed'
+    && !sale_returns.some((rt) => rt.sale_id === x.id)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3)
+  toReview.forEach((x) => (x.review_status = 'pending'))
+  const return_requests: ReturnRequest[] = []
+  const asked = toReview[toReview.length - 1]
+  if (asked) {
+    const line = asked.items[0]
+    return_requests.push({
+      id: id('4e9e', 1), sale_id: asked.id, sale_reference: asked.reference, store_id: S[0], requested_by: cashierAgb.id,
+      requester_name: `${cashierAgb.first_name} ${cashierAgb.last_name}`,
+      items: [{ product_id: line.product_id!, product_name: line.product_name, quantity: 1, restock: true }],
+      reason: 'defective', reason_note: null, status: 'pending', decided_by: null, decider_name: null, decided_at: null,
+      decision_note: null, sale_return_id: null, created_at: new Date(Date.parse(asked.created_at) + 20 * 60 * 1000).toISOString(),
+    })
+  }
+
   const wh = warehouseSeed(products, stockManager.id)
   stores.push(wh.store)
   inventory.push(...wh.inventory)
   movements.push(...wh.movements)
   const dist = distributorSeed(products, wh, stockManager.id)
   movements.push(...dist.movements)
+  const grocery = grocerySeed(stores, stockManager.id)
+  categories.push(...grocery.categories)
+  products.push(...grocery.products)
+  inventory.push(...grocery.inventory)
+  movements.push(...grocery.movements)
   movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
 
   return {
@@ -808,6 +884,7 @@ export function buildSeed(): DemoDb {
     customers,
     customer_points,
     sale_returns,
+    return_requests,
     stock_corrections: [],
     customer_contacts,
     distributors: dist.distributors,

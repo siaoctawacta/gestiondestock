@@ -54,7 +54,13 @@ export interface Category {
   name: string
   code: string
   parent_id: string | null
+  /** Rayon : cosmétique ou alimentation générale (péremption obligatoire, vente au carton possible). */
+  family?: ProductFamily
 }
+
+export type ProductFamily = 'cosmetic' | 'grocery'
+
+export const FAMILY_LABEL: Record<ProductFamily, string> = { cosmetic: 'Cosmétique', grocery: 'Alimentation générale' }
 
 export interface Supplier {
   id: string
@@ -82,6 +88,12 @@ export interface Product {
   image_url: string | null
   is_active: boolean
   created_at: string
+  /** Famille de la catégorie (calculée par le serveur ; cosmétique par défaut). */
+  family?: ProductFamily
+  /** Unités par carton ; null = ne se vend pas au carton. Le stock reste compté en unités. */
+  pack_size?: number | null
+  pack_price?: number | null
+  pack_barcode?: string | null
   /** Aucun mouvement, vente, transfert, retour ni stock : peut être supprimé (créé par erreur). */
   deletable?: boolean
 }
@@ -472,6 +484,10 @@ export interface SaleItem {
   purchase_price: number
   vat_rate: number
   line_total: number
+  /** Unités par carton pour une ligne vendue au carton (1 à l'unité). */
+  pack_size?: number
+  /** Nombre de cartons ; null pour une ligne à l'unité. `quantity` reste en unités. */
+  packs?: number | null
   /** Quantité déjà rendue (retours). */
   returned_quantity?: number
 }
@@ -534,6 +550,31 @@ export interface CreateReturnInput {
   reason_note?: string | null
 }
 
+export type ReturnRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+
+/** Demande de retour du Chargé(e) de vente : rien ne bouge avant la validation du Responsable Boutique. */
+export interface ReturnRequest {
+  id: string
+  sale_id: string
+  sale_reference: string | null
+  store_id: string
+  requested_by: string | null
+  requester_name: string | null
+  items: { product_id: string; product_name: string | null; quantity: number; restock: boolean }[]
+  reason: ReturnReason
+  reason_note: string | null
+  status: ReturnRequestStatus
+  decided_by: string | null
+  decider_name: string | null
+  decided_at: string | null
+  decision_note: string | null
+  sale_return_id: string | null
+  created_at: string
+}
+
+/** Validation après coup d'une vente du personnel de vente : null = pas besoin de validation. */
+export type SaleReviewStatus = 'pending' | 'validated' | 'flagged'
+
 export interface ReturnsFilter {
   from?: string
   to?: string
@@ -564,6 +605,12 @@ export interface Sale {
   /** Total rendu en espèces par les retours de ce ticket. */
   returned_amount?: number
   returns?: SaleReturnSummary[]
+  review_status?: SaleReviewStatus | null
+  reviewed_by?: string | null
+  reviewed_at?: string | null
+  review_note?: string | null
+  /** Une demande de retour attend la validation du responsable. */
+  return_request_pending?: boolean
 }
 
 export type ReportStatus = 'draft' | 'submitted' | 'validated' | 'rejected'
@@ -607,6 +654,10 @@ export type NotificationType =
   | 'report_status'
   | 'stock_in'
   | 'daily_summary'
+  | 'sale_pending'
+  | 'sale_flagged'
+  | 'return_request'
+  | 'return_decided'
 
 export interface AppNotification {
   id: string
@@ -633,9 +684,13 @@ export interface AuditLog {
 
 /* ---------- Inputs ---------- */
 
+export type SaleUnit = 'unit' | 'pack'
+
 export interface CartLine {
   product_id: string
+  /** En cartons si unit = 'pack', sinon en unités. */
   quantity: number
+  unit?: SaleUnit
 }
 
 export interface CreateSaleInput {
@@ -652,7 +707,9 @@ export interface StockEntryInput {
   store_id: string
   product_id: string
   quantity: number
+  /** Obligatoire en cosmétique ; facultatif en alimentation générale. */
   lot_number: string
+  /** Obligatoire en alimentation générale. */
   expiry_date: string | null
   reference: string | null
 }
@@ -699,4 +756,5 @@ export interface SalesFilter {
   to?: string
   store_id?: string
   cashier_id?: string
+  review?: SaleReviewStatus
 }

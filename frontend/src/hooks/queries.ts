@@ -5,7 +5,7 @@ import { api } from '@/data'
 import { useAuth } from '@/store/auth'
 import { errorMessage } from '@/lib/utils'
 import { can } from '@/lib/permissions'
-import type { CustomerFilter, ReturnsFilter, SalesFilter, TopPeriod } from '@/types'
+import type { CustomerFilter, ReturnRequestStatus, ReturnsFilter, SalesFilter, TopPeriod } from '@/types'
 
 export const qk = {
   stores: ['stores'] as const,
@@ -41,7 +41,8 @@ export const TABLE_KEYS: Record<string, QueryKey[]> = {
   stock_movements: [qk.movements],
   transfers: [qk.transfers],
   stock_transfers: [qk.transfers],
-  sales: [['sales']],
+  sales: [['sales'], ['sales_review']],
+  return_requests: [['return_requests'], ['sales'], ['sales_review']],
   daily_reports: [qk.dailyReports],
   notifications: [qk.notifications],
   audit_logs: [qk.audit],
@@ -49,7 +50,7 @@ export const TABLE_KEYS: Record<string, QueryKey[]> = {
   payment_providers: [qk.salesSettings],
   customers: [['customers'], ['sales']],
   customer_contacts: [['customers']],
-  sale_returns: [['returns'], ['sales'], ['customers'], qk.inventory, qk.movements, qk.dailyReports],
+  sale_returns: [['returns'], ['sales'], ['sales_review'], ['return_requests'], ['customers'], qk.inventory, qk.movements, qk.dailyReports],
 }
 
 const useUserId = () => useAuth((s) => s.user?.id)
@@ -132,6 +133,20 @@ export function useSales(filter: SalesFilter = {}, enabled = true) {
 export function useReturns(filter: ReturnsFilter = {}, enabled = true) {
   const user = useAuth((s) => s.user)
   return useQuery({ queryKey: [...qk.returns(filter), user?.id], queryFn: () => api.listReturns(filter), enabled: enabled && can(user, 'sales.view') })
+}
+/** Ventes à valider du périmètre (0 sans « Ventes : valider et signaler »). */
+export function useSalesReviewCount() {
+  const user = useAuth((s) => s.user)
+  return useQuery({ queryKey: ['sales_review', user?.id], queryFn: api.salesReviewCount, enabled: can(user, 'sales.validate') })
+}
+/** Demandes de retour : toutes pour qui valide, les siennes pour le Chargé(e) de vente. */
+export function useReturnRequests(status?: ReturnRequestStatus, enabled = true) {
+  const user = useAuth((s) => s.user)
+  return useQuery({
+    queryKey: ['return_requests', status ?? 'all', user?.id],
+    queryFn: () => api.listReturnRequests(status),
+    enabled: enabled && (can(user, 'returns.create') || can(user, 'returns.request')),
+  })
 }
 export function useDailyReports() {
   const user = useAuth((s) => s.user)

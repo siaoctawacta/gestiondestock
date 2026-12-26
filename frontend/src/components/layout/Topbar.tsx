@@ -56,6 +56,14 @@ export function notificationLink(n: Pick<AppNotification, 'type' | 'title' | 'me
       return '/daily-reports'
     case 'transfer':
       return '/transfers'
+    case 'sale_pending':
+      return '/sales?review=pending'
+    case 'sale_flagged':
+      return '/sales?review=flagged'
+    case 'return_request':
+      return '/sales?returns=pending'
+    case 'return_decided':
+      return '/sales?returns=mine'
     default:
       return '/'
   }

@@ -1,7 +1,7 @@
 import type { DataApi } from './api'
 import { DEFAULT_RELANCE_MESSAGE, RELANCE_MAX, RELANCE_MIN } from '@/lib/relanceMessage'
-import { buildSeed, DB_VERSION, warehouseSeed, type DemoDistributor, type DemoDistributorOperation, type DemoDistributorStock, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
-import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
+import { buildSeed, DB_VERSION, grocerySeed, warehouseSeed, type DemoDistributor, type DemoDistributorOperation, type DemoDistributorStock, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
+import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku, mergeSaleItems } from './logic'
 import {
   ALWAYS,
   can,
@@ -31,10 +31,14 @@ import type {
   TopCustomer,
   DailyReport,
   Product,
+  ProductFamily,
   Profile,
   Role,
   Sale,
   SaleReturn,
+  ReturnRequest,
+  ReturnReason,
+  CreateReturnInput,
   StockMovement,
   Transfer,
   EntryVersion,
@@ -82,7 +86,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14 || parsed.version === 15) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14 || parsed.version === 15 || parsed.version === 16 || parsed.version === 17) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -103,6 +107,7 @@ function load(): DemoDb {
           ...(from < 12 ? (['customers.contact'] as Permission[]) : []),
           ...(from < 13 ? (['stock.correct'] as Permission[]) : []),
           ...(from < 16 ? (['distributors.view', 'distributors.manage'] as Permission[]) : []),
+          ...(from < 17 ? (['sales.validate', 'returns.request'] as Permission[]) : []),
         ]
         const defaults = defaultRoleMatrix()
         for (const role of Object.keys(parsed.role_permissions) as Role[]) {
@@ -126,6 +131,23 @@ function load(): DemoDb {
         parsed.distributors = parsed.distributors ?? []
         parsed.distributor_stock = parsed.distributor_stock ?? []
         parsed.distributor_operations = parsed.distributor_operations ?? []
+        // 17 : ventes à valider et demandes de retour (les ventes déjà faites n'ont pas à être validées)
+        parsed.return_requests = parsed.return_requests ?? []
+        // 18 : alimentation générale (famille des catégories, cartons) ; produits de démonstration ajoutés s'ils manquent
+        parsed.categories.forEach((c) => (c.family = c.family ?? 'cosmetic'))
+        if (!parsed.categories.some((c) => c.family === 'grocery')) {
+          const g = grocerySeed(parsed.stores, (parsed.users.find((u) => u.role === 'stock_manager') ?? parsed.users[0]).id)
+          const codes = new Set(parsed.categories.map((c) => c.code))
+          const sku = new Set(parsed.products.map((p) => p.sku))
+          const codesBar = new Set(parsed.products.flatMap((p) => [p.barcode, p.pack_barcode]).filter(Boolean))
+          if (!g.categories.some((c) => codes.has(c.code)) && !g.products.some((p) => sku.has(p.sku) || codesBar.has(p.barcode) || codesBar.has(p.pack_barcode))) {
+            parsed.categories.push(...g.categories)
+            parsed.products.push(...g.products)
+            parsed.inventory.push(...g.inventory)
+            parsed.movements.push(...g.movements)
+            parsed.movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
+          }
+        }
         parsed.version = DB_VERSION
         cache = parsed
         persist()
@@ -473,6 +495,8 @@ function presentSale(s: Sale, user: Profile): Sale {
   const returns = load().sale_returns.filter((r) => r.sale_id === s.id).sort((a, b) => a.created_at.localeCompare(b.created_at))
   out.returned_amount = returns.reduce((a, r) => a + r.refund_amount, 0)
   out.returns = returns.map((r) => ({ id: r.id, reference: r.reference, created_at: r.created_at, refund_amount: r.refund_amount, user_name: r.user_name }))
+  out.review_status = s.review_status ?? null
+  out.return_request_pending = load().return_requests.some((r) => r.sale_id === s.id && r.status === 'pending')
   out.items = out.items.map((i) => ({
     ...i,
     returned_quantity: returns.flatMap((r) => r.items).filter((x) => x.product_id === i.product_id).reduce((a, x) => a + x.quantity, 0),
@@ -582,6 +606,148 @@ function ensureDemoDailySummary(user: Profile) {
     )
   db.notifications.sort((a, b) => b.created_at.localeCompare(a.created_at))
   persist()
+}
+
+
+/* ---------------- Retours et demandes de retour (mêmes règles que ReturnService et ReturnRequestService du serveur) ---------------- */
+function returnNote(reason: ReturnReason, reasonNote?: string | null) {
+  if (!(reason in RETURN_REASON_LABEL)) throw new Error('Motif du retour obligatoire')
+  const note = (reasonNote ?? '').replace(/\s+/g, ' ').trim()
+  if (reason === 'other' && note.length < 3) throw new Error('Précisez le motif du retour')
+  return note
+}
+
+/** Famille d'un produit : celle de sa catégorie, cosmétique par défaut. */
+function familyOf(db: DemoDb, p: Product): ProductFamily {
+  return db.categories.find((c) => c.id === p.category_id)?.family ?? 'cosmetic'
+}
+
+/** Cosmétique : numéro de lot obligatoire. Alimentation générale : péremption obligatoire, lot facultatif. */
+function lotRule(db: DemoDb, productId: string, lot: string | null | undefined, expiry: string | null | undefined) {
+  const p = db.products.find((x) => x.id === productId)
+  if (p && familyOf(db, p) === 'grocery') {
+    if (!expiry) throw new Error('Date de péremption obligatoire pour l’alimentation générale.')
+  } else if (!(lot ?? '').trim()) throw new Error('Le numéro de lot est obligatoire.')
+}
+
+/** Lignes rendues, contrôlées contre ce qui a été vendu et déjà rendu sur le ticket. */
+function returnLines(sale: Sale, items: CreateReturnInput['items']) {
+  const db = load()
+  if (sale.status === 'refunded') throw new Error('Vente déjà entièrement remboursée')
+  const previous = db.sale_returns.filter((r) => r.sale_id === sale.id)
+  const prevQty = (pid: string) => previous.flatMap((r) => r.items).filter((i) => i.product_id === pid).reduce((a, i) => a + i.quantity, 0)
+  const prevGross = previous.flatMap((r) => r.items).reduce((a, i) => a + i.unit_price * i.quantity, 0)
+  const asked = new Map<string, number>()
+  const lines: { line: Sale['items'][number]; quantity: number; restock: boolean }[] = []
+  for (const it of items) {
+    const q = Math.floor(it.quantity || 0)
+    if (q <= 0) continue
+    const line = mergeSaleItems(sale.items).find((i) => i.product_id === it.product_id)
+    if (!line) throw new Error('Produit absent de ce ticket')
+    asked.set(line.product_id!, (asked.get(line.product_id!) ?? 0) + q)
+    const rest = line.quantity - prevQty(line.product_id!)
+    if (asked.get(line.product_id!)! > rest) throw new Error(`Quantité rendue trop élevée pour ${line.product_name} : ${rest} au plus`)
+    lines.push({ line, quantity: q, restock: it.restock !== false })
+  }
+  if (!lines.length) throw new Error('Choisissez au moins un produit à rendre')
+  return { lines, previous, prevGross }
+}
+
+/** Applique un retour (stock, points, remboursement) ; rien n'est gardé en cas d'erreur. */
+function applyReturn(user: Profile, sale: Sale, items: CreateReturnInput['items'], reason: ReturnReason, note: string,
+  requester: { first_name: string; last_name: string } | null): DemoReturn {
+  const db = load()
+  const { lines, previous, prevGross } = returnLines(sale, items)
+    const sold = sale.items.reduce((a, i) => a + i.quantity, 0)
+    const before = previous.flatMap((r) => r.items).reduce((a, i) => a + i.quantity, 0)
+    const final = before + lines.reduce((a, l) => a + l.quantity, 0) >= sold
+    const calc = computeReturn(sale, prevGross, lines.map((l) => ({ product_id: l.line.product_id!, quantity: l.quantity })), final)
+    const snapshot = structuredClone(db)
+    const store = db.stores.find((s) => s.id === sale.store_id)!
+    const reference = nextRef('RT', db.sale_returns.map((r) => r.reference)).replace('RT-', `RT-${store.code.slice(4)}-`)
+    let credited = 0
+    let debited = 0
+    let notDebited = 0
+    try {
+      // Points : client non effacé seulement ; d'abord rendus, puis repris sans descendre sous 0
+      const c = sale.customer_id ? db.customers.find((x) => x.id === sale.customer_id) : undefined
+      if (c && !c.erased_at) {
+        credited = Math.max(0, calc.credited)
+        movePoints(db, c, credited, 'return_credit', sale.id, user.id, reference)
+        debited = Math.min(Math.max(0, calc.debitTarget), c.points)
+        notDebited = Math.max(0, calc.debitTarget) - debited
+        movePoints(db, c, -debited, 'return_debit', sale.id, user.id, notDebited > 0 ? `${reference} · ${notDebited} points non repris, déjà utilisés` : reference)
+      }
+      lines.forEach((l) => {
+        if (l.restock)
+          applyMovement({ product_id: l.line.product_id!, store_id: sale.store_id, user_id: user.id, type: 'return', quantity: l.quantity, reason: 'Retour client', lot_number: null, expiry_date: null, reference })
+      })
+    } catch (e) {
+      cache = snapshot
+      throw e
+    }
+    const ret: DemoReturn = {
+      id: uid(), reference, sale_id: sale.id, sale_reference: sale.reference, store_id: sale.store_id, user_id: user.id,
+      user_name: `${user.first_name} ${user.last_name}`, reason, reason_note: note || null, refund_amount: calc.refund,
+      points_credited: credited, points_debited: debited, points_not_debited: notDebited, created_at: nowIso(),
+      items: lines.map((l, i) => ({
+        product_id: l.line.product_id, product_name: l.line.product_name, quantity: l.quantity, unit_price: l.line.unit_price,
+        purchase_price: l.line.purchase_price, vat_rate: l.line.vat_rate, restock: l.restock, refund_share: calc.shares[i],
+      })),
+    }
+    db.sale_returns.push(ret)
+    const returned = previous.concat(ret).flatMap((r) => r.items).reduce((a, i) => a + i.quantity, 0)
+    if (returned >= sale.items.reduce((a, i) => a + i.quantity, 0)) sale.status = 'refunded'
+    audit('RETURN', 'sales', sale.id,
+      `Retour ${reference} sur ${sale.reference} : ${calc.refund} XOF rendus en espèces, ${credited} points rendus, ${debited} repris${notDebited ? ` (${notDebited} non repris)` : ''}${requester ? `, demandé par ${requester.first_name} ${requester.last_name}` : ''}`)
+    return ret
+}
+
+/** 5 000 : espaces simples, comme les messages du serveur. */
+function thousands(n: number) {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+}
+
+function shortName(u: { first_name: string; last_name: string }) {
+  return `${u.first_name} ${u.last_name.slice(0, 1)}.`
+}
+
+function requestReturn(user: Profile, saleId: string, input: CreateReturnInput): ReturnRequest {
+  const note = returnNote(input.reason, input.reason_note)
+  const db = load()
+  const sale = db.sales.find((s) => s.id === saleId)
+  if (!sale) throw new Error('Vente introuvable.')
+  requireStore(user, sale.store_id)
+  if (db.return_requests.some((r) => r.sale_id === sale.id && r.status === 'pending'))
+    throw new Error('Une demande de retour est déjà en attente pour ce ticket.')
+  const { lines } = returnLines(sale, input.items)
+  const req: ReturnRequest = {
+    id: uid(), sale_id: sale.id, sale_reference: sale.reference, store_id: sale.store_id, requested_by: user.id,
+    requester_name: `${user.first_name} ${user.last_name}`,
+    items: lines.map((l) => ({ product_id: l.line.product_id!, product_name: l.line.product_name, quantity: l.quantity, restock: l.restock })),
+    reason: input.reason, reason_note: note || null, status: 'pending', decided_by: null, decider_name: null, decided_at: null,
+    decision_note: null, sale_return_id: null, created_at: nowIso(),
+  }
+  db.return_requests.unshift(req)
+  const count = lines.reduce((a, l) => a + l.quantity, 0)
+  notify({ type: 'return_request', severity: 'info', title: 'Demande de retour', message: `${sale.reference} · ${count} article(s) · par ${shortName(user)}`,
+    store_id: sale.store_id, target_roles: ['store_manager', 'store_admin'] })
+  audit('RETURN_REQUEST', 'sales', sale.id, `Demande de retour sur ${sale.reference} : ${count} article(s)`)
+  commit('return_requests', 'notifications', 'audit_logs')
+  return clone(req)
+}
+
+function pendingRequest(user: Profile, id: string) {
+  const req = load().return_requests.find((r) => r.id === id)
+  if (!req) throw new Error('Demande introuvable.')
+  requireStore(user, req.store_id)
+  if (req.status !== 'pending') throw new Error("Cette demande n'est plus en attente.")
+  return req
+}
+
+function tellRequester(req: ReturnRequest, title: string, message: string) {
+  if (req.requested_by)
+    notify({ type: 'return_decided', severity: req.status === 'approved' ? 'info' : 'warning', title, message, store_id: req.store_id, target_roles: null, user_id: req.requested_by })
 }
 
 function visibleNotification(n: AppNotification, user: Profile) {
@@ -1171,7 +1337,7 @@ export const demoApi: DataApi = {
       commit('categories')
       return clone(c)
     }
-    const c = { id: uid(), name: '', code: '', parent_id: null, ...input }
+    const c = { id: uid(), name: '', code: '', parent_id: null, family: 'cosmetic' as ProductFamily, ...input }
     c.code = c.code.toUpperCase().slice(0, 3)
     db.categories.push(c)
     commit('categories')
@@ -1212,7 +1378,7 @@ export const demoApi: DataApi = {
   /* ---------------- Produits ---------------- */
   async listProducts() {
     const db = load()
-    return delay(clone(db.products.map((p) => ({ ...p, deletable: !hasHistory(db, p.id) }))))
+    return delay(clone(db.products.map((p) => ({ ...p, family: familyOf(db, p), deletable: !hasHistory(db, p.id) }))))
   },
   async deleteProduct(id) {
     guard(me(), 'products.delete')
@@ -1263,8 +1429,22 @@ export const demoApi: DataApi = {
     guard(user, 'products.edit')
     const db = load()
     if ((input.purchase_price ?? 0) < 0) throw new Error('Prix d’achat invalide.')
-    if (input.barcode && db.products.some((p) => p.barcode === input.barcode && p.id !== input.id))
-      throw new Error('Ce code-barres est déjà attribué.')
+    const current = input.id ? db.products.find((x) => x.id === input.id) : undefined
+    const taken = (code: string) => db.products.some((p) => p.id !== input.id && (p.barcode === code || p.pack_barcode === code))
+    if (input.barcode && taken(input.barcode)) throw new Error('Ce code-barres est déjà attribué.')
+    // Vente au carton : au moins 2 unités et un prix ; sans carton, prix et code-barres du carton effacés
+    const packSize = 'pack_size' in input ? input.pack_size ?? null : current?.pack_size ?? null
+    if (packSize === null) Object.assign(input, { pack_size: null, pack_price: null, pack_barcode: null })
+    else {
+      if (packSize < 2 || packSize > 1000 || !Number.isInteger(packSize)) throw new Error('Un carton contient au moins 2 unités.')
+      const packPrice = 'pack_price' in input ? input.pack_price : current?.pack_price
+      if (!packPrice || packPrice <= 0) throw new Error('Prix du carton obligatoire.')
+      const packCode = input.pack_barcode || null
+      if (packCode) {
+        if (taken(packCode)) throw new Error('Ce code-barres est déjà attribué.')
+        if (packCode === ('barcode' in input ? input.barcode : current?.barcode)) throw new Error('Le code-barres du carton doit différer de celui de l’unité.')
+      }
+    }
     if (input.id) {
       const p = db.products.find((x) => x.id === input.id)!
       const changes: string[] = []
@@ -1272,10 +1452,11 @@ export const demoApi: DataApi = {
         changes.push(`Prix de vente : ${p.selling_price} → ${input.selling_price}`)
       if (input.purchase_price !== undefined && input.purchase_price !== p.purchase_price)
         changes.push(`Prix d’achat : ${p.purchase_price} → ${input.purchase_price}`)
-      Object.assign(p, input)
+      const { family: _f, deletable: _d, ...rest } = input
+      Object.assign(p, rest)
       audit('UPDATE', 'products', p.id, changes.join(' · ') || `Modification de ${p.name}`)
       commit('products', 'audit_logs')
-      return clone(p)
+      return clone({ ...p, family: familyOf(db, p) })
     }
     const cat = db.categories.find((c) => c.id === input.category_id)
     const p: Product = {
@@ -1290,7 +1471,7 @@ export const demoApi: DataApi = {
     )
     audit('INSERT', 'products', p.id, `Création de ${p.name} (${p.sku})`)
     commit('products', 'inventory', 'audit_logs')
-    return clone(p)
+    return clone({ ...p, family: familyOf(db, p) })
   },
   async uploadProductImage(file) {
     if (file.size > 1_500_000) throw new Error('Image trop lourde pour le mode démo (1,5 Mo max).')
@@ -1354,7 +1535,7 @@ export const demoApi: DataApi = {
     const counts = `${db.products.length} produit(s), ${db.sales.length} vente(s), ${db.movements.length} mouvement(s), ${db.transfers.length} transfert(s) effacés`
     Object.assign(db, {
       products: [], inventory: [], movements: [], transfers: [], sales: [], daily_reports: [], notifications: [],
-      customer_points: [], sale_returns: [], stock_corrections: [], distributor_stock: [], distributor_operations: [],
+      customer_points: [], sale_returns: [], return_requests: [], stock_corrections: [], distributor_stock: [], distributor_operations: [],
     })
     db.customers.forEach((c) => (c.points = 0))
     audit('RESET', 'system', null, `Remise à zéro par ${user.first_name} ${user.last_name} : ${counts} ; boutiques, utilisateurs, catégories, fournisseurs et clients conservés`)
@@ -1538,15 +1719,15 @@ export const demoApi: DataApi = {
     guard(user, 'inventory.move')
     requireStore(user, input.store_id)
     if (input.quantity <= 0) throw new Error('La quantité doit être positive.')
-    if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
     const db = load()
+    lotRule(db, input.product_id, input.lot_number, input.expiry_date)
     if (!db.stores.some((s) => s.kind === 'warehouse' && s.is_active && !s.deleted_at))
       throw new Error("Créez d'abord le magasin central (Administration → Boutiques).")
     const target = db.stores.find((s) => s.id === input.store_id && s.is_active && !s.deleted_at)
     if (!isWarehouse(target)) throw new Error('Les livraisons se réceptionnent au magasin central.')
     applyMovement({
       product_id: input.product_id, store_id: input.store_id, user_id: user.id, type: 'entry', quantity: input.quantity,
-      reason: 'Réception marchandise', lot_number: input.lot_number, expiry_date: input.expiry_date, reference: input.reference,
+      reason: 'Réception marchandise', lot_number: input.lot_number.trim() || null, expiry_date: input.expiry_date, reference: input.reference,
     })
     commit('inventory', 'movements', 'notifications')
   },
@@ -1645,7 +1826,7 @@ export const demoApi: DataApi = {
     guard(user, 'stock.correct')
     const reason = checkReason(input.reason)
     if (!Number.isInteger(input.quantity) || input.quantity < 0) throw new Error('Quantité invalide.')
-    if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
+    lotRule(load(), input.product_id, input.lot_number, input.expiry_date)
     const out = atomically((db) => {
       const m = db.movements.find((x) => x.id === id)
       if (!m) throw new Error('Mouvement introuvable.')
@@ -1750,6 +1931,7 @@ export const demoApi: DataApi = {
     if (user.role === 'cashier') list = list.filter((s) => s.cashier_id === user.id)
     if (filter.store_id) list = list.filter((s) => s.store_id === filter.store_id)
     if (filter.cashier_id) list = list.filter((s) => s.cashier_id === filter.cashier_id)
+    if (filter.review) list = list.filter((s) => s.review_status === filter.review)
     if (filter.from) list = list.filter((s) => toLocalDate(s.created_at) >= filter.from!)
     if (filter.to) list = list.filter((s) => toLocalDate(s.created_at) <= filter.to!)
     return delay(list.map((s) => presentSale(s, user)), 80)
@@ -1826,9 +2008,11 @@ export const demoApi: DataApi = {
       subtotal: t.subtotal, discount_amount: t.discount_amount, tax_amount: t.tax_amount, total: t.total, status: 'completed',
       created_at: nowIso(), items: t.items, payments,
       customer_id: null, points_used: pointsUsed, points_discount: t.points_discount, points_earned: 0,
+      review_status: can(user, 'sales.validate') ? null : 'pending',
     }
     try {
-      t.items.forEach((it) =>
+      // Un mouvement par produit, en unités (unités + cartons cumulés)
+      mergeSaleItems(t.items).forEach((it) =>
         applyMovement({ product_id: it.product_id!, store_id: input.store_id, user_id: user.id, type: 'sale', quantity: -it.quantity, reason: null, lot_number: null, expiry_date: null, reference: sale.reference }),
       )
       if (client) {
@@ -1843,6 +2027,9 @@ export const demoApi: DataApi = {
       throw e
     }
     db.sales.unshift(sale)
+    if (sale.review_status === 'pending')
+      notify({ type: 'sale_pending', severity: 'info', title: 'Vente à valider', message: `${sale.reference} · ${thousands(sale.total)} XOF · par ${shortName(user)}`,
+        store_id: sale.store_id, target_roles: ['store_manager', 'store_admin'] })
     if (rule.overThreshold)
       audit('DISCOUNT', 'sales', sale.id, `Remise de ${pct.toFixed(1)} % sur ${sale.reference}`)
     if (needApproval) {
@@ -1855,80 +2042,112 @@ export const demoApi: DataApi = {
     return delay(presentSale(sale, user), 150)
   },
 
+  async validateSales(ids) {
+    const user = me()
+    guard(user, 'sales.validate')
+    const db = load()
+    const unique = [...new Set(ids)]
+    const ok = db.sales.filter((s) => unique.includes(s.id) && s.review_status === 'pending' && inScope(user, s.store_id))
+    ok.forEach((s) => Object.assign(s, { review_status: 'validated', reviewed_by: user.id, reviewed_at: nowIso() }))
+    if (ok.length) audit('SALE_VALIDATE', 'sales', ok.length === 1 ? ok[0].id : null, `Ventes validées : ${ok.map((s) => s.reference).sort().join(', ')}`)
+    commit('sales', 'audit_logs')
+    return delay({ validated: ok.length, skipped: unique.length - ok.length })
+  },
+  async flagSale(id, note) {
+    const user = me()
+    guard(user, 'sales.validate')
+    const clean = (note ?? '').replace(/\s+/g, ' ').trim()
+    if (clean.length < 3) throw new Error('Précisez le problème (3 caractères au moins).')
+    const sale = load().sales.find((s) => s.id === id)
+    if (!sale) throw new Error('Vente introuvable.')
+    requireStore(user, sale.store_id)
+    if (sale.review_status !== 'pending') throw new Error("Cette vente n'est plus à valider.")
+    Object.assign(sale, { review_status: 'flagged', reviewed_by: user.id, reviewed_at: nowIso(), review_note: clean.slice(0, 255) })
+    notify({ type: 'sale_flagged', severity: 'warning', title: 'Vente signalée', message: `${sale.reference} · ${sale.review_note} · par ${shortName(user)}`,
+      store_id: sale.store_id, target_roles: ['store_admin', 'super_admin'] })
+    audit('SALE_FLAG', 'sales', sale.id, `Vente ${sale.reference} signalée : ${sale.review_note}`)
+    commit('sales', 'notifications', 'audit_logs')
+    return delay(presentSale(sale, user))
+  },
+  async salesReviewCount() {
+    const user = me()
+    if (!can(user, 'sales.validate')) return delay({ pending: 0 })
+    const scope = storeScope(user)
+    return delay({ pending: load().sales.filter((s) => s.review_status === 'pending' && (scope === null || scope.includes(s.store_id))).length })
+  },
+  async lookupSale(reference) {
+    const user = me()
+    guard(user, 'returns.request')
+    const ref = reference.replace(/\s+/g, '').toUpperCase()
+    const sale = load().sales.find((s) => s.reference === ref)
+    if (!sale) throw new Error('Ticket introuvable : vérifiez le numéro.')
+    requireStore(user, sale.store_id)
+    return delay(presentSale(sale, user))
+  },
+
   /* ---------------- Retours (mêmes règles que ReturnService du serveur) ---------------- */
   async createReturn(saleId, input) {
     const user = me()
+    // Sans le droit de valider, mais avec celui de demander : une demande, sans effet avant validation
+    if (!can(user, 'returns.create') && can(user, 'returns.request')) return delay({ request: requestReturn(user, saleId, input) }, 150)
     guard(user, 'returns.create')
-    if (!(input.reason in RETURN_REASON_LABEL)) throw new Error('Motif du retour obligatoire')
-    const note = (input.reason_note ?? '').replace(/\s+/g, ' ').trim()
-    if (input.reason === 'other' && note.length < 3) throw new Error('Précisez le motif du retour')
+    const note = returnNote(input.reason, input.reason_note)
     const db = load()
     const sale = db.sales.find((s) => s.id === saleId)
     if (!sale) throw new Error('Vente introuvable.')
     requireStore(user, sale.store_id)
-    if (sale.status === 'refunded') throw new Error('Vente déjà entièrement remboursée')
-
-    const previous = db.sale_returns.filter((r) => r.sale_id === sale.id)
-    const prevQty = (pid: string) => previous.flatMap((r) => r.items).filter((i) => i.product_id === pid).reduce((a, i) => a + i.quantity, 0)
-    const prevGross = previous.flatMap((r) => r.items).reduce((a, i) => a + i.unit_price * i.quantity, 0)
-    const asked = new Map<string, number>()
-    const lines: { line: Sale['items'][number]; quantity: number; restock: boolean }[] = []
-    for (const it of input.items) {
-      const q = Math.floor(it.quantity || 0)
-      if (q <= 0) continue
-      const line = sale.items.find((i) => i.product_id === it.product_id)
-      if (!line) throw new Error('Produit absent de ce ticket')
-      asked.set(line.product_id!, (asked.get(line.product_id!) ?? 0) + q)
-      const rest = line.quantity - prevQty(line.product_id!)
-      if (asked.get(line.product_id!)! > rest) throw new Error(`Quantité rendue trop élevée pour ${line.product_name} : ${rest} au plus`)
-      lines.push({ line, quantity: q, restock: it.restock !== false })
-    }
-    if (!lines.length) throw new Error('Choisissez au moins un produit à rendre')
-
-    const calc = computeReturn(sale, prevGross, lines.map((l) => ({ product_id: l.line.product_id!, quantity: l.quantity })))
-    const snapshot = structuredClone(db)
-    const store = db.stores.find((s) => s.id === sale.store_id)!
-    const reference = nextRef('RT', db.sale_returns.map((r) => r.reference)).replace('RT-', `RT-${store.code.slice(4)}-`)
-    let credited = 0
-    let debited = 0
-    let notDebited = 0
-    try {
-      // Points : client non effacé seulement ; d'abord rendus, puis repris sans descendre sous 0
-      const c = sale.customer_id ? db.customers.find((x) => x.id === sale.customer_id) : undefined
-      if (c && !c.erased_at) {
-        credited = Math.max(0, calc.credited)
-        movePoints(db, c, credited, 'return_credit', sale.id, user.id, reference)
-        debited = Math.min(Math.max(0, calc.debitTarget), c.points)
-        notDebited = Math.max(0, calc.debitTarget) - debited
-        movePoints(db, c, -debited, 'return_debit', sale.id, user.id, notDebited > 0 ? `${reference} · ${notDebited} points non repris, déjà utilisés` : reference)
-      }
-      lines.forEach((l) => {
-        if (l.restock)
-          applyMovement({ product_id: l.line.product_id!, store_id: sale.store_id, user_id: user.id, type: 'return', quantity: l.quantity, reason: 'Retour client', lot_number: null, expiry_date: null, reference })
-      })
-    } catch (e) {
-      cache = snapshot
-      throw e
-    }
-    const ret: DemoReturn = {
-      id: uid(), reference, sale_id: sale.id, sale_reference: sale.reference, store_id: sale.store_id, user_id: user.id,
-      user_name: `${user.first_name} ${user.last_name}`, reason: input.reason, reason_note: note || null, refund_amount: calc.refund,
-      points_credited: credited, points_debited: debited, points_not_debited: notDebited, created_at: nowIso(),
-      items: lines.map((l, i) => ({
-        product_id: l.line.product_id, product_name: l.line.product_name, quantity: l.quantity, unit_price: l.line.unit_price,
-        purchase_price: l.line.purchase_price, vat_rate: l.line.vat_rate, restock: l.restock, refund_share: calc.shares[i],
-      })),
-    }
-    db.sale_returns.push(ret)
-    const returned = previous.concat(ret).flatMap((r) => r.items).reduce((a, i) => a + i.quantity, 0)
-    if (returned >= sale.items.reduce((a, i) => a + i.quantity, 0)) sale.status = 'refunded'
-    audit('RETURN', 'sales', sale.id,
-      `Retour ${reference} sur ${sale.reference} : ${calc.refund} XOF rendus en espèces, ${credited} points rendus, ${debited} repris${notDebited ? ` (${notDebited} non repris)` : ''}`)
+    const ret = applyReturn(user, sale, input.items, input.reason, note, null)
     commit('sales', 'sale_returns', 'inventory', 'movements', 'notifications', 'audit_logs', 'customers', 'daily_reports')
     // Rapport de caisse du jour déjà envoyé : le retour y sera signalé (comme le serveur)
     const today = toLocalDate(ret.created_at)
     const reportSent = db.daily_reports.some((r) => r.store_id === ret.store_id && r.report_date === today && ['submitted', 'validated'].includes(r.status))
     return delay({ ...presentReturn(db, ret, user), report_sent: reportSent }, 150)
+  },
+  async listReturnRequests(status) {
+    const user = me()
+    const validator = can(user, 'returns.create')
+    if (!validator) guard(user, 'returns.request')
+    const scope = storeScope(user)
+    const list = load().return_requests
+      .filter((r) => (scope === null || scope.includes(r.store_id)) && (validator || r.requested_by === user.id) && (!status || r.status === status))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    return delay(clone(list), 80)
+  },
+  async approveReturnRequest(id) {
+    const user = me()
+    guard(user, 'returns.create')
+    const db = load()
+    const req = pendingRequest(user, id)
+    const sale = db.sales.find((s) => s.id === req.sale_id)!
+    const requester = db.users.find((u) => u.id === req.requested_by) ?? null
+    const ret = applyReturn(user, sale, req.items, req.reason, req.reason_note ?? '', requester)
+    Object.assign(req, { status: 'approved', decided_by: user.id, decider_name: `${user.first_name} ${user.last_name}`, decided_at: nowIso(), sale_return_id: ret.id })
+    tellRequester(req, 'Retour validé', `${sale.reference} · ${ret.refund_amount} XOF rendus · validé par ${shortName(user)}`)
+    commit('sales', 'sale_returns', 'return_requests', 'inventory', 'movements', 'notifications', 'audit_logs', 'customers', 'daily_reports')
+    return delay(presentReturn(db, ret, user), 150)
+  },
+  async rejectReturnRequest(id, note) {
+    const user = me()
+    guard(user, 'returns.create')
+    const clean = (note ?? '').replace(/\s+/g, ' ').trim()
+    if (clean.length < 3) throw new Error('Précisez le motif du refus (3 caractères au moins).')
+    const req = pendingRequest(user, id)
+    Object.assign(req, { status: 'rejected', decided_by: user.id, decider_name: `${user.first_name} ${user.last_name}`, decided_at: nowIso(), decision_note: clean.slice(0, 255) })
+    tellRequester(req, 'Retour refusé', `${req.sale_reference} · ${req.decision_note} · par ${shortName(user)}`)
+    audit('RETURN_REJECT', 'sales', req.sale_id, `Demande de retour sur ${req.sale_reference} refusée : ${req.decision_note}`)
+    commit('return_requests', 'notifications', 'audit_logs')
+    return delay(clone(req))
+  },
+  async cancelReturnRequest(id) {
+    const user = me()
+    const req = load().return_requests.find((r) => r.id === id)
+    if (!req) throw new Error('Demande introuvable.')
+    if (req.requested_by !== user.id) throw new Error('Seul le demandeur peut annuler sa demande.')
+    if (req.status !== 'pending') throw new Error("Cette demande n'est plus en attente.")
+    Object.assign(req, { status: 'cancelled', decided_by: user.id, decider_name: `${user.first_name} ${user.last_name}`, decided_at: nowIso() })
+    audit('RETURN_CANCEL', 'sales', req.sale_id, `Demande de retour sur ${req.sale_reference} annulée`)
+    commit('return_requests', 'audit_logs')
+    return delay(clone(req))
   },
   async listReturns(filter = {}) {
     const user = me()

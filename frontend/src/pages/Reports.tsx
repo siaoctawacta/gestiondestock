@@ -178,10 +178,10 @@ export default function Reports() {
       ],
       sheets: [
         {
-          name: 'Caissiers',
+          name: 'Chargés de vente',
           rows: cashiers,
           columns: [
-            { header: 'Caissier', value: (r: (typeof cashiers)[number]) => userName(r.cashier_id) },
+            { header: 'Chargé(e) de vente', value: (r: (typeof cashiers)[number]) => userName(r.cashier_id) },
             { header: 'Transactions', value: (r: (typeof cashiers)[number]) => r.count, numeric: true },
             { header: 'Articles', value: (r: (typeof cashiers)[number]) => r.units, numeric: true },
             { header: 'CA TTC', value: (r: (typeof cashiers)[number]) => pdfMoney(r.revenue), numeric: true },
@@ -351,14 +351,14 @@ export default function Reports() {
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Performance des caissiers</CardTitle>
+                <CardTitle>Performance des chargés de vente</CardTitle>
                 <CardDescription>Classement par chiffre d’affaires encaissé</CardDescription>
               </div>
             </CardHeader>
             <Table>
               <THead>
                 <TR className="hover:bg-transparent">
-                  <TH>Caissier</TH>
+                  <TH>Chargé(e) de vente</TH>
                   <TH className="text-right">Transactions</TH>
                   <TH className="hidden text-right sm:table-cell">Articles</TH>
                   <TH className="text-right">CA TTC</TH>

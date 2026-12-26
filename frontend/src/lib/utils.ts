@@ -99,3 +99,12 @@ export const receivingStores = <T extends { kind?: 'shop' | 'warehouse' }>(list:
 
 /** Points de vente seulement (caisse, ventes, déclarations, rapports). */
 export const shopsOnly = <T extends { kind?: 'shop' | 'warehouse' }>(list: T[]): T[] => list.filter((s) => !isWarehouse(s))
+
+/** Stock en unités, avec l'équivalent en cartons : « 50 (2 cartons + 2) ». */
+export function formatPackStock(units: number, packSize: number | null | undefined) {
+  const n = formatNumber(units)
+  if (!packSize || packSize < 2 || units < packSize) return n
+  const packs = Math.floor(units / packSize)
+  const rest = units % packSize
+  return `${n} (${packs} carton${packs > 1 ? 's' : ''}${rest ? ` + ${rest}` : ''})`
+}

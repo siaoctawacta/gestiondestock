@@ -16,7 +16,7 @@ class SaleReturn extends Model
 
     protected $fillable = [
         'reference', 'sale_id', 'store_id', 'user_id', 'reason', 'reason_note', 'refund_amount',
-        'points_credited', 'points_debited', 'points_not_debited',
+        'points_credited', 'points_debited', 'points_not_debited', 'requested_by',
     ];
 
     protected function casts(): array

@@ -254,7 +254,7 @@ class PermissionsTest extends TestCase
         $this->setRole('cashier', [...Permissions::roleMatrix()['cashier'], 'inventory.view'])->assertOk();
         $this->as('admin')->putJson("/api/users/{$this->u['respagb']->id}/permissions", ['overrides' => ['discount.approve' => false]])->assertOk();
         $logs = AuditLog::orderBy('created_at')->get();
-        $this->assertTrue($logs->contains(fn ($l) => $l->entity === 'role_permissions' && str_contains($l->details, 'Caissier') && str_contains($l->details, '+ Stock : consulter')));
+        $this->assertTrue($logs->contains(fn ($l) => $l->entity === 'role_permissions' && str_contains($l->details, 'Chargé(e) de vente') && str_contains($l->details, '+ Stock : consulter')));
         $this->assertTrue($logs->contains(fn ($l) => $l->entity === 'user_permissions' && str_contains($l->details, '− Autoriser les remises')));
     }
 }

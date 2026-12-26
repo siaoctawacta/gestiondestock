@@ -257,6 +257,9 @@ class ReturnsTest extends TestCase
     public function test_return_permissions_and_scope(): void
     {
         $sale = $this->ticket();
+        // Sans « demander » ni « valider » un retour : refusé (avec « demander » seul, c'est une demande : voir ReturnRequestsTest)
+        DB::table('role_permissions')->where(['role_id' => 'cashier', 'permission' => 'returns.request'])->delete();
+        Permissions::flush();
         $this->as('caisseagb')->giveBack($sale['id'], [[0, 1]])->assertForbidden();
         $this->as('respcac')->giveBack($sale['id'], [[0, 1]])->assertForbidden();
         DB::table('role_permissions')->insert(['role_id' => 'cashier', 'permission' => 'returns.create']);

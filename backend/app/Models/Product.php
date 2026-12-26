@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 
 class Product extends Model
@@ -15,6 +16,7 @@ class Product extends Model
     protected $fillable = [
         'sku', 'barcode', 'name', 'brand', 'description', 'packaging', 'category_id', 'supplier_id',
         'purchase_price', 'selling_price', 'vat_rate', 'min_stock_level', 'image_url', 'is_active',
+        'pack_size', 'pack_price', 'pack_barcode',
     ];
 
     protected function casts(): array
@@ -22,6 +24,8 @@ class Product extends Model
         return [
             'purchase_price' => 'float',
             'selling_price' => 'float',
+            'pack_size' => 'integer',
+            'pack_price' => 'float',
             'vat_rate' => 'float',
             'min_stock_level' => 'integer',
             'is_active' => 'boolean',
@@ -51,6 +55,17 @@ class Product extends Model
         }
 
         return $out;
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /** Famille de la catégorie (cosmétique par défaut, y compris sans catégorie). */
+    public function family(): string
+    {
+        return $this->category?->family ?? 'cosmetic';
     }
 
     public function hasHistory(): bool

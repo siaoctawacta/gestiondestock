@@ -14,7 +14,7 @@ class RoleSeeder extends Seeder
             ['store_admin', 'Admin Boutique', 2],
             ['store_manager', 'Responsable Boutique', 3],
             ['pole_chief', 'Chef de Pôle', 4],
-            ['cashier', 'Caissier', 5],
+            ['cashier', 'Chargé(e) de vente', 5],
             ['stock_manager', 'Gestionnaire Stock', 6],
         ];
         foreach ($roles as [$id, $label, $level]) {

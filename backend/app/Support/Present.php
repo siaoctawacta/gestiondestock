@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\DailyReport;
 use App\Models\InventoryItem;
 use App\Models\Product;
+use App\Models\ReturnRequest;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\StockCorrection;
@@ -74,7 +75,7 @@ final class Present
 
     public static function category(Category $c): array
     {
-        return ['id' => $c->id, 'name' => $c->name, 'code' => $c->code, 'parent_id' => $c->parent_id];
+        return ['id' => $c->id, 'name' => $c->name, 'code' => $c->code, 'parent_id' => $c->parent_id, 'family' => $c->family ?? 'cosmetic'];
     }
 
     public static function supplier(Supplier $s): array
@@ -99,6 +100,10 @@ final class Present
             'supplier_id' => $p->supplier_id,
             'purchase_price' => (float) $p->purchase_price,
             'selling_price' => (float) $p->selling_price,
+            'family' => $p->family(),
+            'pack_size' => $p->pack_size,
+            'pack_price' => $p->pack_price === null ? null : (float) $p->pack_price,
+            'pack_barcode' => $p->pack_barcode,
             'vat_rate' => (float) $p->vat_rate,
             'min_stock_level' => (int) $p->min_stock_level,
             'image_url' => $p->image_url,
@@ -205,6 +210,12 @@ final class Present
             'points_used' => (int) $s->points_used,
             'points_discount' => (float) $s->points_discount,
             'points_earned' => (int) $s->points_earned,
+            'review_status' => $s->review_status,
+            'reviewed_by' => $s->reviewed_by,
+            'reviewed_at' => self::dt($s->reviewed_at),
+            'review_note' => $s->review_note,
+            'return_request_pending' => $s->relationLoaded('pendingReturnRequest') ? $s->pendingReturnRequest !== null
+                : $s->pendingReturnRequest()->exists(),
             'returned_amount' => (float) $s->returns->sum('refund_amount'),
             'returns' => $s->returns->map(fn ($r) => [
                 'id' => $r->id,
@@ -222,6 +233,8 @@ final class Present
                 'purchase_price' => (float) $i->purchase_price,
                 'vat_rate' => (float) $i->vat_rate,
                 'line_total' => (float) $i->line_total,
+                'pack_size' => (int) ($i->pack_size ?? 1),
+                'packs' => $i->packs === null ? null : (int) $i->packs,
             ])->values()->all(),
             'payments' => $s->payments->map(fn ($p) => [
                 'method' => $p->method,
@@ -243,6 +256,36 @@ final class Present
             'phone' => Permissions::can(Auth::user(), 'customers.view') ? $c->phone : Phone::mask($c->phone),
             'points' => (int) $c->points,
         ] : null;
+    }
+
+    public static function returnRequest(ReturnRequest $r): array
+    {
+        $names = $r->sale?->items->pluck('product_name', 'product_id') ?? collect();
+        $name = fn (?User $u) => $u ? trim($u->first_name.' '.$u->last_name) : null;
+
+        return [
+            'id' => $r->id,
+            'sale_id' => $r->sale_id,
+            'sale_reference' => $r->sale?->reference,
+            'store_id' => $r->store_id,
+            'requested_by' => $r->requested_by,
+            'requester_name' => $name($r->requester),
+            'items' => array_map(fn ($i) => [
+                'product_id' => $i['product_id'],
+                'product_name' => $names[$i['product_id']] ?? null,
+                'quantity' => (int) $i['quantity'],
+                'restock' => (bool) ($i['restock'] ?? true),
+            ], $r->items ?? []),
+            'reason' => $r->reason,
+            'reason_note' => $r->reason_note,
+            'status' => $r->status,
+            'decided_by' => $r->decided_by,
+            'decider_name' => $name($r->decider),
+            'decided_at' => self::dt($r->decided_at),
+            'decision_note' => $r->decision_note,
+            'sale_return_id' => $r->sale_return_id,
+            'created_at' => self::dt($r->created_at),
+        ];
     }
 
     public static function saleReturn(SaleReturn $r): array

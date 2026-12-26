@@ -22,7 +22,7 @@ import { Field, Input, Select } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { ProductThumb } from '@/components/common/ProductThumb'
 import { EmptyState } from '@/components/common/EmptyState'
-import { useCart } from '@/store/cart'
+import { cartUnits, linePrice, useCart } from '@/store/cart'
 import { useAuth } from '@/store/auth'
 import { qk, useAction, useCategories, useInventory, useLookups, useProducts, useSalesSettings, useStores } from '@/hooks/queries'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -43,9 +43,9 @@ import {
   pctLabel,
   pointsNeedApproval,
 } from '@/lib/salesSettings'
-import { cn, formatMoney, formatPct, shopsOnly } from '@/lib/utils'
+import { cn, formatMoney, formatPackStock, formatPct, shopsOnly } from '@/lib/utils'
 import { generateReceiptPdf } from '@/lib/receipt'
-import type { CustomerLookup, FieldLevel, MobileProvider, Payment, PaymentMethod, Profile, Sale, SalesSettings } from '@/types'
+import type { CustomerLookup, FieldLevel, MobileProvider, Payment, PaymentMethod, ProductFamily, Profile, Sale, SalesSettings, SaleUnit } from '@/types'
 
 function normalize(s: string) {
   return s
@@ -91,6 +91,7 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
   const cart = useCart()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string | null>(null)
+  const [family, setFamily] = useState<ProductFamily>('cosmetic')
   const [payOpen, setPayOpen] = useState(false)
   const [supervisorOpen, setSupervisorOpen] = useState(false)
   const [supervisor, setSupervisor] = useState<{ profile: Profile; approved: Approval } | null>(null)
@@ -109,16 +110,21 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
 
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products])
   const active = products.filter((p) => p.is_active)
+  // Deux rayons à la caisse dès qu'un produit d'alimentation générale est en vente
+  const hasGrocery = active.some((p) => p.family === 'grocery')
+  const shelf: ProductFamily = hasGrocery ? family : 'cosmetic'
+  const shelfCategories = hasGrocery ? categories.filter((c) => (c.family ?? 'cosmetic') === shelf) : categories
   const filtered = useMemo(() => {
     const q = normalize(query.trim())
     return active.filter(
       (p) =>
+        (!hasGrocery || (p.family ?? 'cosmetic') === shelf) &&
         (!category || p.category_id === category) &&
         (!q || normalize(`${p.name} ${p.brand} ${p.sku} ${p.barcode ?? ''}`).includes(q)),
     )
-  }, [active, query, category])
+  }, [active, query, category, hasGrocery, shelf])
 
-  const subtotal = cart.lines.reduce((a, l) => a + (productMap.get(l.product_id)?.selling_price ?? 0) * l.quantity, 0)
+  const subtotal = cart.lines.reduce((a, l) => { const p = productMap.get(l.product_id); return a + (p ? linePrice(p, l.unit) : 0) * l.quantity }, 0)
   const discount = discountFromInput(subtotal, cart.discountMode, cart.discountValue)
   const { data: settings = DEFAULT_SALES_SETTINGS } = useSalesSettings()
   const loyalty = settings.loyalty
@@ -181,14 +187,16 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     if (!needsSupervisor) setSupervisor(null)
   }, [needsSupervisor])
 
-  const addProduct = (id: string) => {
+  // Le stock se compte en unités : un carton prend pack_size unités
+  const step = (id: string, unit: SaleUnit) => (unit === 'pack' ? productMap.get(id)?.pack_size ?? 0 : 1)
+  const fits = (id: string, unit: SaleUnit, more = 1) => cartUnits(cart.lines, productMap, id) + step(id, unit) * more <= (stockMap.get(id) ?? 0)
+  const addProduct = (id: string, unit: SaleUnit = 'unit') => {
     const available = stockMap.get(id) ?? 0
-    const inCart = cart.lines.find((l) => l.product_id === id)?.quantity ?? 0
-    if (inCart + 1 > available) {
+    if (!fits(id, unit)) {
       toast.error(`Stock insuffisant (${available} disponible${available > 1 ? 's' : ''})`)
       return
     }
-    cart.add(id)
+    cart.add(id, 1, unit)
   }
 
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -196,6 +204,13 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
     const q = query.trim()
     if (!q) return
     // Lecteur code-barres : correspondance exacte EAN13 ou SKU
+    const pack = active.find((p) => p.pack_size && p.pack_barcode === q)
+    if (pack) {
+      // Code-barres du carton : un carton entier
+      addProduct(pack.id, 'pack')
+      setQuery('')
+      return
+    }
     const exact = active.find((p) => p.barcode === q || p.sku.toLowerCase() === q.toLowerCase())
     const target = exact ?? (filtered.length === 1 ? filtered[0] : null)
     if (target) {
@@ -304,8 +319,26 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
               <kbd className="rounded border bg-muted px-1.5 font-mono">F2</kbd>
             </span>
           </div>
+          {hasGrocery && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="tablist" aria-label="Rayon">
+              {(['cosmetic', 'grocery'] as ProductFamily[]).map((f) => (
+                <button
+                  key={f}
+                  role="tab"
+                  aria-selected={shelf === f}
+                  onClick={() => {
+                    setFamily(f)
+                    setCategory(null)
+                  }}
+                  className={cn('rounded-lg py-2 text-sm font-medium transition-colors', shelf === f ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                >
+                  {f === 'cosmetic' ? 'Cosmétique' : 'Alimentation générale'}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
-            {[{ id: null, name: 'Tout' }, ...categories].map((c) => (
+            {[{ id: null, name: 'Tout' }, ...shelfCategories].map((c) => (
               <button
                 key={c.id ?? 'all'}
                 onClick={() => setCategory(c.id)}
@@ -323,35 +356,75 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filtered.map((p) => {
               const stock = stockMap.get(p.id) ?? 0
-              const inCart = cart.lines.find((l) => l.product_id === p.id)?.quantity ?? 0
+              const inCart = cartUnits(cart.lines, productMap, p.id)
+              const packs = !!(p.pack_size && p.pack_price)
+              const stockLabel = (
+                <span
+                  className={cn(
+                    'text-[10px] font-medium tabular',
+                    stock <= 0 ? 'text-red-600' : stock <= p.min_stock_level ? 'text-amber-600' : 'text-muted-foreground',
+                  )}
+                >
+                  {stock <= 0 ? 'Rupture' : `${formatPackStock(stock, p.pack_size)} en stock`}
+                </span>
+              )
+              const badge = inCart > 0 && (
+                <span className="absolute right-2 top-2 z-10 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+                  {inCart}
+                </span>
+              )
+              const face = (
+                <>
+                  <ProductThumb product={p} className="mb-3 aspect-square h-auto w-full rounded-lg text-lg" />
+                  <p className="line-clamp-2 min-h-[2.5em] text-[13px] font-medium leading-tight">{p.name}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{p.brand}</p>
+                </>
+              )
+              const cardCls = cn(
+                'group relative flex flex-col rounded-xl border bg-card p-3 text-left transition-all hover:border-primary/40 hover:shadow-md',
+                inCart > 0 && 'border-primary ring-1 ring-primary/30',
+              )
+              if (packs)
+                // Produit vendu à l'unité ou au carton : deux boutons
+                return (
+                  <div key={p.id} className={cn(cardCls, stock <= 0 && 'opacity-50')}>
+                    {badge}
+                    {face}
+                    <div className="mt-1.5">{stockLabel}</div>
+                    <div className="mt-2 grid grid-cols-2 gap-1.5">
+                      <button
+                        onClick={() => addProduct(p.id, 'unit')}
+                        disabled={stock <= 0}
+                        aria-label={`${p.name} à l'unité`}
+                        className="rounded-lg border px-1.5 py-1.5 text-center hover:bg-muted active:scale-[0.98] disabled:cursor-not-allowed"
+                      >
+                        <span className="block text-[10px] text-muted-foreground">Unité</span>
+                        <span className="block truncate text-xs font-semibold tabular">{formatMoney(p.selling_price, false)}</span>
+                      </button>
+                      <button
+                        onClick={() => addProduct(p.id, 'pack')}
+                        disabled={stock < (p.pack_size ?? 0)}
+                        aria-label={`${p.name} au carton`}
+                        className="rounded-lg border border-primary/40 bg-primary/5 px-1.5 py-1.5 text-center hover:bg-primary/10 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <span className="block text-[10px] text-muted-foreground">Carton ×{p.pack_size}</span>
+                        <span className="block truncate text-xs font-semibold tabular">{formatMoney(p.pack_price ?? 0, false)}</span>
+                      </button>
+                    </div>
+                  </div>
+                )
               return (
                 <button
                   key={p.id}
                   onClick={() => addProduct(p.id)}
                   disabled={stock <= 0}
-                  className={cn(
-                    'group relative flex flex-col rounded-xl border bg-card p-3 text-left transition-all hover:border-primary/40 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50',
-                    inCart > 0 && 'border-primary ring-1 ring-primary/30',
-                  )}
+                  className={cn(cardCls, 'active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50')}
                 >
-                  {inCart > 0 && (
-                    <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
-                      {inCart}
-                    </span>
-                  )}
-                  <ProductThumb product={p} className="mb-3 aspect-square h-auto w-full rounded-lg text-lg" />
-                  <p className="line-clamp-2 min-h-[2.5em] text-[13px] font-medium leading-tight">{p.name}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{p.brand}</p>
+                  {badge}
+                  {face}
                   <div className="mt-2 flex items-end justify-between">
                     <span className="text-sm font-semibold tabular">{formatMoney(p.selling_price)}</span>
-                    <span
-                      className={cn(
-                        'text-[10px] font-medium tabular',
-                        stock <= 0 ? 'text-red-600' : stock <= p.min_stock_level ? 'text-amber-600' : 'text-muted-foreground',
-                      )}
-                    >
-                      {stock <= 0 ? 'Rupture' : `${stock} en stock`}
-                    </span>
+                    {stockLabel}
                   </div>
                 </button>
               )
@@ -384,16 +457,23 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
               {cart.lines.map((l) => {
                 const p = productMap.get(l.product_id)
                 if (!p) return null
-                const stock = stockMap.get(p.id) ?? 0
+                const unit: SaleUnit = l.unit ?? 'unit'
+                const price = linePrice(p, unit)
+                const per = step(p.id, unit)
+                // Ce que cette ligne peut encore prendre, les autres lignes du même produit comptées
+                const room = Math.floor(((stockMap.get(p.id) ?? 0) - cartUnits(cart.lines, productMap, p.id) + l.quantity * per) / Math.max(1, per))
                 return (
-                  <li key={l.product_id} className="flex items-center gap-3 px-2 py-3">
+                  <li key={`${l.product_id}-${unit}`} className="flex items-center gap-3 px-2 py-3">
                     <ProductThumb product={p} className="size-10" />
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 text-[13px] font-medium leading-tight">{p.name}</p>
-                      <p className="text-[11px] text-muted-foreground tabular">{formatMoney(p.selling_price)}</p>
+                      <p className="text-[11px] text-muted-foreground tabular">
+                        {unit === 'pack' ? `Carton ×${p.pack_size} · ` : ''}
+                        {formatMoney(price)}
+                      </p>
                     </div>
                     <div className="flex items-center rounded-lg border">
-                      <button className="grid size-8 place-items-center hover:bg-muted" onClick={() => cart.setQty(p.id, l.quantity - 1)} aria-label="Moins">
+                      <button className="grid size-8 place-items-center hover:bg-muted" onClick={() => cart.setQty(p.id, l.quantity - 1, unit)} aria-label="Moins">
                         <Minus className="size-3.5" />
                       </button>
                       <input
@@ -401,21 +481,21 @@ function PosTerminal({ storeId, user }: { storeId: string; user: Profile }) {
                         inputMode="numeric"
                         onChange={(e) => {
                           const v = parseInt(e.target.value, 10) || 0
-                          cart.setQty(p.id, Math.min(v, stock))
+                          cart.setQty(p.id, Math.min(v, room), unit)
                         }}
                         className="w-8 bg-transparent text-center text-sm font-semibold tabular outline-none"
                       />
                       <button
                         className="grid size-8 place-items-center hover:bg-muted disabled:opacity-40"
-                        disabled={l.quantity >= stock}
-                        onClick={() => cart.setQty(p.id, l.quantity + 1)}
+                        disabled={l.quantity >= room}
+                        onClick={() => cart.setQty(p.id, l.quantity + 1, unit)}
                         aria-label="Plus"
                       >
                         <Plus className="size-3.5" />
                       </button>
                     </div>
-                    <span className="min-w-[5.5rem] text-right text-sm font-semibold tabular">{formatMoney(p.selling_price * l.quantity)}</span>
-                    <button onClick={() => cart.remove(p.id)} className="text-muted-foreground hover:text-destructive" aria-label="Retirer">
+                    <span className="min-w-[5.5rem] text-right text-sm font-semibold tabular">{formatMoney(price * l.quantity)}</span>
+                    <button onClick={() => cart.remove(p.id, unit)} className="text-muted-foreground hover:text-destructive" aria-label="Retirer">
                       <X className="size-4" />
                     </button>
                   </li>
@@ -805,10 +885,10 @@ function ReceiptDialog({ sale, onClose }: { sale: Sale | null; onClose: () => vo
           )}
         </div>
         <div className="mt-5 space-y-1 rounded-xl border bg-muted/30 p-4 font-mono text-[11px]">
-          {sale.items.map((i) => (
-            <div key={i.product_id} className="flex justify-between gap-2">
+          {sale.items.map((i, n) => (
+            <div key={`${i.product_id}-${n}`} className="flex justify-between gap-2">
               <span className="truncate">
-                {i.quantity} × {i.product_name}
+                {i.packs ? `${i.packs} carton${i.packs > 1 ? 's' : ''} ×${i.pack_size}` : i.quantity} × {i.product_name}
               </span>
               <span className="tabular">{formatMoney(i.line_total, false)}</span>
             </div>

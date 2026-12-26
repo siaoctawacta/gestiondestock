@@ -101,7 +101,7 @@ class CorrectionService
                 'product_id' => $data['product_id'],
                 'store_id' => $data['store_id'],
                 'quantity' => (int) $data['quantity'],
-                'lot_number' => $data['lot_number'],
+                'lot_number' => $data['lot_number'] ?? null,
                 'expiry_date' => $data['expiry_date'] ?? null,
                 'reference' => $data['reference'] ?? null,
             ];

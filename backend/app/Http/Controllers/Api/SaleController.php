@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
+use App\Services\SaleReviewService;
 use App\Services\SaleService;
 use App\Support\Permissions;
 use App\Support\Present;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 class SaleController extends Controller
 {
-    public function __construct(private SaleService $sales) {}
+    public function __construct(private SaleService $sales, private SaleReviewService $review) {}
 
     /** Un caissier ne voit que ses ventes ; le Gestionnaire Stock ne voit pas les ventes. */
     public function index(Request $request): JsonResponse
@@ -25,14 +26,16 @@ class SaleController extends Controller
             'to' => 'nullable|date_format:Y-m-d',
             'store_id' => 'nullable|uuid',
             'cashier_id' => 'nullable|uuid',
+            'review' => 'nullable|in:pending,flagged,validated',
         ]);
         $scope = Permissions::storeScope($user);
 
-        $rows = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user')
+        $rows = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user', 'pendingReturnRequest')
             ->when($scope !== null, fn ($q) => $q->whereIn('store_id', $scope))
             ->when($user->role_id === 'cashier', fn ($q) => $q->where('cashier_id', $user->id))
             ->when($f['store_id'] ?? null, fn ($q, $v) => $q->where('store_id', $v))
             ->when($f['cashier_id'] ?? null, fn ($q, $v) => $q->where('cashier_id', $v))
+            ->when($f['review'] ?? null, fn ($q, $v) => $q->where('review_status', $v))
             ->when($f['from'] ?? null, fn ($q, $v) => $q->where('created_at', '>=', $v.' 00:00:00'))
             ->when($f['to'] ?? null, fn ($q, $v) => $q->where('created_at', '<=', $v.' 23:59:59'))
             ->orderByDesc('created_at')->limit(5000)->get();
@@ -47,6 +50,7 @@ class SaleController extends Controller
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|uuid',
             'items.*.quantity' => 'required|integer|min:1',
+            'items.*.unit' => 'nullable|in:unit,pack',
             'discount_amount' => 'nullable|numeric|min:0',
             'supervisor_id' => 'nullable|uuid',
             'payments' => 'present|array',
@@ -68,5 +72,38 @@ class SaleController extends Controller
         );
 
         return response()->json(Present::sale($sale), 201);
+    }
+
+    public function validateMany(Request $request): JsonResponse
+    {
+        $data = $request->validate(['ids' => 'required|array|min:1|max:200', 'ids.*' => 'required|uuid']);
+
+        return response()->json($this->review->validate($request->user(), $data['ids']));
+    }
+
+    public function flag(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate(['note' => 'nullable|string|max:500']);
+
+        return response()->json(Present::sale($this->review->flag($request->user(), $id, (string) ($data['note'] ?? ''))));
+    }
+
+    /** Ticket de la boutique retrouvé par sa référence, pour préparer un retour même vendu par un(e) collègue. */
+    public function lookup(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        Permissions::require($user, 'returns.request');
+        $data = $request->validate(['reference' => 'required|string|max:40']);
+        $ref = strtoupper(preg_replace('/\s+/u', '', $data['reference']) ?? '');
+        $sale = Sale::with('items', 'payments', 'customer', 'returns.items', 'returns.user', 'pendingReturnRequest')
+            ->where('reference', $ref)->firstOrFail();
+        Permissions::requireStore($user, $sale->store_id);
+
+        return response()->json(Present::sale($sale));
+    }
+
+    public function reviewCount(Request $request): JsonResponse
+    {
+        return response()->json(['pending' => $this->review->pendingCount($request->user())]);
     }
 }

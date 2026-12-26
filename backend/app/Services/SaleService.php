@@ -10,6 +10,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\Counter;
+use App\Support\Notify;
 use App\Support\Permissions;
 use App\Support\Phone;
 use App\Support\SalesSettings;
@@ -43,27 +44,46 @@ class SaleService
             throw new BusinessException(Store::NO_SALES);
         }
 
-        // Regroupe les lignes d'un même produit
-        $qty = [];
+        // Regroupe les lignes d'un même produit et d'une même unité (unité ou carton)
+        $counts = [];
         foreach ($lines as $l) {
             $q = (int) $l['quantity'];
+            $unit = ($l['unit'] ?? 'unit') === 'pack' ? 'pack' : 'unit';
             if ($q > 0) {
-                $qty[$l['product_id']] = ($qty[$l['product_id']] ?? 0) + $q;
+                $counts[$l['product_id']][$unit] = ($counts[$l['product_id']][$unit] ?? 0) + $q;
             }
         }
-        if (! $qty) {
+        if (! $counts) {
             throw new BusinessException('Le panier est vide.');
         }
 
-        $products = Product::whereIn('id', array_keys($qty))->where('is_active', true)->get()->keyBy('id');
-        if ($products->count() !== count($qty)) {
+        $products = Product::whereIn('id', array_keys($counts))->where('is_active', true)->get()->keyBy('id');
+        if ($products->count() !== count($counts)) {
             throw new BusinessException('Un produit du panier est introuvable ou inactif.');
         }
 
-        $subtotal = 0.0;
-        foreach ($qty as $pid => $q) {
-            $subtotal += $products[$pid]->selling_price * $q;
+        // Lignes du ticket ; le stock se compte en unités : un carton sort pack_size unités
+        $saleLines = [];
+        $qty = [];
+        foreach ($counts as $pid => $byUnit) {
+            $p = $products[$pid];
+            foreach ($byUnit as $unit => $n) {
+                if ($unit === 'pack') {
+                    if (! $p->pack_size || ! $p->pack_price) {
+                        throw new BusinessException('Ce produit ne se vend pas au carton.');
+                    }
+                    $units = $n * (int) $p->pack_size;
+                    $saleLines[] = ['product' => $p, 'quantity' => $units, 'pack_size' => (int) $p->pack_size, 'packs' => $n,
+                        'unit_price' => round((float) $p->pack_price / (int) $p->pack_size, 2), 'line_total' => (float) $p->pack_price * $n];
+                } else {
+                    $units = $n;
+                    $saleLines[] = ['product' => $p, 'quantity' => $n, 'pack_size' => 1, 'packs' => null,
+                        'unit_price' => (float) $p->selling_price, 'line_total' => (float) $p->selling_price * $n];
+                }
+                $qty[$pid] = ($qty[$pid] ?? 0) + $units;
+            }
         }
+        $subtotal = (float) array_sum(array_column($saleLines, 'line_total'));
         $discount = min(max(0, round($discount)), $subtotal);
         $total = $subtotal - $discount;
         $pct = $subtotal > 0 ? $discount / $subtotal * 100 : 0;
@@ -150,7 +170,7 @@ class SaleService
             throw new BusinessException('Le montant réglé ne correspond pas au total.');
         }
 
-        return DB::transaction(function () use ($cashier, $store, $qty, $products, $subtotal, $discount, $total, $ratio, $pct, $overThreshold,
+        return DB::transaction(function () use ($cashier, $store, $qty, $saleLines, $subtotal, $discount, $total, $ratio, $pct, $overThreshold,
             $payments, $supervisorId, $client, $loyalty, $pointsUsed, $pointsDiscount, $pointsNeedApproval) {
             $buyer = $client ? $this->resolveCustomer($client, $cashier, $store->id) : null;
             if ($pointsUsed > 0 && (! $buyer || $buyer->points < $pointsUsed)) {
@@ -163,18 +183,19 @@ class SaleService
 
             $tax = 0.0;
             $items = [];
-            foreach ($qty as $pid => $q) {
-                $p = $products[$pid];
-                $lineTotal = $p->selling_price * $q;
-                $tax += ($lineTotal * $ratio) * $p->vat_rate / (100 + $p->vat_rate);
+            foreach ($saleLines as $l) {
+                $p = $l['product'];
+                $tax += ($l['line_total'] * $ratio) * $p->vat_rate / (100 + $p->vat_rate);
                 $items[] = [
-                    'product_id' => $pid,
+                    'product_id' => $p->id,
                     'product_name' => $p->name,
-                    'quantity' => $q,
-                    'unit_price' => $p->selling_price,
+                    'quantity' => $l['quantity'],
+                    'unit_price' => $l['unit_price'],
                     'purchase_price' => $p->purchase_price,
                     'vat_rate' => $p->vat_rate,
-                    'line_total' => $lineTotal,
+                    'line_total' => $l['line_total'],
+                    'pack_size' => $l['pack_size'],
+                    'packs' => $l['packs'],
                 ];
             }
 
@@ -192,6 +213,7 @@ class SaleService
                 'tax_amount' => round($tax),
                 'total' => $total,
                 'status' => 'completed',
+                'review_status' => Permissions::can($cashier, 'sales.validate') ? null : 'pending',
             ]);
             $sale->items()->createMany($items);
             $sale->payments()->createMany(array_map(fn ($p) => [
@@ -220,6 +242,12 @@ class SaleService
                 Audit::log('POINTS', 'sales', $sale->id, sprintf('%d points utilisés (%s XOF) sur %s par %s%s, client %s',
                     $pointsUsed, number_format($pointsDiscount, 0, ',', ' '), $reference, trim($cashier->first_name.' '.$cashier->last_name),
                     $sup ? ', validé par '.trim($sup->first_name.' '.$sup->last_name) : '', $buyer->name ?: $buyer->phone));
+            }
+
+            if ($sale->review_status === 'pending') {
+                Notify::send('sale_pending', 'info', 'Vente à valider', sprintf('%s · %s XOF · par %s %s.', $reference,
+                    number_format($total, 0, ',', ' '), $cashier->first_name, mb_substr((string) $cashier->last_name, 0, 1)),
+                    $store->id, ['store_manager', 'store_admin'], link: '/sales?review=pending');
             }
 
             return $sale->load('items', 'payments', 'customer');

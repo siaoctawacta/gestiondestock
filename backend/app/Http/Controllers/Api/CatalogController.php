@@ -34,6 +34,7 @@ class CatalogController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'code' => [$id ? 'sometimes' : 'required', 'string', 'size:3', 'alpha', Rule::unique('categories', 'code')->ignore($id)],
+            'family' => ['sometimes', Rule::in(Category::FAMILIES)],
         ]);
         if (! $id) {
             $data['code'] = mb_strtoupper($data['code']);
@@ -94,7 +95,7 @@ class CatalogController extends Controller
     {
         $history = Product::withHistory();
 
-        return response()->json(Product::orderBy('name')->get()->map(fn ($p) => Present::product($p, ! isset($history[$p->id]))));
+        return response()->json(Product::with('category')->orderBy('name')->get()->map(fn ($p) => Present::product($p, ! isset($history[$p->id]))));
     }
 
     /**
@@ -176,17 +177,36 @@ class CatalogController extends Controller
             'packaging' => ['nullable', 'string', 'max:100'],
             'category_id' => [$id ? 'sometimes' : 'required', 'uuid', 'exists:categories,id'],
             'supplier_id' => ['nullable', 'uuid', 'exists:suppliers,id'],
-            'barcode' => ['nullable', 'digits:13', Rule::unique('products', 'barcode')->ignore($id)],
+            'barcode' => ['nullable', 'digits:13', Rule::unique('products', 'barcode')->ignore($id), Rule::unique('products', 'pack_barcode')->ignore($id)],
+            'pack_size' => ['nullable', 'integer', 'min:2', 'max:1000'],
+            'pack_price' => ['nullable', 'required_with:pack_size', 'numeric', 'gt:0'],
+            'pack_barcode' => ['nullable', 'digits:13', 'different:barcode', Rule::unique('products', 'pack_barcode')->ignore($id), Rule::unique('products', 'barcode')],
             'purchase_price' => [$id ? 'sometimes' : 'required', 'numeric', 'min:0'],
             'selling_price' => [$id ? 'sometimes' : 'required', 'numeric', 'min:0'],
             'vat_rate' => ['sometimes', 'numeric', 'between:0,100'],
             'min_stock_level' => ['sometimes', 'integer', 'min:0'],
             'image_url' => ['nullable', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
-        ], ['barcode.unique' => 'Ce code-barres est déjà attribué.', 'barcode.digits' => 'Le code-barres EAN13 doit faire 13 chiffres.']);
+        ], ['barcode.unique' => 'Ce code-barres est déjà attribué.', 'barcode.digits' => 'Le code-barres EAN13 doit faire 13 chiffres.',
+            'pack_barcode.unique' => 'Ce code-barres est déjà attribué.', 'pack_barcode.digits' => 'Le code-barres EAN13 doit faire 13 chiffres.',
+            'pack_barcode.different' => 'Le code-barres du carton doit différer de celui de l’unité.',
+            'pack_price.required_with' => 'Prix du carton obligatoire.', 'pack_size.min' => 'Un carton contient au moins 2 unités.']);
 
-        if (! empty($data['barcode']) && ! self::validEan13($data['barcode'])) {
-            throw new BusinessException('EAN13 invalide (clé de contrôle).');
+        foreach (['barcode', 'pack_barcode'] as $f) {
+            if (! empty($data[$f]) && ! self::validEan13($data[$f])) {
+                throw new BusinessException('EAN13 invalide (clé de contrôle).');
+            }
+        }
+        // Sans carton : prix et code-barres du carton effacés
+        if (array_key_exists('pack_size', $data) && $data['pack_size'] === null) {
+            $data['pack_price'] = null;
+            $data['pack_barcode'] = null;
+        }
+        // Le code-barres d'unité déjà pris comme code-barres de carton de ce même produit
+        $packCode = array_key_exists('pack_barcode', $data) ? $data['pack_barcode'] : $product?->pack_barcode;
+        $unitCode = array_key_exists('barcode', $data) ? $data['barcode'] : $product?->barcode;
+        if ($packCode && $packCode === $unitCode) {
+            throw new BusinessException('Le code-barres du carton doit différer de celui de l’unité.');
         }
         $pa = $data['purchase_price'] ?? $product?->purchase_price;
         $pv = $data['selling_price'] ?? $product?->selling_price;
@@ -226,7 +246,7 @@ class CatalogController extends Controller
             return $product;
         });
 
-        return response()->json(Present::product($product->fresh()), $id ? 200 : 201);
+        return response()->json(Present::product($product->fresh('category')), $id ? 200 : 201);
     }
 
     /** Image produit : enregistrée dans public/uploads/products (pas de lien symbolique requis sur cPanel). */

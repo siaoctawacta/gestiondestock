@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button'
 import { Input, Select, Textarea } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { api } from '@/data'
-import { computeReturn } from '@/data/logic'
+import { computeReturn, mergeSaleItems } from '@/data/logic'
 import { useAction, useLookups } from '@/hooks/queries'
 import { generateReturnReceiptPdf } from '@/lib/receipt'
 import { formatMoney } from '@/lib/utils'
+import { can } from '@/lib/permissions'
+import { useAuth } from '@/store/auth'
 import { RETURN_REASON_LABEL, type ReturnReason, type Sale, type SaleReturn } from '@/types'
 
 type Line = { quantity: number; restock: boolean }
@@ -29,21 +31,26 @@ export function ReturnDialog({
   onDone?: (ret: SaleReturn) => void
 }) {
   const L = useLookups()
+  // Sans le droit de valider un retour : le Chargé(e) de vente prépare une demande pour le responsable
+  const requestOnly = !can(useAuth((st) => st.user), 'returns.create')
   const [lines, setLines] = useState<Record<string, Line>>({})
   const [reason, setReason] = useState<ReturnReason | ''>('')
   const [note, setNote] = useState('')
   const [done, setDone] = useState<SaleReturn | null>(null)
 
   // Lignes dont le produit existe encore (un produit supprimé définitivement ne se retourne plus)
-  const items = sale.items.filter((i): i is Sale['items'][number] & { product_id: string } => i.product_id !== null)
+  // Un produit vendu à l'unité et au carton : une seule ligne, en unités, au prix moyen payé
+  const merged = mergeSaleItems(sale.items)
+  const items = merged.filter((i): i is Sale['items'][number] & { product_id: string } => i.product_id !== null)
   const gone = sale.items.filter((i) => i.product_id === null)
   const rest = (i: Sale['items'][number]) => i.quantity - (i.returned_quantity ?? 0)
   const line = (id: string): Line => lines[id] ?? { quantity: 0, restock: true }
   const set = (id: string, patch: Partial<Line>) => setLines((l) => ({ ...l, [id]: { ...line(id), ...patch } }))
 
   const chosen = items.filter((i) => line(i.product_id).quantity > 0).map((i) => ({ product_id: i.product_id, quantity: line(i.product_id).quantity }))
-  const previousGross = sale.items.reduce((a, i) => a + i.unit_price * (i.returned_quantity ?? 0), 0)
-  const calc = useMemo(() => computeReturn(sale, previousGross, chosen), [sale, previousGross, JSON.stringify(chosen)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const previousGross = merged.reduce((a, i) => a + i.unit_price * (i.returned_quantity ?? 0), 0)
+  const final = merged.reduce((a, i) => a + rest(i), 0) === chosen.reduce((a, c) => a + c.quantity, 0)
+  const calc = useMemo(() => computeReturn(sale, previousGross, chosen, final), [sale, previousGross, final, JSON.stringify(chosen)]) // eslint-disable-line react-hooks/exhaustive-deps
   const balance = (sale.customer?.points ?? 0) + calc.credited
   const debit = Math.min(calc.debitTarget, balance)
   const noteOk = reason !== 'other' || note.replace(/\s+/g, ' ').trim().length >= 3
@@ -56,8 +63,16 @@ export function ReturnDialog({
         reason_note: reason === 'other' ? note : null,
       }),
     {
-      tables: ['sale_returns'],
-      onSuccess: (ret) => {
+      tables: ['sale_returns', 'return_requests', 'sales'],
+      onSuccess: (res) => {
+        if ('request' in res) {
+          toast.success(`Demande de retour envoyée au responsable : ${res.request.sale_reference}`, {
+            description: 'Rien n’est remboursé ni remis en stock avant sa validation.',
+          })
+          close(false)
+          return
+        }
+        const ret = res
         toast.success(`Retour ${ret.reference} enregistré : ${formatMoney(ret.refund_amount)} rendus en espèces`, {
           description: ret.report_sent ? 'Le rapport de caisse du jour est déjà envoyé : ce retour y sera signalé.' : undefined,
         })
@@ -111,7 +126,9 @@ export function ReturnDialog({
           </DialogFooter>
         </DialogContent>
       ) : (
-        <DialogContent size="lg" title={`Retour sur le ticket ${sale.reference}`} description="Remboursement en espèces, le jour même">
+        <DialogContent size="lg" title={requestOnly ? `Demander un retour sur le ticket ${sale.reference}` : `Retour sur le ticket ${sale.reference}`}
+          description={requestOnly ? 'Le responsable de la boutique valide avant tout remboursement' : 'Remboursement en espèces, le jour même'}
+        >
           <div className="space-y-3">
             {gone.length > 0 && (
               <p className="text-xs text-muted-foreground">
@@ -180,7 +197,7 @@ export function ReturnDialog({
 
             <dl className="space-y-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
               <div className="flex justify-between font-semibold">
-                <dt>À rendre en espèces</dt>
+                <dt>{requestOnly ? 'À rendre si le responsable valide' : 'À rendre en espèces'}</dt>
                 <dd className="tabular">{formatMoney(calc.refund)}</dd>
               </div>
               {sale.customer && (calc.credited > 0 || calc.debitTarget > 0) && (
@@ -207,7 +224,7 @@ export function ReturnDialog({
               Annuler
             </Button>
             <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={!chosen.length || !reason || !noteOk}>
-              <Undo2 /> Rendre {formatMoney(calc.refund)} en espèces
+              <Undo2 /> {requestOnly ? `Envoyer la demande (${formatMoney(calc.refund)})` : `Rendre ${formatMoney(calc.refund)} en espèces`}
             </Button>
           </DialogFooter>
         </DialogContent>

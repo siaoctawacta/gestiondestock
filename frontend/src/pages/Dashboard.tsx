@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   TrendingUp,
   Wallet,
+  ClipboardCheck,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ import { ProductThumb } from '@/components/common/ProductThumb'
 import { Avatar } from '@/components/common/Avatar'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useAuth } from '@/store/auth'
-import { useCustomersToCall, useInventory, useLookups, useReturns, useSales, useTransfers } from '@/hooks/queries'
+import { useCustomersToCall, useInventory, useLookups, useReturnRequests, useReturns, useSales, useSalesReviewCount, useTransfers } from '@/hooks/queries'
 import { api } from '@/data'
 import { ReturnsSummary } from '@/components/sales/ReturnsSummary'
 import {
@@ -78,7 +79,7 @@ function RecentSales({ sales, showCashier = true }: { sales: Sale[]; showCashier
         <TR className="hover:bg-transparent">
           <TH>Ticket</TH>
           <TH className="hidden md:table-cell">Boutique</TH>
-          {showCashier && <TH className="hidden lg:table-cell">Caissier</TH>}
+          {showCashier && <TH className="hidden lg:table-cell">Chargé(e) de vente</TH>}
           <TH className="hidden sm:table-cell">Paiement</TH>
           <TH className="text-right">Montant</TH>
         </TR>
@@ -338,6 +339,33 @@ function ToCallCard() {
   )
 }
 
+/** Carte « N ventes à valider » (et retours à valider) : mène aux onglets de l'historique. */
+function ReviewCard() {
+  const user = useAuth((s) => s.user)!
+  const activeStoreId = useAuth((s) => s.activeStoreId)
+  const sales = useSalesReviewCount().data?.pending ?? 0
+  const returns = (useReturnRequests('pending', can(user, 'returns.create')).data ?? []).filter((r) => !activeStoreId || r.store_id === activeStoreId).length
+  if (!can(user, 'sales.validate') || (!sales && !returns)) return null
+  return (
+    <Link
+      to={sales ? '/sales?review=pending' : '/sales?returns=pending'}
+      className="mb-6 flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600">
+        <ClipboardCheck className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold">
+          {sales} vente{sales > 1 ? 's' : ''} à valider
+        </span>
+        <span className="block text-xs text-muted-foreground">
+          Saisies par les chargé(e)s de vente{returns ? ` · ${returns} retour${returns > 1 ? 's' : ''} à valider` : ''}
+        </span>
+      </span>
+    </Link>
+  )
+}
+
 function StoreManagerDashboard() {
   const { sales, returns, loading } = useDashboardData()
   const today = inRange(sales, new Date(), new Date())
@@ -528,6 +556,7 @@ export default function Dashboard() {
           {greeting()}, {user.first_name}
         </h1>
       </div>
+      <ReviewCard />
       {role === 'cashier' ? (
         <CashierDashboard />
       ) : role === 'store_manager' ? (

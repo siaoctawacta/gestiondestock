@@ -27,17 +27,17 @@ export function computeSaleTotals(
     .map((l) => {
       const p = get(l.product_id)
       if (!p) throw new Error(`Produit introuvable : ${l.product_id}`)
-      return {
-        product_id: p.id,
-        product_name: p.name,
-        quantity: l.quantity,
-        unit_price: p.selling_price,
-        purchase_price: p.purchase_price,
-        vat_rate: p.vat_rate,
-        line_total: p.selling_price * l.quantity,
+      const base = { product_id: p.id, product_name: p.name, purchase_price: p.purchase_price, vat_rate: p.vat_rate }
+      if (l.unit === 'pack') {
+        // Le stock se compte en unités : un carton sort pack_size unités, au prix du carton
+        if (!p.pack_size || !p.pack_price) throw new Error('Ce produit ne se vend pas au carton.')
+        return {
+          ...base, quantity: l.quantity * p.pack_size, pack_size: p.pack_size, packs: l.quantity,
+          unit_price: Math.round((p.pack_price / p.pack_size) * 100) / 100, line_total: p.pack_price * l.quantity,
+        }
       }
+      return { ...base, quantity: l.quantity, pack_size: 1, packs: null, unit_price: p.selling_price, line_total: p.selling_price * l.quantity }
     })
-
   const subtotal = items.reduce((a, i) => a + i.line_total, 0)
   const discount = Math.min(Math.max(0, Math.round(discountAmount)), subtotal)
   const points = Math.min(Math.max(0, Math.round(pointsDiscount)), subtotal - discount)
@@ -73,12 +73,20 @@ export function computeReturn(
   sale: Pick<Sale, 'subtotal' | 'total' | 'items' | 'points_used' | 'points_earned'>,
   previousGross: number,
   lines: { product_id: string; quantity: number }[],
+  /** Dernier retour du ticket (tout est rendu) : rend exactement le reste, malgré l'arrondi des prix moyens. */
+  final = false,
 ) {
-  const price = new Map(sale.items.map((i) => [i.product_id, i.unit_price]))
+  // Un produit peut figurer à l'unité et au carton : prix moyen payé par unité
+  const sums = new Map<string | null, { q: number; v: number }>()
+  sale.items.forEach((i) => {
+    const s = sums.get(i.product_id) ?? { q: 0, v: 0 }
+    sums.set(i.product_id, { q: s.q + i.quantity, v: s.v + i.line_total })
+  })
+  const price = new Map([...sums].map(([id, s]) => [id, s.q > 0 ? Math.round((s.v / s.q) * 100) / 100 : 0]))
   const values = lines.map((l) => (price.get(l.product_id) ?? 0) * l.quantity)
   const gross = values.reduce((a, v) => a + v, 0)
   const cum = (value: number, g: number) => (sale.subtotal > 0 ? Math.round((value * g) / sale.subtotal) : 0)
-  const g = previousGross + gross
+  const g = final ? sale.subtotal : previousGross + gross
   const refund = cum(sale.total, g) - cum(sale.total, previousGross)
   const credited = cum(sale.points_used ?? 0, g) - cum(sale.points_used ?? 0, previousGross)
   const debitTarget = cum(sale.points_earned ?? 0, g) - cum(sale.points_earned ?? 0, previousGross)
@@ -89,6 +97,20 @@ export function computeReturn(
     return share
   })
   return { gross, refund, credited, debitTarget, shares }
+}
+
+/**
+ * Lignes d'un ticket regroupées par produit (un produit peut être vendu à l'unité et au carton) :
+ * quantité en unités, prix moyen payé par unité. Les retours se font sur ces lignes.
+ */
+export function mergeSaleItems<T extends SaleItem>(items: T[]): T[] {
+  const out = new Map<string | null, T>()
+  items.forEach((i) => {
+    const m = out.get(i.product_id)
+    if (!m) out.set(i.product_id, { ...i, pack_size: 1, packs: null })
+    else out.set(i.product_id, { ...m, quantity: m.quantity + i.quantity, line_total: m.line_total + i.line_total })
+  })
+  return [...out.values()].map((i) => ({ ...i, unit_price: i.quantity > 0 ? Math.round((i.line_total / i.quantity) * 100) / 100 : 0 }))
 }
 
 /** Remise + réduction par points d'une vente (pour la marge). */
@@ -136,4 +158,13 @@ export function ean13(base12: string) {
 
 export function isValidEan13(code: string) {
   return /^\d{13}$/.test(code) && ean13(code.slice(0, 12)) === code
+}
+
+/** Quantité d'une ligne de ticket : « 2 cartons ×24 x 7 800 » ou « 3 x 350 ». */
+export function saleLineQty(
+  i: Pick<SaleItem, 'quantity' | 'unit_price' | 'line_total' | 'packs' | 'pack_size'>,
+  money: (n: number) => string,
+) {
+  if (i.packs) return `${i.packs} carton${i.packs > 1 ? 's' : ''} ×${i.pack_size} x ${money(i.line_total / i.packs)}`
+  return `${i.quantity} x ${money(i.unit_price)}`
 }
