@@ -233,6 +233,8 @@ final class Present
                 'purchase_price' => (float) $i->purchase_price,
                 'vat_rate' => (float) $i->vat_rate,
                 'line_total' => (float) $i->line_total,
+                'pack_size' => (int) ($i->pack_size ?? 1),
+                'packs' => $i->packs === null ? null : (int) $i->packs,
             ])->values()->all(),
             'payments' => $s->payments->map(fn ($p) => [
                 'method' => $p->method,

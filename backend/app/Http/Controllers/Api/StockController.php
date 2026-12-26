@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
+use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Services\BusinessException;
@@ -122,10 +123,11 @@ class StockController extends Controller
             'store_id' => 'required|uuid|exists:stores,id',
             'product_id' => 'required|uuid|exists:products,id',
             'quantity' => 'required|integer|min:1',
-            'lot_number' => 'required|string|max:100',
+            'lot_number' => 'nullable|string|max:100',
             'expiry_date' => 'nullable|date',
             'reference' => 'nullable|string|max:100',
-        ], ['lot_number.required' => 'Le numéro de lot est obligatoire.', 'quantity.min' => 'La quantité doit être positive.']);
+        ], ['quantity.min' => 'La quantité doit être positive.']);
+        self::lotRule(Product::with('category')->findOrFail($data['product_id']), $data['lot_number'] ?? null, $data['expiry_date'] ?? null);
         Permissions::requireStore($user, $data['store_id']);
         if (! Store::warehouses()->whereNull('deleted_at')->where('is_active', true)->exists()) {
             throw new BusinessException("Créez d'abord le magasin central (Administration → Boutiques).");
@@ -137,10 +139,22 @@ class StockController extends Controller
 
         DB::transaction(fn () => $this->stock->apply(
             $data['store_id'], $data['product_id'], (int) $data['quantity'], 'entry', 'Réception marchandise',
-            $data['lot_number'], $data['expiry_date'] ?? null, $data['reference'] ?? null,
+            $data['lot_number'] ?? null, $data['expiry_date'] ?? null, $data['reference'] ?? null,
         ));
 
         return response()->json(null, 201);
+    }
+
+    /** Cosmétique : numéro de lot obligatoire. Alimentation générale : date de péremption obligatoire, lot facultatif. */
+    public static function lotRule(Product $product, ?string $lot, ?string $expiry): void
+    {
+        if ($product->family() === 'grocery') {
+            if (! $expiry) {
+                throw new BusinessException('Date de péremption obligatoire pour l’alimentation générale.');
+            }
+        } elseif (trim((string) $lot) === '') {
+            throw new BusinessException('Le numéro de lot est obligatoire.');
+        }
     }
 
     /** Corriger une entrée de marchandise en gardant la trace (droit « Stock : corriger les entrées et transferts »). */
@@ -151,15 +165,15 @@ class StockController extends Controller
             'store_id' => ['required', 'uuid', Rule::exists('stores', 'id')->whereNull('deleted_at')],
             'product_id' => 'required|uuid|exists:products,id',
             'quantity' => 'required|integer|min:0',
-            'lot_number' => 'required|string|max:100',
+            'lot_number' => 'nullable|string|max:100',
             'expiry_date' => 'nullable|date',
             'reference' => 'nullable|string|max:100',
             'reason' => 'required|string|min:3|max:255',
         ], [
-            'lot_number.required' => 'Le numéro de lot est obligatoire.',
             'reason.required' => 'Indiquez la raison de la correction.',
             'reason.min' => 'La raison doit faire au moins 3 caractères.',
         ]);
+        self::lotRule(Product::with('category')->findOrFail($data['product_id']), $data['lot_number'] ?? null, $data['expiry_date'] ?? null);
         $data['reason'] = trim($data['reason']);
         $m = $corrections->correctEntry($request->user(), $id, $data);
 

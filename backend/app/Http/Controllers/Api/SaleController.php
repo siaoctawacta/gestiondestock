@@ -50,6 +50,7 @@ class SaleController extends Controller
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|uuid',
             'items.*.quantity' => 'required|integer|min:1',
+            'items.*.unit' => 'nullable|in:unit,pack',
             'discount_amount' => 'nullable|numeric|min:0',
             'supervisor_id' => 'nullable|uuid',
             'payments' => 'present|array',

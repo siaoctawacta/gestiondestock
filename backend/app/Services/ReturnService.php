@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SaleReturn;
+use App\Models\SaleItem;
 use App\Models\SaleReturnItem;
 use App\Models\Store;
 use App\Models\User;
@@ -53,7 +54,17 @@ class ReturnService
         if ($sale->status === 'refunded') {
             throw new BusinessException('Vente déjà entièrement remboursée');
         }
-        $sold = $sale->items()->get()->keyBy('product_id');
+        // Un produit peut figurer à l'unité et au carton : rendu en unités, au prix moyen payé par unité
+        $sold = $sale->items()->get()->groupBy('product_id')->map(function ($rows) {
+            $q = (int) $rows->sum('quantity');
+            $first = $rows->first();
+
+            return new SaleItem([
+                'product_id' => $first->product_id, 'product_name' => $first->product_name, 'quantity' => $q,
+                'unit_price' => $q > 0 ? round((float) $rows->sum('line_total') / $q, 2) : 0.0,
+                'purchase_price' => $first->purchase_price, 'vat_rate' => $first->vat_rate,
+            ]);
+        });
         $previous = SaleReturn::where('sale_id', $sale->id)->get();
         $prevQty = SaleReturnItem::whereIn('sale_return_id', $previous->pluck('id'))
             ->groupBy('product_id')->select('product_id', DB::raw('SUM(quantity) as qty'))->pluck('qty', 'product_id');
@@ -99,7 +110,10 @@ class ReturnService
             ['lines' => $lines, 'sold' => $sold, 'previous' => $previous, 'prevQty' => $prevQty, 'prevGross' => $prevGross] = self::lines($sale, $items);
 
             $gross = array_sum(array_map(fn ($l) => (float) $l['line']->unit_price * $l['quantity'], $lines));
-            $g = $prevGross + $gross;
+            $returned = (int) ($prevQty->sum() + array_sum(array_column($lines, 'quantity')));
+            $final = $returned >= (int) $sold->sum('quantity');
+            // Ticket rendu en entier : exactement ce qui a été payé, malgré l'arrondi des prix moyens (cartons)
+            $g = $final ? (float) $sale->subtotal : $prevGross + $gross;
             $cum = fn (float $value) => $sale->subtotal > 0 ? round($value * $g / $sale->subtotal) : 0.0;
             $refund = $cum($sale->total) - (float) $previous->sum('refund_amount');
             $creditTarget = (int) ($cum($sale->points_used) - $previous->sum('points_credited'));
@@ -142,8 +156,7 @@ class ReturnService
                 }
             }
 
-            $returned = (int) ($prevQty->sum() + array_sum(array_column($lines, 'quantity')));
-            if ($returned >= (int) $sold->sum('quantity')) {
+            if ($final) {
                 $sale->update(['status' => 'refunded']);
             }
 
