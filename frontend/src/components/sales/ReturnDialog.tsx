@@ -56,8 +56,16 @@ export function ReturnDialog({
         reason_note: reason === 'other' ? note : null,
       }),
     {
-      tables: ['sale_returns'],
-      onSuccess: (ret) => {
+      tables: ['sale_returns', 'return_requests', 'sales'],
+      onSuccess: (res) => {
+        if ('request' in res) {
+          toast.success(`Demande de retour envoyée au responsable : ${res.request.sale_reference}`, {
+            description: 'Rien n’est remboursé ni remis en stock avant sa validation.',
+          })
+          close(false)
+          return
+        }
+        const ret = res
         toast.success(`Retour ${ret.reference} enregistré : ${formatMoney(ret.refund_amount)} rendus en espèces`, {
           description: ret.report_sent ? 'Le rapport de caisse du jour est déjà envoyé : ce retour y sera signalé.' : undefined,
         })

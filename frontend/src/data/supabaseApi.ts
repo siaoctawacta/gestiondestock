@@ -23,6 +23,7 @@ const CUSTOMERS_LARAVEL_ONLY = 'Le fichier clients n’est disponible qu’avec 
 const CORRECTIONS_LARAVEL_ONLY = 'Non disponible en mode Supabase.'
 const RELANCE_LARAVEL_ONLY = 'La relance des clients n’est disponible qu’avec l’API Laravel.'
 const SETTINGS_LARAVEL_ONLY = 'Les paramètres de la caisse ne sont modifiables qu’avec l’API Laravel.'
+const REVIEW_LARAVEL_ONLY = 'La validation des ventes et des retours n’est disponible qu’avec l’API Laravel.'
 const UNSUPPORTED_RIGHTS = 'Le réglage des droits n’est disponible qu’avec l’API Laravel.'
 
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -272,6 +273,30 @@ export const supabaseApi: DataApi = {
   },
   async deleteProduct(): Promise<'deleted' | 'archived'> {
     throw new Error(CORRECTIONS_LARAVEL_ONLY)
+  },
+  async validateSales(): Promise<never> {
+    throw new Error(REVIEW_LARAVEL_ONLY)
+  },
+  async flagSale(): Promise<never> {
+    throw new Error(REVIEW_LARAVEL_ONLY)
+  },
+  async salesReviewCount() {
+    return { pending: 0 }
+  },
+  async lookupSale(): Promise<never> {
+    throw new Error(REVIEW_LARAVEL_ONLY)
+  },
+  async listReturnRequests() {
+    return []
+  },
+  async approveReturnRequest(): Promise<never> {
+    throw new Error(REVIEW_LARAVEL_ONLY)
+  },
+  async rejectReturnRequest(): Promise<never> {
+    throw new Error(REVIEW_LARAVEL_ONLY)
+  },
+  async cancelReturnRequest(): Promise<never> {
+    throw new Error(REVIEW_LARAVEL_ONLY)
   },
   async createReturn(): Promise<SaleReturn> {
     throw new Error('Les retours ne sont disponibles qu’avec l’API Laravel.')

@@ -13,6 +13,7 @@ import type {
   Profile,
   Sale,
   SaleReturn,
+  ReturnRequest,
   SalesSettings,
   StockMovement,
   Store,
@@ -47,6 +48,8 @@ export interface DemoDb {
   customer_points: DemoPointsRow[]
   /** Retours de produits (le client est joint à la lecture). */
   sale_returns: DemoReturn[]
+  /** Demandes de retour du Chargé(e) de vente, en attente de validation ou décidées. */
+  return_requests: ReturnRequest[]
   /** Appels de relance (le nom de l'appelant est joint à la lecture). */
   customer_contacts: DemoContact[]
   /** Corrections d'erreurs de saisie (entrées, transferts) : avant / après et raison. */
@@ -118,7 +121,7 @@ export interface DemoPointsRow {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 16
+export const DB_VERSION = 17
 
 function rng(seed: number) {
   return () => {
@@ -780,6 +783,24 @@ export function buildSeed(): DemoDb {
   ]
 
   /* ---------- Magasin central (ajouté en dernier : ne change pas l'historique des boutiques) ---------- */
+  /* ---------- Chargé(e) de vente : les 3 dernières ventes d'Agbalépédo sont à valider, une demande de retour attend ---------- */
+  const cashierAgb = users.find((x) => x.id === cashierOf[S[0]])!
+  const toReview = sales.filter((x) => x.store_id === S[0] && x.cashier_id === cashierAgb.id && x.status === 'completed'
+    && !sale_returns.some((rt) => rt.sale_id === x.id)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3)
+  toReview.forEach((x) => (x.review_status = 'pending'))
+  const return_requests: ReturnRequest[] = []
+  const asked = toReview[toReview.length - 1]
+  if (asked) {
+    const line = asked.items[0]
+    return_requests.push({
+      id: id('4e9e', 1), sale_id: asked.id, sale_reference: asked.reference, store_id: S[0], requested_by: cashierAgb.id,
+      requester_name: `${cashierAgb.first_name} ${cashierAgb.last_name}`,
+      items: [{ product_id: line.product_id!, product_name: line.product_name, quantity: 1, restock: true }],
+      reason: 'defective', reason_note: null, status: 'pending', decided_by: null, decider_name: null, decided_at: null,
+      decision_note: null, sale_return_id: null, created_at: new Date(Date.parse(asked.created_at) + 20 * 60 * 1000).toISOString(),
+    })
+  }
+
   const wh = warehouseSeed(products, stockManager.id)
   stores.push(wh.store)
   inventory.push(...wh.inventory)
@@ -808,6 +829,7 @@ export function buildSeed(): DemoDb {
     customers,
     customer_points,
     sale_returns,
+    return_requests,
     stock_corrections: [],
     customer_contacts,
     distributors: dist.distributors,

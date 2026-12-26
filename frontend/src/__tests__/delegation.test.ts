@@ -80,7 +80,7 @@ describe('gestion des comptes déléguée (démo)', { timeout: 20000 }, () => {
   })
 
   it('Gestionnaire Stock délégué : tout le réseau, liste comprise', async () => {
-    await demoApi.saveUserPermissions(stock.id, { 'users.manage': true, pos: true, 'sales.view': true })
+    await demoApi.saveUserPermissions(stock.id, { 'users.manage': true, pos: true, 'sales.view': true, 'returns.request': true })
     await login('stock@mmcg.tg')
     expect((await demoApi.listUsers()).length).toBeGreaterThan(1)
     const out = await demoApi.saveUser({ ...stock, first_name: 'Réseau' })

@@ -21,7 +21,7 @@ import type {
   Transfer,
   PermissionMatrix,
   PaymentProviderInfo,
-  SalesSettings, Distributor, DistributorDetail, DistributorOperation } from '@/types'
+  SalesSettings, Distributor, DistributorDetail, DistributorOperation, ReturnRequest } from '@/types'
 import { withCustomerDefaults } from '@/lib/salesSettings'
 
 /** PHP renvoie [] pour un objet vide : les exceptions par boutique restent un objet. */
@@ -233,7 +233,15 @@ export const laravelApi: DataApi = {
   /* ---------------- Ventes ---------------- */
   listSales: (filter = {}) => request<Sale[]>('GET', `/sales${qs({ ...filter })}`),
   createSale: (input) => request<Sale>('POST', '/sales', input),
-  createReturn: (saleId, input) => request<SaleReturn>('POST', `/sales/${saleId}/returns`, input),
+  validateSales: (ids) => request<{ validated: number; skipped: number }>('POST', '/sales/validate', { ids }),
+  flagSale: (id, note) => request<Sale>('POST', `/sales/${id}/flag`, { note }),
+  salesReviewCount: () => request<{ pending: number }>('GET', '/sales/review-count'),
+  lookupSale: (reference) => request<Sale>('GET', `/sales/lookup${qs({ reference })}`),
+  createReturn: (saleId, input) => request<SaleReturn | { request: ReturnRequest }>('POST', `/sales/${saleId}/returns`, input),
+  listReturnRequests: (status) => request<ReturnRequest[]>('GET', `/return-requests${qs({ status })}`),
+  approveReturnRequest: (id) => request<SaleReturn>('POST', `/return-requests/${id}/approve`),
+  rejectReturnRequest: (id, note) => request<ReturnRequest>('POST', `/return-requests/${id}/reject`, { note }),
+  cancelReturnRequest: (id) => request<ReturnRequest>('POST', `/return-requests/${id}/cancel`),
   listReturns: (filter = {}) => request<SaleReturn[]>('GET', `/returns${qs({ ...filter })}`),
 
   listCustomers: (filter = {}) =>

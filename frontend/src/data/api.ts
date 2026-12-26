@@ -8,6 +8,8 @@ import type {
   CreateReturnInput,
   ReturnsFilter,
   SaleReturn,
+  ReturnRequest,
+  ReturnRequestStatus,
   AdjustmentInput,
   AppNotification,
   AuditLog,
@@ -151,10 +153,25 @@ export interface DataApi {
   // Ventes
   listSales(filter?: SalesFilter): Promise<Sale[]>
   createSale(input: CreateSaleInput): Promise<Sale>
+  /** Valide les ventes à valider du périmètre (« Ventes : valider et signaler ») ; les autres sont ignorées. */
+  validateSales(ids: string[]): Promise<{ validated: number; skipped: number }>
+  /** Signale une vente à valider, avec le problème constaté. */
+  flagSale(id: string, note: string): Promise<Sale>
+  /** Nombre de ventes à valider du périmètre (0 sans le droit). */
+  salesReviewCount(): Promise<{ pending: number }>
+  /** Ticket de la boutique par sa référence, même vendu par un(e) collègue (« Retours : préparer une demande »). */
+  lookupSale(reference: string): Promise<Sale>
 
   // Retours
   /** Retour de produits sur un ticket, remboursé en espèces (« Faire un retour »). */
-  createReturn(saleId: string, input: CreateReturnInput): Promise<SaleReturn>
+  createReturn(saleId: string, input: CreateReturnInput): Promise<SaleReturn | { request: ReturnRequest }>
+  /** Demandes de retour : toutes pour qui valide, les siennes pour le Chargé(e) de vente. */
+  listReturnRequests(status?: ReturnRequestStatus): Promise<ReturnRequest[]>
+  /** Valide la demande : le retour est appliqué et remboursé ce jour-là. */
+  approveReturnRequest(id: string): Promise<SaleReturn>
+  rejectReturnRequest(id: string, note: string): Promise<ReturnRequest>
+  /** Le demandeur retire sa demande en attente. */
+  cancelReturnRequest(id: string): Promise<ReturnRequest>
   /** Retours du périmètre, filtrés par date de retour, boutique ou ticket. */
   listReturns(filter?: ReturnsFilter): Promise<SaleReturn[]>
 

@@ -534,6 +534,31 @@ export interface CreateReturnInput {
   reason_note?: string | null
 }
 
+export type ReturnRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+
+/** Demande de retour du Chargé(e) de vente : rien ne bouge avant la validation du Responsable Boutique. */
+export interface ReturnRequest {
+  id: string
+  sale_id: string
+  sale_reference: string | null
+  store_id: string
+  requested_by: string | null
+  requester_name: string | null
+  items: { product_id: string; product_name: string | null; quantity: number; restock: boolean }[]
+  reason: ReturnReason
+  reason_note: string | null
+  status: ReturnRequestStatus
+  decided_by: string | null
+  decider_name: string | null
+  decided_at: string | null
+  decision_note: string | null
+  sale_return_id: string | null
+  created_at: string
+}
+
+/** Validation après coup d'une vente du personnel de vente : null = pas besoin de validation. */
+export type SaleReviewStatus = 'pending' | 'validated' | 'flagged'
+
 export interface ReturnsFilter {
   from?: string
   to?: string
@@ -564,6 +589,12 @@ export interface Sale {
   /** Total rendu en espèces par les retours de ce ticket. */
   returned_amount?: number
   returns?: SaleReturnSummary[]
+  review_status?: SaleReviewStatus | null
+  reviewed_by?: string | null
+  reviewed_at?: string | null
+  review_note?: string | null
+  /** Une demande de retour attend la validation du responsable. */
+  return_request_pending?: boolean
 }
 
 export type ReportStatus = 'draft' | 'submitted' | 'validated' | 'rejected'
@@ -607,6 +638,10 @@ export type NotificationType =
   | 'report_status'
   | 'stock_in'
   | 'daily_summary'
+  | 'sale_pending'
+  | 'sale_flagged'
+  | 'return_request'
+  | 'return_decided'
 
 export interface AppNotification {
   id: string
@@ -699,4 +734,5 @@ export interface SalesFilter {
   to?: string
   store_id?: string
   cashier_id?: string
+  review?: SaleReviewStatus
 }
