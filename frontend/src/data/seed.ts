@@ -121,7 +121,7 @@ export interface DemoPointsRow {
 }
 
 export const DEMO_PASSWORD = 'demo1234'
-export const DB_VERSION = 17
+export const DB_VERSION = 18
 
 function rng(seed: number) {
   return () => {
@@ -161,6 +161,56 @@ export function warehouseSeed(products: Product[], userId: string) {
     reason: 'Stock initial', lot_number: `LOT-MAG-${String(i + 1).padStart(3, '0')}`, expiry_date: null, reference: 'BR-MAG-INIT', created_at: at,
   }))
   return { store, inventory, movements }
+}
+
+/**
+ * Alimentation générale de la démo : « Boissons » et « Biscuits & confiseries », vendus à l'unité ou au carton
+ * (Coca-Cola et Sprite : carton de 24 ; Biscuits Bingo : carton de 30). Stock initial en unités dans chaque lieu.
+ * Ajoutés après l'historique : les ventes passées de la démo ne changent pas.
+ */
+export function grocerySeed(stores: Store[], userId: string) {
+  const created = new Date()
+  created.setDate(created.getDate() - 30)
+  created.setHours(8, 0, 0, 0)
+  const at = created.toISOString()
+  const expiry = (months: number) => {
+    const d = new Date()
+    d.setMonth(d.getMonth() + months)
+    return d.toISOString().slice(0, 10)
+  }
+  const categories: Category[] = [
+    { id: id('ca7e', 8), name: 'Boissons', code: 'BOI', parent_id: null, family: 'grocery' },
+    { id: id('ca7e', 9), name: 'Biscuits & confiseries', code: 'BIS', parent_id: null, family: 'grocery' },
+  ]
+  // [nom, marque, catégorie, conditionnement, prix achat HT, prix unitaire TTC, unités par carton, prix du carton, péremption (mois)]
+  const defs: [string, string, number, string, number, number, number, number, number][] = [
+    ['Coca-Cola 33 cl', 'Coca-Cola', 0, 'Canette 33 cl', 210, 350, 24, 7800, 9],
+    ['Sprite 33 cl', 'Coca-Cola', 0, 'Canette 33 cl', 210, 350, 24, 7800, 9],
+    ['Biscuits Bingo', 'Bingo', 1, 'Paquet 60 g', 70, 100, 30, 2700, 6],
+  ]
+  const products: Product[] = defs.map(([name, brand, ci, pack, pa, pv, size, packPrice], i) => ({
+    id: id('9d0c', 101 + i), sku: `COSM-${categories[ci].code}-${String(101 + i).padStart(4, '0')}`,
+    barcode: ean13(`61900777${String(i + 1).padStart(4, '0')}`), name, brand, description: `${name} — ${brand}.`, packaging: pack,
+    category_id: categories[ci].id, supplier_id: null, purchase_price: pa, selling_price: pv, vat_rate: 18, min_stock_level: 24,
+    image_url: null, is_active: true, created_at: at, pack_size: size, pack_price: packPrice,
+    pack_barcode: ean13(`61900778${String(i + 1).padStart(4, '0')}`),
+  }))
+  const inventory: InventoryItem[] = []
+  const movements: StockMovement[] = []
+  let n = 0
+  stores.forEach((s) =>
+    products.forEach((p, i) => {
+      n++
+      // En unités : quelques cartons entamés en boutique, des cartons pleins au magasin central
+      const quantity = s.kind === 'warehouse' ? p.pack_size! * 10 : p.pack_size! * 3 + 2 + i
+      inventory.push({ id: id('1e80', n), store_id: s.id, product_id: p.id, quantity, min_stock_level: null, updated_at: at })
+      movements.push({
+        id: id('70e5', n), product_id: p.id, store_id: s.id, user_id: userId, type: 'entry', quantity, reason: 'Stock initial',
+        lot_number: null, expiry_date: expiry(defs[i][8]), reference: 'BR-ALIM-INIT', created_at: at,
+      })
+    }),
+  )
+  return { categories, products, inventory, movements }
 }
 
 /**
@@ -807,6 +857,11 @@ export function buildSeed(): DemoDb {
   movements.push(...wh.movements)
   const dist = distributorSeed(products, wh, stockManager.id)
   movements.push(...dist.movements)
+  const grocery = grocerySeed(stores, stockManager.id)
+  categories.push(...grocery.categories)
+  products.push(...grocery.products)
+  inventory.push(...grocery.inventory)
+  movements.push(...grocery.movements)
   movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
 
   return {

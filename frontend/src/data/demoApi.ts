@@ -1,7 +1,7 @@
 import type { DataApi } from './api'
 import { DEFAULT_RELANCE_MESSAGE, RELANCE_MAX, RELANCE_MIN } from '@/lib/relanceMessage'
-import { buildSeed, DB_VERSION, warehouseSeed, type DemoDistributor, type DemoDistributorOperation, type DemoDistributorStock, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
-import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku } from './logic'
+import { buildSeed, DB_VERSION, grocerySeed, warehouseSeed, type DemoDistributor, type DemoDistributorOperation, type DemoDistributorStock, type DemoContact, type DemoCustomer, type DemoCorrection, type DemoDb, type DemoReturn } from './seed'
+import { computeReturn, computeSaleTotals, computeVariance, discountPercent, generateSku, mergeSaleItems } from './logic'
 import {
   ALWAYS,
   can,
@@ -31,6 +31,7 @@ import type {
   TopCustomer,
   DailyReport,
   Product,
+  ProductFamily,
   Profile,
   Role,
   Sale,
@@ -85,7 +86,7 @@ function load(): DemoDb {
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
       // Versions précédentes : mêmes données ; on ajoute ce qui manque sans rien perdre.
-      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14 || parsed.version === 15 || parsed.version === 16) {
+      if (parsed.version === 8 || parsed.version === 9 || parsed.version === 10 || parsed.version === 11 || parsed.version === 12 || parsed.version === 13 || parsed.version === 14 || parsed.version === 15 || parsed.version === 16 || parsed.version === 17) {
         const from = parsed.version
         // 8 → 9 : paramètres de la caisse
         if (from === 8) parsed.sales_settings = structuredClone(DEFAULT_SALES_SETTINGS)
@@ -132,6 +133,21 @@ function load(): DemoDb {
         parsed.distributor_operations = parsed.distributor_operations ?? []
         // 17 : ventes à valider et demandes de retour (les ventes déjà faites n'ont pas à être validées)
         parsed.return_requests = parsed.return_requests ?? []
+        // 18 : alimentation générale (famille des catégories, cartons) ; produits de démonstration ajoutés s'ils manquent
+        parsed.categories.forEach((c) => (c.family = c.family ?? 'cosmetic'))
+        if (!parsed.categories.some((c) => c.family === 'grocery')) {
+          const g = grocerySeed(parsed.stores, (parsed.users.find((u) => u.role === 'stock_manager') ?? parsed.users[0]).id)
+          const codes = new Set(parsed.categories.map((c) => c.code))
+          const sku = new Set(parsed.products.map((p) => p.sku))
+          const codesBar = new Set(parsed.products.flatMap((p) => [p.barcode, p.pack_barcode]).filter(Boolean))
+          if (!g.categories.some((c) => codes.has(c.code)) && !g.products.some((p) => sku.has(p.sku) || codesBar.has(p.barcode) || codesBar.has(p.pack_barcode))) {
+            parsed.categories.push(...g.categories)
+            parsed.products.push(...g.products)
+            parsed.inventory.push(...g.inventory)
+            parsed.movements.push(...g.movements)
+            parsed.movements.sort((a, b) => b.created_at.localeCompare(a.created_at))
+          }
+        }
         parsed.version = DB_VERSION
         cache = parsed
         persist()
@@ -601,6 +617,19 @@ function returnNote(reason: ReturnReason, reasonNote?: string | null) {
   return note
 }
 
+/** Famille d'un produit : celle de sa catégorie, cosmétique par défaut. */
+function familyOf(db: DemoDb, p: Product): ProductFamily {
+  return db.categories.find((c) => c.id === p.category_id)?.family ?? 'cosmetic'
+}
+
+/** Cosmétique : numéro de lot obligatoire. Alimentation générale : péremption obligatoire, lot facultatif. */
+function lotRule(db: DemoDb, productId: string, lot: string | null | undefined, expiry: string | null | undefined) {
+  const p = db.products.find((x) => x.id === productId)
+  if (p && familyOf(db, p) === 'grocery') {
+    if (!expiry) throw new Error('Date de péremption obligatoire pour l’alimentation générale.')
+  } else if (!(lot ?? '').trim()) throw new Error('Le numéro de lot est obligatoire.')
+}
+
 /** Lignes rendues, contrôlées contre ce qui a été vendu et déjà rendu sur le ticket. */
 function returnLines(sale: Sale, items: CreateReturnInput['items']) {
   const db = load()
@@ -613,7 +642,7 @@ function returnLines(sale: Sale, items: CreateReturnInput['items']) {
   for (const it of items) {
     const q = Math.floor(it.quantity || 0)
     if (q <= 0) continue
-    const line = sale.items.find((i) => i.product_id === it.product_id)
+    const line = mergeSaleItems(sale.items).find((i) => i.product_id === it.product_id)
     if (!line) throw new Error('Produit absent de ce ticket')
     asked.set(line.product_id!, (asked.get(line.product_id!) ?? 0) + q)
     const rest = line.quantity - prevQty(line.product_id!)
@@ -629,7 +658,10 @@ function applyReturn(user: Profile, sale: Sale, items: CreateReturnInput['items'
   requester: { first_name: string; last_name: string } | null): DemoReturn {
   const db = load()
   const { lines, previous, prevGross } = returnLines(sale, items)
-    const calc = computeReturn(sale, prevGross, lines.map((l) => ({ product_id: l.line.product_id!, quantity: l.quantity })))
+    const sold = sale.items.reduce((a, i) => a + i.quantity, 0)
+    const before = previous.flatMap((r) => r.items).reduce((a, i) => a + i.quantity, 0)
+    const final = before + lines.reduce((a, l) => a + l.quantity, 0) >= sold
+    const calc = computeReturn(sale, prevGross, lines.map((l) => ({ product_id: l.line.product_id!, quantity: l.quantity })), final)
     const snapshot = structuredClone(db)
     const store = db.stores.find((s) => s.id === sale.store_id)!
     const reference = nextRef('RT', db.sale_returns.map((r) => r.reference)).replace('RT-', `RT-${store.code.slice(4)}-`)
@@ -1305,7 +1337,7 @@ export const demoApi: DataApi = {
       commit('categories')
       return clone(c)
     }
-    const c = { id: uid(), name: '', code: '', parent_id: null, ...input }
+    const c = { id: uid(), name: '', code: '', parent_id: null, family: 'cosmetic' as ProductFamily, ...input }
     c.code = c.code.toUpperCase().slice(0, 3)
     db.categories.push(c)
     commit('categories')
@@ -1346,7 +1378,7 @@ export const demoApi: DataApi = {
   /* ---------------- Produits ---------------- */
   async listProducts() {
     const db = load()
-    return delay(clone(db.products.map((p) => ({ ...p, deletable: !hasHistory(db, p.id) }))))
+    return delay(clone(db.products.map((p) => ({ ...p, family: familyOf(db, p), deletable: !hasHistory(db, p.id) }))))
   },
   async deleteProduct(id) {
     guard(me(), 'products.delete')
@@ -1397,8 +1429,22 @@ export const demoApi: DataApi = {
     guard(user, 'products.edit')
     const db = load()
     if ((input.purchase_price ?? 0) < 0) throw new Error('Prix d’achat invalide.')
-    if (input.barcode && db.products.some((p) => p.barcode === input.barcode && p.id !== input.id))
-      throw new Error('Ce code-barres est déjà attribué.')
+    const current = input.id ? db.products.find((x) => x.id === input.id) : undefined
+    const taken = (code: string) => db.products.some((p) => p.id !== input.id && (p.barcode === code || p.pack_barcode === code))
+    if (input.barcode && taken(input.barcode)) throw new Error('Ce code-barres est déjà attribué.')
+    // Vente au carton : au moins 2 unités et un prix ; sans carton, prix et code-barres du carton effacés
+    const packSize = 'pack_size' in input ? input.pack_size ?? null : current?.pack_size ?? null
+    if (packSize === null) Object.assign(input, { pack_size: null, pack_price: null, pack_barcode: null })
+    else {
+      if (packSize < 2 || packSize > 1000 || !Number.isInteger(packSize)) throw new Error('Un carton contient au moins 2 unités.')
+      const packPrice = 'pack_price' in input ? input.pack_price : current?.pack_price
+      if (!packPrice || packPrice <= 0) throw new Error('Prix du carton obligatoire.')
+      const packCode = input.pack_barcode || null
+      if (packCode) {
+        if (taken(packCode)) throw new Error('Ce code-barres est déjà attribué.')
+        if (packCode === ('barcode' in input ? input.barcode : current?.barcode)) throw new Error('Le code-barres du carton doit différer de celui de l’unité.')
+      }
+    }
     if (input.id) {
       const p = db.products.find((x) => x.id === input.id)!
       const changes: string[] = []
@@ -1406,10 +1452,11 @@ export const demoApi: DataApi = {
         changes.push(`Prix de vente : ${p.selling_price} → ${input.selling_price}`)
       if (input.purchase_price !== undefined && input.purchase_price !== p.purchase_price)
         changes.push(`Prix d’achat : ${p.purchase_price} → ${input.purchase_price}`)
-      Object.assign(p, input)
+      const { family: _f, deletable: _d, ...rest } = input
+      Object.assign(p, rest)
       audit('UPDATE', 'products', p.id, changes.join(' · ') || `Modification de ${p.name}`)
       commit('products', 'audit_logs')
-      return clone(p)
+      return clone({ ...p, family: familyOf(db, p) })
     }
     const cat = db.categories.find((c) => c.id === input.category_id)
     const p: Product = {
@@ -1424,7 +1471,7 @@ export const demoApi: DataApi = {
     )
     audit('INSERT', 'products', p.id, `Création de ${p.name} (${p.sku})`)
     commit('products', 'inventory', 'audit_logs')
-    return clone(p)
+    return clone({ ...p, family: familyOf(db, p) })
   },
   async uploadProductImage(file) {
     if (file.size > 1_500_000) throw new Error('Image trop lourde pour le mode démo (1,5 Mo max).')
@@ -1672,15 +1719,15 @@ export const demoApi: DataApi = {
     guard(user, 'inventory.move')
     requireStore(user, input.store_id)
     if (input.quantity <= 0) throw new Error('La quantité doit être positive.')
-    if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
     const db = load()
+    lotRule(db, input.product_id, input.lot_number, input.expiry_date)
     if (!db.stores.some((s) => s.kind === 'warehouse' && s.is_active && !s.deleted_at))
       throw new Error("Créez d'abord le magasin central (Administration → Boutiques).")
     const target = db.stores.find((s) => s.id === input.store_id && s.is_active && !s.deleted_at)
     if (!isWarehouse(target)) throw new Error('Les livraisons se réceptionnent au magasin central.')
     applyMovement({
       product_id: input.product_id, store_id: input.store_id, user_id: user.id, type: 'entry', quantity: input.quantity,
-      reason: 'Réception marchandise', lot_number: input.lot_number, expiry_date: input.expiry_date, reference: input.reference,
+      reason: 'Réception marchandise', lot_number: input.lot_number.trim() || null, expiry_date: input.expiry_date, reference: input.reference,
     })
     commit('inventory', 'movements', 'notifications')
   },
@@ -1779,7 +1826,7 @@ export const demoApi: DataApi = {
     guard(user, 'stock.correct')
     const reason = checkReason(input.reason)
     if (!Number.isInteger(input.quantity) || input.quantity < 0) throw new Error('Quantité invalide.')
-    if (!input.lot_number.trim()) throw new Error('Le numéro de lot est obligatoire.')
+    lotRule(load(), input.product_id, input.lot_number, input.expiry_date)
     const out = atomically((db) => {
       const m = db.movements.find((x) => x.id === id)
       if (!m) throw new Error('Mouvement introuvable.')
@@ -1964,7 +2011,8 @@ export const demoApi: DataApi = {
       review_status: can(user, 'sales.validate') ? null : 'pending',
     }
     try {
-      t.items.forEach((it) =>
+      // Un mouvement par produit, en unités (unités + cartons cumulés)
+      mergeSaleItems(t.items).forEach((it) =>
         applyMovement({ product_id: it.product_id!, store_id: input.store_id, user_id: user.id, type: 'sale', quantity: -it.quantity, reason: null, lot_number: null, expiry_date: null, reference: sale.reference }),
       )
       if (client) {

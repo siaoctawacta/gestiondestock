@@ -54,7 +54,13 @@ export interface Category {
   name: string
   code: string
   parent_id: string | null
+  /** Rayon : cosmétique ou alimentation générale (péremption obligatoire, vente au carton possible). */
+  family?: ProductFamily
 }
+
+export type ProductFamily = 'cosmetic' | 'grocery'
+
+export const FAMILY_LABEL: Record<ProductFamily, string> = { cosmetic: 'Cosmétique', grocery: 'Alimentation générale' }
 
 export interface Supplier {
   id: string
@@ -82,6 +88,12 @@ export interface Product {
   image_url: string | null
   is_active: boolean
   created_at: string
+  /** Famille de la catégorie (calculée par le serveur ; cosmétique par défaut). */
+  family?: ProductFamily
+  /** Unités par carton ; null = ne se vend pas au carton. Le stock reste compté en unités. */
+  pack_size?: number | null
+  pack_price?: number | null
+  pack_barcode?: string | null
   /** Aucun mouvement, vente, transfert, retour ni stock : peut être supprimé (créé par erreur). */
   deletable?: boolean
 }
@@ -472,6 +484,10 @@ export interface SaleItem {
   purchase_price: number
   vat_rate: number
   line_total: number
+  /** Unités par carton pour une ligne vendue au carton (1 à l'unité). */
+  pack_size?: number
+  /** Nombre de cartons ; null pour une ligne à l'unité. `quantity` reste en unités. */
+  packs?: number | null
   /** Quantité déjà rendue (retours). */
   returned_quantity?: number
 }
@@ -668,9 +684,13 @@ export interface AuditLog {
 
 /* ---------- Inputs ---------- */
 
+export type SaleUnit = 'unit' | 'pack'
+
 export interface CartLine {
   product_id: string
+  /** En cartons si unit = 'pack', sinon en unités. */
   quantity: number
+  unit?: SaleUnit
 }
 
 export interface CreateSaleInput {
@@ -687,7 +707,9 @@ export interface StockEntryInput {
   store_id: string
   product_id: string
   quantity: number
+  /** Obligatoire en cosmétique ; facultatif en alimentation générale. */
   lot_number: string
+  /** Obligatoire en alimentation générale. */
   expiry_date: string | null
   reference: string | null
 }

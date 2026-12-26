@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Select, Textarea } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { api } from '@/data'
-import { computeReturn } from '@/data/logic'
+import { computeReturn, mergeSaleItems } from '@/data/logic'
 import { useAction, useLookups } from '@/hooks/queries'
 import { generateReturnReceiptPdf } from '@/lib/receipt'
 import { formatMoney } from '@/lib/utils'
@@ -39,15 +39,18 @@ export function ReturnDialog({
   const [done, setDone] = useState<SaleReturn | null>(null)
 
   // Lignes dont le produit existe encore (un produit supprimé définitivement ne se retourne plus)
-  const items = sale.items.filter((i): i is Sale['items'][number] & { product_id: string } => i.product_id !== null)
+  // Un produit vendu à l'unité et au carton : une seule ligne, en unités, au prix moyen payé
+  const merged = mergeSaleItems(sale.items)
+  const items = merged.filter((i): i is Sale['items'][number] & { product_id: string } => i.product_id !== null)
   const gone = sale.items.filter((i) => i.product_id === null)
   const rest = (i: Sale['items'][number]) => i.quantity - (i.returned_quantity ?? 0)
   const line = (id: string): Line => lines[id] ?? { quantity: 0, restock: true }
   const set = (id: string, patch: Partial<Line>) => setLines((l) => ({ ...l, [id]: { ...line(id), ...patch } }))
 
   const chosen = items.filter((i) => line(i.product_id).quantity > 0).map((i) => ({ product_id: i.product_id, quantity: line(i.product_id).quantity }))
-  const previousGross = sale.items.reduce((a, i) => a + i.unit_price * (i.returned_quantity ?? 0), 0)
-  const calc = useMemo(() => computeReturn(sale, previousGross, chosen), [sale, previousGross, JSON.stringify(chosen)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const previousGross = merged.reduce((a, i) => a + i.unit_price * (i.returned_quantity ?? 0), 0)
+  const final = merged.reduce((a, i) => a + rest(i), 0) === chosen.reduce((a, c) => a + c.quantity, 0)
+  const calc = useMemo(() => computeReturn(sale, previousGross, chosen, final), [sale, previousGross, final, JSON.stringify(chosen)]) // eslint-disable-line react-hooks/exhaustive-deps
   const balance = (sale.customer?.points ?? 0) + calc.credited
   const debit = Math.min(calc.debitTarget, balance)
   const noteOk = reason !== 'other' || note.replace(/\s+/g, ' ').trim().length >= 3
