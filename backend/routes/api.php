@@ -120,6 +120,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/customers/{id}/allow-contact', [CustomerController::class, 'allowContact']);
     Route::post('/customers/{id}/contacts', [CustomerController::class, 'addContact']);
     Route::get('/sales', [SaleController::class, 'index']);
+    Route::get('/sales/review-count', [SaleController::class, 'reviewCount']);
+    Route::post('/sales/validate', [SaleController::class, 'validateMany']);
+    Route::post('/sales/{id}/flag', [SaleController::class, 'flag']);
     Route::post('/sales', [SaleController::class, 'store']);
     Route::post('/sales/{id}/returns', [ReturnController::class, 'store']);
     Route::get('/returns', [ReturnController::class, 'index']);
