@@ -13,7 +13,7 @@
   <h1>Bien utiliser MM Cosmétiques Stock Pro</h1>
   <div class="subtitle">Caisse (cosmétique et alimentation générale), stocks, magasin central, transferts, distributeurs en dépôt-vente, déclarations de fin de journée et tableaux de bord : le guide pas à pas pour chaque rôle.</div>
   <div class="meta">
-    <div><b>Version</b>1.4 — décembre 2026 (application 1.2)</div>
+    <div><b>Version</b>1.5 — décembre 2026 (application 1.2)</div>
     <div><b>Public</b>Toutes les équipes des boutiques</div>
     <div><b>Application</b>stockpro.mmconsultingtg.com</div>
   </div>
@@ -24,7 +24,7 @@
   <ol>
     <li><span class="n">1</span>Présentation et rôles<span class="d">qui fait quoi</span></li>
     <li><span class="n">2</span>Premiers pas<span class="d">connexion, écran principal, notifications</span></li>
-    <li><span class="n">3</span>Encaisser à la caisse<span class="d">Caissier, Responsable ; cosmétique et alimentation générale, vente au carton</span></li>
+    <li><span class="n">3</span>Encaisser à la caisse<span class="d">Chargé(e) de vente, Responsable ; cosmétique et alimentation générale, vente au carton</span></li>
     <li><span class="n">4</span>Historique des ventes, tickets et clients<span class="d">tous les vendeurs ; retours de produits ; fichier clients, meilleurs clients, relance et message WhatsApp / SMS</span></li>
     <li><span class="n">5</span>Produits<span class="d">catalogue et stock sur un écran ; familles, vente au carton</span></li>
     <li><span class="n">6</span>Gérer les stocks<span class="d">livraisons au magasin central, ajustements, seuils, mouvements</span></li>
@@ -59,26 +59,28 @@
 </div>
 
 <h2>Les six rôles</h2>
-<p>Chaque personne a un compte personnel et un <b>rôle</b>, attribué par le Super Admin. Le rôle détermine les menus visibles et les boutiques accessibles : un caissier ne voit que sa boutique.</p>
+<p>Chaque personne a un compte personnel et un <b>rôle</b>, attribué par le Super Admin. Le rôle détermine les menus visibles et les boutiques accessibles : un(e) chargé(e) de vente ne voit que sa boutique.</p>
 <table>
   <thead><tr><th style="width:24%">Rôle</th><th style="width:26%">Périmètre</th><th>Missions principales</th></tr></thead>
   <tbody>
     <tr><td><b>Super Admin</b></td><td>Tout le réseau</td><td>Crée les boutiques et les comptes, attribue les rôles, valide les déclarations, consulte tous les rapports et le journal d'audit.</td></tr>
     <tr><td><b>Admin Boutique</b></td><td>Ses boutiques</td><td>Pilote sa zone : stock, transferts, validation des déclarations, rapports.</td></tr>
-    <tr><td><b>Responsable Boutique</b></td><td>Sa boutique</td><td>Encaisse, gère le stock local, réceptionne les transferts, autorise les remises importantes.</td></tr>
+    <tr><td><b>Responsable Boutique</b></td><td>Sa boutique</td><td>Encaisse, <b>valide les ventes</b> des chargé(e)s de vente et leurs <b>demandes de retour</b>, gère le stock local, réceptionne les transferts, autorise les remises importantes.</td></tr>
     <tr><td><b>Chef de Pôle</b></td><td>Ses boutiques</td><td>Saisit les déclarations de fin de journée, suit les dépenses, consulte les rapports.</td></tr>
-    <tr><td><b>Caissier</b></td><td>Sa caisse</td><td>Encaisse les clients, imprime les tickets, consulte ses propres ventes.</td></tr>
+    <tr><td><b>Chargé(e) de vente</b><br /><span class="small">(anciennement Chargé(e) de vente)</span></td><td>Sa caisse</td><td>Encaisse les clients (cosmétique et alimentation générale), imprime les tickets, consulte ses propres ventes, <b>demande les retours</b>. Ses ventes sont ensuite validées par le responsable.</td></tr>
     <tr><td><b>Gestionnaire Stock</b></td><td>Tout le réseau et le magasin central (stock)</td><td>Réceptionne les livraisons au magasin central, expédie vers les boutiques, confie la marchandise aux distributeurs et enregistre leurs versements, suit les alertes de rupture.</td></tr>
   </tbody>
 </table>
 
 <h2>Qui a accès à quoi</h2>
 <table>
-  <thead><tr><th style="width:30%">Fonction</th><th class="c">Super Admin</th><th class="c">Admin Boutique</th><th class="c">Resp. Boutique</th><th class="c">Chef de Pôle</th><th class="c">Caissier</th><th class="c">Gest. Stock</th></tr></thead>
+  <thead><tr><th style="width:30%">Fonction</th><th class="c">Super Admin</th><th class="c">Admin Boutique</th><th class="c">Resp. Boutique</th><th class="c">Chef de Pôle</th><th class="c">Chargé(e) de vente</th><th class="c">Gest. Stock</th></tr></thead>
   <tbody>
     <tr><td>Caisse</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td></tr>
     <tr><td>Historique des ventes</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓ <span class="small">(les siennes)</span></td><td class="c no">—</td></tr>
-    <tr><td>Faire un retour de produits</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td></tr>
+    <tr><td>Valider ou signaler les ventes des chargé(e)s de vente</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>Demander un retour (rien n'est remboursé avant validation)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>Faire un retour, valider une demande de retour (rembourser)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">— <span class="small">(si accordé)</span></td><td class="c no">—</td></tr>
     <tr><td>Clients : consulter la liste et les fiches</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Clients : ajouter, modifier</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
     <tr><td>Clients : appeler (noter un appel de relance)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
@@ -115,7 +117,7 @@
 <ol class="steps">
   <li>Ouvrez <code>https://stockpro.mmconsultingtg.com</code> dans un navigateur récent (Chrome, Edge, Firefox ou Safari).</li>
   <li>Saisissez votre <b>adresse email</b> et votre <b>mot de passe</b>, puis <b>Se connecter</b>. L'icône en forme d'œil affiche le mot de passe saisi.</li>
-  <li>Un caissier arrive directement sur la caisse ; les autres rôles arrivent sur leur tableau de bord.</li>
+  <li>Un(e) chargé(e) de vente arrive directement sur la caisse ; les autres rôles arrivent sur leur tableau de bord.</li>
 </ol>
 <div class="box tip"><span class="t">Mot de passe oublié</span>
 Cliquez sur <b>Mot de passe oublié ?</b>, saisissez votre email : vous recevez un lien valable une heure pour choisir un nouveau mot de passe (8 caractères minimum). Pensez à regarder dans les courriers indésirables.
@@ -150,6 +152,7 @@ Ne communiquez jamais votre mot de passe et ne travaillez jamais sur la session 
       <li><b>Transfert en transit</b> : une livraison est en route vers votre boutique ;</li>
       <li><b>Nouvelle déclaration</b> et <b>écart de caisse</b> de plus de 2 % (administrateurs) ;</li>
       <li><b>Déclaration validée ou rejetée</b> (Chef de Pôle) ;</li>
+      <li><b>Vente à valider</b> et <b>Demande de retour</b> (Responsable et Admin Boutique de la boutique) ; <b>Vente signalée</b> (Admin Boutique, Super Admin) ; <b>Retour validé</b> ou <b>refusé</b> (le/la chargé(e) de vente qui l'a demandé) ;</li>
       <li><b>Bilan du jour</b>, chaque soir à 21 h (Super Admin, Admin Boutique).</li>
     </ul>
     <p>Les alertes de stock et les arrivages sont envoyés à toute l'équipe de la boutique ; la direction (Super Admin, Admin Boutique) et le Chef de Pôle les reçoivent <b>aussi par email</b>.</p>
@@ -174,10 +177,11 @@ Ne communiquez jamais votre mot de passe et ne travaillez jamais sur la session 
 <!-- ===================================================== 3 -->
 <span class="chapter-no">Chapitre 3</span>
 <h1 class="chapter">Encaisser à la caisse</h1>
-<p class="lead"><span class="pill">Caissier</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admin Boutique</span> Une vente se fait en trois temps : constituer le panier, encaisser, remettre le ticket.</p>
+<p class="lead"><span class="pill">Chargé(e) de vente</span> <span class="pill">Responsable Boutique</span> <span class="pill">Admin Boutique</span> Une vente se fait en trois temps : constituer le panier, encaisser, remettre le ticket.</p>
 
-<h2>Le tableau de bord du caissier</h2>
-<figure><img src="img/04-tableau-bord-caissier.jpg" alt="Tableau de bord caissier" /><figcaption>Figure 3.1 — Tableau de bord du caissier : ventes du jour, nombre de tickets, panier moyen, encaissements par mode de paiement.</figcaption></figure>
+<h2>L'écran de la caisse</h2>
+<p>Le/la chargé(e) de vente arrive directement sur la caisse. Son nom et son rôle s'affichent en haut à droite ; le menu donne aussi l'<b>Historique des ventes</b> (ses propres ventes) et son tableau de bord (ventes du jour, nombre de tickets, panier moyen, encaissements par mode de paiement).</p>
+<figure><img src="img/04-tableau-bord-caissier.jpg" alt="Écran de la caisse" /><figcaption>Figure 3.1 — La caisse à l'ouverture : recherche, onglets Cosmétique / Alimentation générale, catégories, panier vide.</figcaption></figure>
 
 <h2>Constituer le panier</h2>
 <figure><img src="img/05-caisse-panier.jpg" alt="Caisse" /><figcaption>Figure 3.2 — La caisse : produits à gauche, panier à droite.</figcaption></figure>
@@ -212,7 +216,7 @@ Les onglets n'apparaissent que si au moins un produit d'alimentation générale 
   <li>L'application cherche le client pendant la saisie. S'il est connu, son <b>nom</b> et son <b>solde de points</b> s'affichent. Sinon, « Nouveau client » s'affiche, avec le champ <b>Nom du client</b> si le Super Admin l'a prévu. La fiche sera créée avec la vente.</li>
   <li>Demandez au client s'il accepte d'être recontacté par la boutique (offres, nouveautés). <b>Seulement s'il dit oui</b>, cochez <b>Accepte d’être recontacté</b>. Si le client a déjà donné son accord, la mention s'affiche en vert à la place de la case. Si le client a demandé à ne plus être appelé, la case est remplacée par le message « Ce client a demandé à ne plus être appelé » : la caisse ne peut pas redonner son accord.</li>
 </ol>
-<div class="box info"><span class="t">Ce que le caissier voit du client</span>
+<div class="box info"><span class="t">Ce que le/la chargé(e) de vente voit du client</span>
 À la caisse, vous ne voyez que le nom, le solde de points et l'accord du numéro saisi. Un nom tapé à la caisse complète une fiche sans nom ; il ne remplace jamais un nom existant. Une erreur sur une fiche se signale au responsable. Si la recherche ne répond pas (réseau lent), vous pouvez encaisser quand même : le client est retrouvé ou créé à l'enregistrement de la vente.
 </div>
 <h3>Utiliser des points</h3>
@@ -233,7 +237,7 @@ Si les points couvrent tout le montant, le total passe à 0 et le bouton devient
 <h2>Appliquer une remise</h2>
 <p>Sous le panier, choisissez <b>%</b> (pourcentage) ou <b>XOF</b> (montant), puis saisissez la remise. Le total, la TVA incluse et le montant de la remise se recalculent aussitôt.</p>
 <div class="box warn"><span class="t">Remise au-delà du seuil</span>
-Pour un caissier, une remise supérieure au <b>seuil</b> (15 % à l'origine) doit être autorisée par un <b>superviseur</b> (Responsable Boutique, Admin Boutique ou Super Admin). Au moment d'encaisser, une fenêtre demande l'email et le mot de passe du superviseur, saisis par lui-même. La remise et le nom du superviseur sont enregistrés dans le journal d'audit.<br />
+Pour un(e) chargé(e) de vente, une remise supérieure au <b>seuil</b> (15 % à l'origine) doit être autorisée par un <b>superviseur</b> (Responsable Boutique, Admin Boutique ou Super Admin). Au moment d'encaisser, une fenêtre demande l'email et le mot de passe du superviseur, saisis par lui-même. La remise et le nom du superviseur sont enregistrés dans le journal d'audit.<br />
 Si le Super Admin a fixé une <b>remise maximale</b>, la caisse l'affiche en rouge sous le panier quand elle est dépassée et refuse d'encaisser, même avec un superviseur.
 </div>
 
@@ -273,7 +277,7 @@ Une même référence ne peut servir qu'une fois pour un même opérateur, dans 
 </div>
 
 <div class="box exercise"><span class="t">Exercice 1 — Ma première vente (10 min)</span>
-Connecté en caissier : vendez 2 produits différents, dont un en quantité 2, avec paiement en espèces (le client donne un billet supérieur au total). Imprimez le ticket et vérifiez la monnaie rendue. Refaites une vente payée en Mobile Money Wave.
+Connecté en chargé(e) de vente : vendez 2 produits différents, dont un en quantité 2, avec paiement en espèces (le client donne un billet supérieur au total). Imprimez le ticket et vérifiez la monnaie rendue. Refaites une vente payée en Mobile Money Wave.
 </div>
 <div class="box exercise"><span class="t">Exercice 2 — Remise avec superviseur (10 min)</span>
 Mettez un produit au panier et appliquez une remise de 20 %. Cliquez sur Encaisser : la validation superviseur est demandée. Faites saisir ses identifiants par le formateur (rôle Responsable), puis terminez la vente.
@@ -282,19 +286,59 @@ Mettez un produit au panier et appliquez une remise de 20 %. Cliquez sur Encaiss
 <!-- ===================================================== 4 -->
 <span class="chapter-no">Chapitre 4</span>
 <h1 class="chapter">Historique des ventes, tickets et clients</h1>
-<p class="lead"><span class="pill">Caissier</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Retrouver une vente, réimprimer un ticket, enregistrer un retour de produits, exporter le journal des ventes, suivre les clients.</p>
-<figure><img src="img/09-historique-ventes.jpg" alt="Historique des ventes" /><figcaption>Figure 4.1 — Historique des ventes.</figcaption></figure>
+<p class="lead"><span class="pill">Chargé(e) de vente</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> <span class="pill">Admins</span> Retrouver une vente, réimprimer un ticket, valider les ventes, demander ou enregistrer un retour de produits, exporter le journal des ventes, suivre les clients.</p>
+<figure><img src="img/09-historique-ventes.jpg" alt="Historique des ventes" /><figcaption>Figure 4.1 — Historique des ventes d'un(e) chargé(e) de vente : onglets, champ « N° de ticket », badges « À valider » et « Retour demandé ».</figcaption></figure>
 <ul>
   <li>Par défaut, la liste affiche les <b>7 derniers jours</b>. Modifiez les dates en haut du tableau, et filtrez par mode de paiement ou par <b>Avec retour</b> (ventes qui ont au moins un retour).</li>
-  <li>La recherche trouve une vente par <b>numéro de ticket</b> (ex. <code>TK-AGB-002703</code>), par produit, par caissier, par <b>nom du client</b> ou par <b>référence Mobile Money</b>. Les responsables et les administrateurs peuvent aussi chercher par <b>téléphone du client</b>.</li>
+  <li>La recherche trouve une vente par <b>numéro de ticket</b> (ex. <code>TK-AGB-002703</code>), par produit, par chargé(e) de vente, par <b>nom du client</b> ou par <b>référence Mobile Money</b>. Les responsables et les administrateurs peuvent aussi chercher par <b>téléphone du client</b>.</li>
   <li>La colonne <b>Client</b> donne le nom du client (ou son téléphone s'il n'a pas de nom). Une vente réglée en partie avec des points affiche la réduction sous le total.</li>
   <li>Cliquez sur une vente pour voir son détail (client, points utilisés et gagnés, référence Mobile Money) et <b>réimprimer le ticket</b>.</li>
-  <li>Un caissier ne voit que <b>ses propres ventes</b> ; les responsables voient celles de leurs boutiques. Pour le caissier, le téléphone du client est toujours <b>masqué</b> (ex. <code>90 •• •• 33</code>).</li>
+  <li>Un(e) chargé(e) de vente ne voit que <b>ses propres ventes</b> ; les responsables voient celles de leurs boutiques. Pour le/la chargé(e) de vente, le téléphone du client est toujours <b>masqué</b> (ex. <code>90 •• •• 33</code>).</li>
   <li><b>Exporter</b> produit le journal des ventes en PDF (mis en page) ou en Excel (une feuille des ventes et une feuille du détail des lignes). Le journal indique le client et les réductions par points, à part des remises, et la colonne <b>Montant rendu</b> pour les ventes qui ont eu un retour.</li>
 </ul>
 
+<h2>Valider les ventes des chargé(e)s de vente</h2>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Droit <b>Ventes : valider et signaler</b>. La caisse ne fait jamais attendre le client : la vente d'un(e) chargé(e) de vente est encaissée, le ticket imprimé et le stock sorti tout de suite. Elle arrive ensuite <b>« À valider »</b> chez le responsable, qui la contrôle (montant, mode de paiement, produits) et la <b>valide</b>, ou la <b>signale</b> s'il y a un problème. Les ventes faites par un responsable ou un administrateur n'ont pas à être validées.</p>
+<figure><img src="img/46-tableau-de-bord-valider.jpg" alt="Carte ventes à valider" /><figcaption>Figure 4.2 — Sur le tableau de bord, la carte « N ventes à valider » (et les retours à valider) mène à l'historique.</figcaption></figure>
+<ol class="steps">
+  <li>À chaque vente d'un(e) chargé(e) de vente, le responsable et l'Admin Boutique reçoivent la notification <b>Vente à valider</b> (« TK-AGB-001816 · 36 400 XOF · par Abla D. »). La carte <b>N ventes à valider</b> du tableau de bord donne le total.</li>
+  <li>Menu <b>Historique des ventes</b> → onglet <b>À valider (N)</b> : les ventes en attente de la boutique, de la plus récente à la plus ancienne, sans filtre de date.</li>
+  <li>Contrôlez une vente (cliquez dessus pour voir le détail), puis touchez la coche <b>Valider</b> au bout de sa ligne. Pour en valider plusieurs d'un coup, cochez les cases à gauche (ou la case de l'en-tête pour toutes) puis <b>Valider la sélection (N)</b>.</li>
+  <li>En cas de problème (montant encaissé différent, produit douteux…), touchez le drapeau <b>Signaler</b>, décrivez le <b>Problème constaté</b> (3 caractères au moins) et confirmez. La vente reste encaissée ; l'Admin Boutique et le Super Admin sont prévenus (notification <b>Vente signalée</b>).</li>
+</ol>
+<figure><img src="img/47-a-valider.jpg" alt="Onglet À valider" /><figcaption>Figure 4.3 — Onglet « À valider » : deux ventes cochées, bouton « Valider la sélection (2) », boutons Valider et Signaler au bout de chaque ligne.</figcaption></figure>
+<div class="two">
+  <figure><img src="img/48-signaler.jpg" alt="Signaler une vente" /><figcaption>Figure 4.4 — Signaler une vente.</figcaption></figure>
+  <div>
+    <p>Sous le numéro du ticket, un badge donne l'état de la vente : <span class="pill">À valider</span>, <span class="pill">Validée</span> ou <span class="pill r">Signalée</span> (survolez-le pour lire le problème noté). L'onglet <b>Signalées</b> regroupe les ventes signalées pour le suivi par l'Admin Boutique.</p>
+    <p>Une vente validée ou signalée ne change plus d'état. Une vente déjà remboursée peut quand même être validée. Les ventes à valider ne bloquent ni la déclaration de fin de journée ni les rapports.</p>
+  </div>
+</div>
+
+<h2>Demander un retour (Chargé(e) de vente)</h2>
+<p><span class="pill">Chargé(e) de vente</span> Droit <b>Retours : préparer une demande</b>. Le/la chargé(e) de vente ne rembourse pas lui-même : il prépare une <b>demande de retour</b>, que le responsable valide. <b>Rien ne bouge avant</b> : ni l'argent de la caisse, ni le stock, ni les points du client.</p>
+<ol class="steps">
+  <li>Retrouvez le ticket : dans l'historique (ses propres ventes), ou, pour un ticket vendu par un(e) collègue de la boutique, tapez ou scannez son numéro dans le champ <b>N° de ticket (saisir ou scanner)</b> en haut de l'historique, puis <b>Retour sur ce ticket</b>. Un numéro inconnu affiche « Ticket introuvable : vérifiez le numéro. ».</li>
+  <li>Dans le détail du ticket, cliquez sur <b>Demander un retour</b>. Saisissez les quantités rendues, l'état de chaque produit et le motif, comme pour un retour (ci-dessous).</li>
+  <li>Le récapitulatif indique <b>À rendre si le responsable valide</b>. Cliquez sur <b>Envoyer la demande</b> : le responsable reçoit la notification <b>Demande de retour</b>, et la vente porte le badge <span class="pill r">Retour demandé</span>.</li>
+  <li>Demandez au client de patienter le temps de la validation, ou de revenir. Suivez vos demandes dans l'onglet <b>Mes demandes de retour</b> : <b>En attente</b>, <b>Validé</b>, <b>Refusé</b> (avec le motif) ou <b>Annulé</b>. Tant qu'elle attend, <b>Annuler la demande</b> la retire.</li>
+</ol>
+<div class="two">
+  <figure><img src="img/44-demande-retour.jpg" alt="Demander un retour" /><figcaption>Figure 4.5 — La fenêtre « Demander un retour ».</figcaption></figure>
+  <figure><img src="img/45-mes-demandes.jpg" alt="Mes demandes de retour" /><figcaption>Figure 4.6 — Onglet « Mes demandes de retour » du/de la chargé(e) de vente.</figcaption></figure>
+</div>
+<p>Un ticket n'a qu'<b>une demande en attente</b> à la fois : « Une demande de retour est déjà en attente pour ce ticket. ». La réponse du responsable arrive en notification (<b>Retour validé</b> ou <b>Retour refusé</b>).</p>
+
+<h3>Valider ou refuser une demande (Responsable)</h3>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Droit <b>Retours : valider et rembourser</b>. Menu <b>Historique des ventes</b> → onglet <b>Retours à valider (N)</b> : chaque demande indique le ticket, la date, l'auteur, le motif et les produits avec leur état.</p>
+<figure><img src="img/49-retours-a-valider.jpg" alt="Retours à valider" /><figcaption>Figure 4.7 — Onglet « Retours à valider » : Valider et rembourser, ou Refuser.</figcaption></figure>
+<ul>
+  <li><b>Valider et rembourser</b> applique le retour comme si vous l'aviez fait vous-même : les quantités sont revérifiées, l'argent sort de la caisse, le stock et les points sont corrigés, et le <b>ticket de retour</b> s'imprime (à faire signer par le client). Le retour compte le <b>jour de la validation</b> ; le ticket de retour indique qui l'a demandé.</li>
+  <li><b>Refuser</b> demande un <b>Motif du refus</b> (3 caractères au moins). Rien n'est remboursé ni remis en stock ; le/la chargé(e) de vente est prévenu(e).</li>
+</ul>
+
 <h2>Faire un retour</h2>
-<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Droit <b>Faire un retour</b>. Le caissier ne l'a pas par défaut ; le Super Admin peut le lui accorder (chapitre 10, « Rôles et droits »), par exemple dans une petite boutique sans responsable.</p>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Droit <b>Retours : valider et rembourser</b>. Le/la chargé(e) de vente ne l'a pas par défaut : il fait une demande (ci-dessus). Le Super Admin peut lui accorder ce droit (chapitre 10, « Rôles et droits »), par exemple dans une petite boutique sans responsable : ses retours sont alors faits tout de suite, sans demande.</p>
 <p>Quand un client rapporte un produit, le retour s'enregistre dans l'application, sur le <b>ticket d'origine</b> : il remplace le cahier des retours. L'argent sort de la caisse de la boutique de la vente, le produit revient ou non en stock, et les points du client sont corrigés. Le remboursement se fait <b>toujours en espèces</b>, même si la vente a été payée en Mobile Money ou par carte, et <b>sans délai</b> : un retour est accepté quelle que soit la date de la vente.</p>
 <ol class="steps">
   <li>Menu <b>Historique des ventes</b> : retrouvez la vente (numéro de ticket, nom du client, produit) et cliquez dessus pour ouvrir le ticket.</li>
@@ -345,7 +389,7 @@ Le retour est accepté et compté sur le jour même. Le message de confirmation 
 </div>
 
 <h2>Les clients</h2>
-<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> Menu <b>Ventes → Clients</b>. Le caissier n'a pas accès à cette page.</p>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> <span class="pill">Chef de Pôle</span> Menu <b>Ventes → Clients</b>. Le/la chargé(e) de vente n'a pas accès à cette page.</p>
 <p>Un client est enregistré dès qu'un numéro est saisi à la caisse. La page liste les clients qui ont acheté dans vos boutiques, ou qui y ont été enregistrés ; ses tickets se limitent à vos boutiques.</p>
 <p>La page a trois onglets : <b>Tous</b> (la liste décrite ci-dessous), <b>Meilleurs clients</b> et <b>À rappeler (N)</b>, N étant le nombre de clients à appeler. Ces deux derniers onglets sont décrits plus bas.</p>
 <h3>La liste</h3>
@@ -419,7 +463,7 @@ WhatsApp et SMS s'ouvrent avec le message prêt, mais c'est vous qui appuyez sur
 </div>
 
 <h3>Noter l'appel</h3>
-<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Il faut le droit <b>Clients : appeler</b>. Le Chef de Pôle voit les onglets mais ne note pas d'appel ; le caissier n'a pas accès à la page.</p>
+<p><span class="pill">Super Admin</span> <span class="pill">Admin Boutique</span> <span class="pill">Responsable</span> Il faut le droit <b>Clients : appeler</b>. Le Chef de Pôle voit les onglets mais ne note pas d'appel ; le/la chargé(e) de vente n'a pas accès à la page.</p>
 <ol class="steps">
   <li>Appelez le client.</li>
   <li>Cliquez sur <b>Noter l’appel</b>, dans la liste ou dans la fiche du client.</li>
@@ -809,12 +853,14 @@ Connecté en Chef de Pôle : saisissez la déclaration du jour avec une dépense
   <tbody>
     <tr><td><b>Super Admin, Admin Boutique, Chef de Pôle</b></td><td>Chiffre d'affaires TTC, marge brute, valeur du stock et nombre de ventes sur 7, 30 ou 60 jours, comparés à la période précédente ; courbe des ventes ; modes de paiement ; top 10 des produits ; palmarès des boutiques ; ventes récentes ; alertes de réapprovisionnement.</td></tr>
     <tr><td><b>Responsable Boutique</b></td><td>Chiffre d'affaires et tickets du jour comparés à la veille, panier moyen, marge, ventes des 14 derniers jours, affluence par heure, ventes de l'équipe, alertes de stock.</td></tr>
-    <tr><td><b>Caissier</b></td><td>Ses ventes du jour, son nombre de tickets, son panier moyen, ses encaissements par mode de paiement.</td></tr>
+    <tr><td><b>Chargé(e) de vente</b></td><td>Ses ventes du jour, son nombre de tickets, son panier moyen, ses encaissements par mode de paiement.</td></tr>
     <tr><td><b>Gestionnaire Stock</b></td><td>Valeur du stock, ruptures, stocks faibles, transferts en transit, alertes. Le stock du magasin central se suit dans <b>Stock → Magasin</b>.</td></tr>
   </tbody>
 </table>
 <p>Quand il y a eu des retours, une carte <b>Retours</b> s'ajoute (« Retours du jour » pour le responsable, « Retours des N derniers jours » pour les administrateurs et le Chef de Pôle) : nombre et montant rendu, <b>Pertes (non revendable)</b>, <b>CA net des retours</b> et <b>Marge nette des retours (HT)</b>. Le chiffre d'affaires et la marge brute affichés au-dessus restent ceux des ventes.</p>
 <p>Pour les personnes qui ont le droit <b>Clients : consulter</b> (Super Admin, Admin Boutique, Responsable, Chef de Pôle), la carte <b>N clients à rappeler</b> rappelle combien de clients ne reviennent plus, et combien sont revenus acheter après un appel ces 30 derniers jours. Touchez-la pour ouvrir l'onglet <b>À rappeler</b> de la page Clients (chapitre 4).</p>
+
+<p>Pour les personnes qui ont le droit <b>Ventes : valider et signaler</b>, la carte <b>N ventes à valider</b> (avec, s'il y en a, le nombre de retours à valider) mène aux onglets de l'historique (chapitre 4).</p>
 
 <h2>Le bilan du jour</h2>
 <p>Chaque soir à 21 h, le Super Admin reçoit le bilan de tout le réseau, et chaque Admin Boutique celui de ses boutiques : une notification « Bilan du … » et le même bilan par email, avec le <b>fichier Excel du bilan</b> en pièce jointe. Les personnes dont la case « Recevoir sur WhatsApp » est cochée le reçoivent aussi <b>sur WhatsApp</b> (résumé et fichier Excel), ainsi que chaque rupture de stock de leurs boutiques. Le menu <b>Pilotage → Bilan du jour</b> l'affiche pour n'importe quelle date (flèches ou calendrier) et l'exporte en PDF ou Excel.</p>
@@ -872,7 +918,7 @@ Une panne de WhatsApp ne bloque <b>jamais</b> la caisse : la vente est enregistr
 <figure><img src="img/24-rapports.jpg" alt="Rapports" /><figcaption>Figure 9.2 — Centre de reporting.</figcaption></figure>
 <ol class="steps">
   <li>Choisissez la période : <b>7 j</b>, <b>30 j</b>, <b>90 j</b>, ou des dates précises.</li>
-  <li>Choisissez l'onglet : <b>Ventes</b> (par jour, catégorie, boutique ; les retours de la période sont présentés à part), <b>Stock</b> (valeur, rotation, jours de couverture), <b>Marges</b> (produits les plus rentables), <b>Employés</b> (performance par caissier).</li>
+  <li>Choisissez l'onglet : <b>Ventes</b> (par jour, catégorie, boutique ; les retours de la période sont présentés à part), <b>Stock</b> (valeur, rotation, jours de couverture), <b>Marges</b> (produits les plus rentables), <b>Employés</b> (performance par chargé(e) de vente : rubrique <b>Chargés de vente</b>).</li>
   <li><b>Exporter</b> → <b>PDF</b> pour un document mis en page à transmettre, ou <b>Excel</b> pour retravailler les chiffres.</li>
 </ol>
 <div class="box tip"><span class="t">Lire la couverture de stock</span>
@@ -932,7 +978,7 @@ Vous ne pouvez ni désactiver ni supprimer votre propre compte, et l'application
 <h3>Pour une personne</h3>
 <ol class="steps">
   <li><b>Utilisateurs</b> → crayon sur la personne → section <b>Droits individuels</b>.</li>
-  <li>Pour chaque droit : <b>Rôle</b> (comme son rôle), <b>Ajouté</b> ou <b>Retiré</b>. Le menu <b>Ajouter les droits d'un rôle…</b> donne en un clic tous les droits d'un autre rôle : par exemple un Caissier qui fait aussi Gestionnaire Stock.</li>
+  <li>Pour chaque droit : <b>Rôle</b> (comme son rôle), <b>Ajouté</b> ou <b>Retiré</b>. Le menu <b>Ajouter les droits d'un rôle…</b> donne en un clic tous les droits d'un autre rôle : par exemple un(e) chargé(e) de vente qui fait aussi Gestionnaire Stock.</li>
   <li><b>Enregistrer les droits</b>. La liste des utilisateurs signale ces comptes par la pastille <b>droits personnalisés</b>.</li>
 </ol>
 <div class="box info"><span class="t">Ce qui est ouvert, ce qui ne l'est pas</span>
@@ -949,7 +995,7 @@ Le Super Admin a toujours tous les droits. Seul <b>Rôles et droits</b> lui rest
 </ul>
 <p>Donner ce droit donne aussi <b>Utilisateurs : consulter</b> (de même, <b>Boutiques : créer et modifier</b> donne <b>Boutiques : consulter</b>).</p>
 <h3>Retirer le tableau de bord</h3>
-<p>Sans le droit <b>Tableau de bord</b>, la personne arrive sur la première page du menu qui lui est ouverte (la caisse pour un caissier). <b>Notifications</b> et <b>Paramètres</b> (profil, mot de passe) restent toujours visibles. Sans aucune page, elle voit « Aucune page ne vous est ouverte : contactez le Super Admin ». Retirer <b>Catalogue : consulter</b> masque la page <b>Produits</b> (et donc l'état des stocks) : la caisse, les mouvements et les transferts affichent toujours les produits.</p>
+<p>Sans le droit <b>Tableau de bord</b>, la personne arrive sur la première page du menu qui lui est ouverte (la caisse pour un(e) chargé(e) de vente). <b>Notifications</b> et <b>Paramètres</b> (profil, mot de passe) restent toujours visibles. Sans aucune page, elle voit « Aucune page ne vous est ouverte : contactez le Super Admin ». Retirer <b>Catalogue : consulter</b> masque la page <b>Produits</b> (et donc l'état des stocks) : la caisse, les mouvements et les transferts affichent toujours les produits.</p>
 
 <h2>Caisse et paiements</h2>
 <p>Menu <b>Administration → Caisse et paiements</b>, réservé au Super Admin sauf s'il donne le droit <b>Paramètres de la caisse</b>. Les réglages valent pour toutes les caisses dès l'enregistrement, et sont inscrits au journal d'audit.</p>
@@ -1066,8 +1112,10 @@ Rien ne peut être récupéré depuis l'application. <b>Faites d'abord une sauve
     <tr><td>Un distributeur rapporte de l'argent sans dire ce qu'il a vendu.</td><td>Enregistrez un <b>Versement</b> avec le montant seulement : son solde diminue. Les ventes se déclarent plus tard, dans un autre versement (chapitre 7).</td></tr>
     <tr><td>Je me suis trompé dans une opération de distributeur.</td><td>Prévenez le Super Admin : il annule la dernière opération depuis la fiche du distributeur, puis vous la refaites correctement.</td></tr>
     <tr><td>Je ne peux pas ajouter un produit au panier.</td><td>Il est en rupture dans votre boutique, ou la quantité demandée dépasse le stock. Vérifiez le stock et, si besoin, demandez un transfert.</td></tr>
+    <tr><td>Ma vente est « À valider ».</td><td>C'est normal : toute vente d'un(e) chargé(e) de vente est contrôlée ensuite par le responsable. Le client est servi, le ticket et le stock sont à jour ; il n'y a rien à faire.</td></tr>
+    <tr><td>Une vente est « Signalée ».</td><td>Le responsable a noté un problème (lisez la note sur le badge). La vente reste encaissée : voyez avec lui comment régulariser.</td></tr>
     <tr><td>Je me suis trompé dans une vente validée.</td><td>Une vente validée ne se modifie pas en caisse. Prévenez votre responsable, qui régularise.</td></tr>
-    <tr><td>Un client rapporte un produit.</td><td>Ouvrez le ticket dans l'<b>Historique des ventes</b> → <b>Retour de produits</b> (chapitre 4). Sans le droit « Faire un retour », appelez votre responsable. Le remboursement se fait en espèces, quelle que soit la date de la vente.</td></tr>
+    <tr><td>Un client rapporte un produit.</td><td>Ouvrez le ticket dans l'<b>Historique des ventes</b> → <b>Retour de produits</b> (chapitre 4). Un(e) chargé(e) de vente fait une <b>demande de retour</b>, que le responsable valide (onglet <b>Retours à valider</b>). Le remboursement se fait en espèces, quelle que soit la date de la vente.</td></tr>
     <tr><td>Un client veut échanger un produit.</td><td>Pas d'échange direct : faites un retour du produit, puis une nouvelle vente en caisse pour celui qu'il choisit.</td></tr>
     <tr><td>« N points non repris, déjà utilisés »</td><td>Le client a déjà dépensé une partie des points gagnés sur les produits rendus : l'application ne fait jamais passer son solde sous 0. Le retour est bien enregistré.</td></tr>
     <tr><td>Je ne reçois pas le bilan sur WhatsApp.</td><td>Vérifiez avec le Super Admin que votre fiche a le bon <b>Téléphone</b> et que la case <b>Recevoir sur WhatsApp</b> est cochée. Si <b>Paramètres → WhatsApp</b> affiche « Non configuré », WhatsApp n'est pas encore mis en place : le bilan reste disponible par email et dans <b>Pilotage → Bilan du jour</b>.</td></tr>
@@ -1135,7 +1183,7 @@ Bandeau « Mode démo » visible : vous êtes en formation, ne saisissez jamais 
     <tr><td>Admin Boutique</td><td><code>admin.boutique@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
     <tr><td>Responsable Boutique</td><td><code>resp.agbalepedo@mmcg.tg</code><br><code>resp.cacaveli@mmcg.tg</code></td><td>Agbalépédo<br>Cacaveli</td></tr>
     <tr><td>Chef de Pôle</td><td><code>pole@mmcg.tg</code></td><td>Agbalépédo, Cacaveli</td></tr>
-    <tr><td>Caissier</td><td><code>caisse.agbalepedo@mmcg.tg</code><br><code>caisse.cacaveli@mmcg.tg</code></td><td>Agbalépédo<br>Cacaveli</td></tr>
+    <tr><td>Chargé(e) de vente</td><td><code>caisse.agbalepedo@mmcg.tg</code><br><code>caisse.cacaveli@mmcg.tg</code></td><td>Agbalépédo<br>Cacaveli</td></tr>
     <tr><td>Gestionnaire Stock</td><td><code>stock@mmcg.tg</code></td><td>Tout le réseau, magasin central compris</td></tr>
   </tbody>
 </table>
